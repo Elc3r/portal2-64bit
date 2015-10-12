@@ -1,0 +1,45 @@
+//-----------------------------------------------------------------------------
+//	SOCKETLIB.VPC
+//
+//	Project Script
+//-----------------------------------------------------------------------------
+
+$Macro SRCDIR		".."
+$Macro OUTLIBDIR	"$SRCDIR\lib\public"
+
+$include "$SRCDIR\vpc_scripts\source_lib_base.vpc"
+
+
+$Configuration
+{
+	$Librarian
+	{
+		$AdditionalDependencies				"ws2_32.lib"   [$WIN32]
+		$AdditionalDependencies				"Xnetlib"      [$X360]
+	}
+}
+
+$Configuration
+{
+	$Compiler
+	{
+		$AdditionalIncludeDirectories	"$BASE;$SRCDIR\dx9sdk\include"				[$WIN32]
+		$AdditionalIncludeDirectories	"$BASE;$(XEDK)\include\win32\vs2005"		[$WIN32 && $VS2005]
+		$AdditionalIncludeDirectories	"$BASE;$(XEDK)\include\win32"				[$WIN32 && $VS2010]
+		$AdditionalIncludeDirectories	"$BASE;$(XEDK)\include\xbox"				[$X360]
+	}
+}
+
+$Project "socketlib"
+{
+	$Folder	"Source Files"
+	{
+	    $File "socketlib.cpp"
+	    
+	}
+
+	$Folder	"Header Files"
+	{
+		$File "$SRCDIR/public/socketlib/socketlib.h"
+	}
+}

@@ -1,0 +1,25 @@
+
+$Project
+{
+	$Folder "ShaderLib"
+	{
+
+	$Folder	"Source Files"
+	{
+		$File	"$SHADERLIBDIR\baseshader.cpp"
+		$File	"$SHADERLIBDIR\shaderdll.cpp"
+		$File	"$SHADERLIBDIR\shaderlib_cvar.cpp"
+	}
+
+	$Folder	"Header Files"
+	{
+		$File	"$SHADERLIBDIR\shaderdll_global.h"
+		$File	"$SHADERLIBDIR\shaderlib_cvar.h"
+		$File	"$SRCDIR\public\shaderlib\baseshader.h"
+		$File	"$SRCDIR\public\shaderlib\cshader.h"
+		$File	"$SRCDIR\public\shaderlib\shaderdll.h"
+		$File	"$SRCDIR\public\shaderlib\commandbuilder.h"
+	}
+
+	}
+}

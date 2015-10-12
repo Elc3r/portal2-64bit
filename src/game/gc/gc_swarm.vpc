@@ -1,0 +1,59 @@
+//-----------------------------------------------------------------------------
+//	GC_SWARM.VPC
+//
+//	Project Script
+//-----------------------------------------------------------------------------
+
+$Macro SRCDIR		"..\.."
+$Macro GAMENAME 	"swarm"
+
+$Include "$SRCDIR\game\gc\gc_base.vpc"
+
+$Configuration
+{
+	$Compiler
+	{
+		$AdditionalIncludeDirectories	".\hl2;.\hl2\elements;.\swarm;..\statemachine;$SRCDIR\game\shared\multiplayer;$SRCDIR\game\shared\swarm;$SRCDIR\gcsdk;$SRCDIR\gcsdk\steamextra;$BASE"
+		$PreprocessorDefinitions		"$BASE;SWARM_GC_DLL;INFESTED_DLL"
+	}
+}
+
+$Project "GC (Swarm)"
+{
+	$Folder	"Source Files"
+	{
+		$Folder	"Swarm"
+		{
+			$File	"swarm\swarm_gc.cpp"
+			$File	"swarm\swarm_gc.h"
+			$File	"swarm\swarm_gs_session.cpp"
+			$File	"swarm\swarm_gs_session.h"
+			$File	"swarm\swarm_user_session.cpp"
+			$File	"swarm\swarm_user_session.h"
+			
+			$Folder "Jobs"
+			{
+
+			}
+		}
+	}
+
+	$Folder	"Shared Files"
+	{
+		$File	"$SRCDIR\game\shared\generic_gcmessages.h"
+		$Folder	"Swarm"
+		{
+			$File	"$SRCDIR\game\shared\swarm\swarm_gcmessages.h"
+			$File	"$SRCDIR\game\shared\swarm\swarm_gcmessages.cpp"
+			$File	"$SRCDIR\game\shared\swarm\swarm_gcschema.h"
+			$File	"$SRCDIR\game\shared\swarm\swarm_gcschema.cpp"
+		}
+	}
+	
+	$Folder	"Link Libraries" [$WIN32]
+	{
+		$File	"$SRCDIR\lib\public\appframework.lib"
+		$File	"$SRCDIR\lib\public\mathlib.lib"
+		$File	"$SRCDIR\lib\public\tier2.lib"
+	}
+}

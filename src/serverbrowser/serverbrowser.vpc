@@ -1,0 +1,104 @@
+//-----------------------------------------------------------------------------
+//	SERVERBROWSER.VPC
+//
+//	Project Script
+//-----------------------------------------------------------------------------
+
+$Macro SRCDIR		".."
+$Macro OUTBINDIR	"$SRCDIR\..\game\bin"
+
+$Include "$SRCDIR\vpc_scripts\source_dll_base.vpc"
+
+$Configuration
+{
+	$Compiler
+	{
+		$PreprocessorDefinitions			"$BASE;VERSION_SAFE_STEAM_API_INTERFACES;SERVERBROWSER_EXPORTS;GAME_SRC;_USE_32BIT_TIME_T"
+	}
+
+	$Linker
+	{
+		$AdditionalDependencies				"$BASE Advapi32.lib wsock32.lib Ws2_32.lib User32.lib" [$WIN32]
+		$AdditionalDependencies				"$BASE Xonline.lib" [$X360]
+		$SystemLibraries                                                        "iconv" [$OSXALL]
+	}
+}
+
+$Project "ServerBrowser"
+{
+	$Folder	"Source Files"
+	{
+		$File	"basegamespage.cpp"
+		$File	"blacklistedservers.cpp"
+		$File	"customgames.cpp"
+		$File	"dialogaddserver.cpp"
+		$File	"dialoggameinfo.cpp"
+		$File	"dialogserverpassword.cpp"
+		$File	"favoritegames.cpp"
+		$File	"friendsgames.cpp"
+		$File	"historygames.cpp"
+		$File	"internetgames.cpp"
+		$File	"langames.cpp"
+		$File	"modlist.cpp"
+		$File	"serverbrowser.cpp"
+		$File	"serverbrowserdialog.cpp"
+		$File	"servercontextmenu.cpp"
+		$File	"serverlistcompare.cpp"
+		$File	"spectategames.cpp"
+		$File	"vacbannedconnrefuseddialog.cpp"
+		$File	"vacbannedconnrefuseddialog.h"
+
+		$File	"quicklistpanel.cpp"
+	
+		$File	"$SRCDIR\public\vgui_controls\vgui_controls.cpp"
+		{
+			$Configuration
+			{
+				$Compiler
+				{
+				}
+			}
+		}
+	}
+
+	$Folder	"Header Files"
+	{
+		$File	"basegamespage.h"
+		$File	"blacklistedservers.h"
+		$File	"customgames.h"
+		$File	"dialogaddserver.h"
+		$File	"dialoggameinfo.h"
+		$File	"dialogserverpassword.h"
+		$File	"favoritegames.h"
+		$File	"friendsgames.h"
+		$File	"historygames.h"
+		$File	"internetgames.h"
+		$File	"langames.h"
+		$File	"modlist.h"
+		$File	"serverbrowser.h"
+		$File	"serverbrowserdialog.h"
+		$File	"servercontextmenu.h"
+		$File	"serverlistcompare.h"
+		$File	"spectategames.h"
+		$File	"quicklistpanel.h"
+	}
+
+	$Folder	"Resource Files"
+	{
+	}
+	$Folder	"Exposed interfaces"
+	{
+		$File	"$SRCDIR\common\serverbrowser\iserverbrowser.h"
+	}
+
+	$Folder "Link Libraries"
+	{
+		$ImpLib steam_api [$WIN32||$POSIX]
+		$Lib tier2
+		$Lib tier3
+		$Lib vgui_controls
+		$Lib mathlib [$WIN32||$POSIX]
+		$Lib dmxloader [$WIN32||$POSIX]
+	}
+
+}

@@ -1,0 +1,2342 @@
+//-----------------------------------------------------------------------------
+//	PROJECTS.VGC
+//
+//	Project Configurations for all Source(TM) Projects
+//-----------------------------------------------------------------------------
+
+/////////////////////////
+// Project definitions //
+/////////////////////////
+
+$Project "libantlr3c"
+{
+	"antlr/libantlr3c.vpc" [$WIN32]
+}
+
+$Project "vtex_gui"
+{
+	"utils/vtex_gui/vtex_gui.vpc" [$WIN32]
+}
+
+$Project "p4cc"
+{
+	"utils/p4cc/p4cc.vpc" [$WIN32]
+}
+
+$Project "actbusy"
+{
+	"tools/actbusy/actbusy.vpc" [$WIN32]
+}
+
+$Project "AdminServer"
+{
+	"Tracker/AdminServer/AdminServer.vpc" [$WIN32]
+}
+
+$Project "animEngine_python2.5"
+{
+	"sdktools/python/animEngine/animEngine_python2.5.vpc" [$WIN32]
+}
+
+$Project "animEngine_python2.6"
+{
+	"sdktools/python/animEngine/animEngine_python2.6.vpc" [$WIN32]
+}
+
+//$Project "AppChooser"
+//{
+//	"utils/xbox/AppChooser/AppChooser.vpc" 	[$WIN32]
+//}
+
+//$Project "AppInstaller"
+//{
+//	"utils/xbox/AppInstaller/AppInstaller.vpc" 	[$X360]
+//}
+
+$Project "appframework"
+{
+	"appframework/appframework.vpc" 	[$WIN32 || $X360 || $DEDICATED || $PS3 || $POSIX]
+}
+
+$Project "autorun"
+{
+	"shell/autorun/autorun.vpc" [$WIN32]
+}
+
+$Project "avitest"
+{
+	"unittests/avitest/avitest.vpc" [$WIN32]
+}
+
+$Project "binlaunch"
+{
+	"utils/binlaunch/binlaunch.vpc" [$WIN32]
+}
+
+$Project "bitmap"
+{
+	"bitmap/bitmap.vpc" [$WIN32 || $X360 || $DEDICATED || $WIN64 || $POSIX || $PS3]
+}
+
+$Project "blobulator"
+{
+	"blobulator/blobulator.vpc" [$WIN32 || $X360 || $PS3 || $POSIX]
+}
+
+$Project "blobulator_job"
+{
+	"blobulator/blobulator_job.vpc" [$PS3]
+}
+
+$Project "bonesetup"
+{
+	"bonesetup/bonesetup.vpc" [$WIN32||$X360||$PS3||$POSIX]
+}
+
+$Project "Browser"
+{
+	"Tracker/Browser/Browser.vpc" [$WIN32]
+}
+
+$Project "bsppack"
+{
+	"utils/bsppack/bsppack.vpc" [$WIN32||$POSIX]
+}
+
+$Project "bspzip"
+{
+	"utils/bspzip/bspzip.vpc" [$WIN32||$POSIX]
+}
+
+$Project "bugreporter"
+{
+	"utils/bugreporter/bugreporter.vpc" [$WIN32]
+}
+
+$Project "bugreporter_public"
+{
+	"utils/bugreporter_public/bugreporter_public.vpc" [$WIN32||$POSIX]
+}
+
+$Project "bugreporter_text"
+{
+	"utils/bugreporter_text/bugreporter_text.vpc" [$WIN32]
+}
+
+$Project "bugreporter_filequeue"
+{
+	"utils/bugreporter_filequeue/bugreporter_filequeue.vpc" [$WIN32||$POSIX]
+}
+
+$Project "bugreporter_remote"
+{
+	"utils/bugreporter_remote/bugreporter_remote.vpc" [$WIN32]
+}
+
+$Project "bzip2"
+{
+	"utils/bzip2/bzip2.vpc" [$WIN32||$X360||$PS3||$POSIX]
+}
+
+$Project "callstackflow"
+{
+	"devtools/callstackflow/callstackflow.vpc" [$WIN32]
+}
+
+$Project "captioncompiler"
+{
+	"utils/captioncompiler/captioncompiler.vpc" [$WIN32]
+}
+
+$Project "cardstats"
+{
+	"utils/videocardstats/cardstats.vpc" [$WIN32]
+}
+
+$Project "choreoobjects"
+{
+	"choreoobjects/choreoobjects.vpc" [$WIN32 || $X360 || $DEDICATED || $PS3|| $POSIX]
+}
+
+//$Project "choreogen"
+//{
+//	"utils/choreogen/choreogen.vpc" [$WIN32]
+//}
+
+$Project "classcheck"
+{
+	"utils/classcheck/classcheck.vpc" [$WIN32]
+}
+
+$Project "client"
+{
+	"game/client/client_portal2.vpc"	[($WIN32 || $X360 || $PS3 || $POSIX) && $PORTAL2]
+}
+
+$Project "client_sdk"
+{
+	"game/client/client_sdk.vpc" [$WIN32]
+}
+
+$Project "client_sdk_hl2"
+{
+	"game/client/client_sdk_hl2.vpc" [$WIN32]
+}
+
+$Project "commedit"
+{
+	"tools/commedit/commedit.vpc" [$WIN32]
+}
+
+$Project "concatworlds"
+{
+	"utils/concatworlds/concatworlds.vpc" [$WIN32]
+}
+
+$Project "cubelight"
+{
+	"utils/cubelight/cubelight.vpc" [$WIN32]
+}
+
+$Project "datacache"
+{
+	"datacache/datacache.vpc" [$WIN32 || $X360 || $DEDICATED || $PS3 || $POSIX]
+}
+
+$Project "datamodel"
+{
+	"datamodel/datamodel.vpc" [$WIN32||$POSIX]
+}
+
+$Project "datamodel_pyd_python2.5"
+{
+	"sdktools/python/datamodel_pyd/datamodel_pyd_python2.5.vpc" [$WIN32]
+}
+
+$Project "datamodel_pyd_python2.6"
+{
+	"sdktools/python/datamodel_pyd/datamodel_pyd_python2.6.vpc" [$WIN32]
+}
+
+$Project "dbmon"
+{
+	"devtools/dbmon/dbmon.vpc" [$WIN32]
+}
+
+$Project "dedicated"
+{
+	"dedicated/dedicated.vpc" [$WIN32 || $DEDICATED || $POSIX]
+}
+
+$Project "dedicated_main"
+{
+	"dedicated_main/dedicated_main.vpc" [$WIN32 || $DEDICATED || $POSIX]
+}
+
+$Project "demoinfo"
+{
+	"utils/demoinfo/demoinfo.vpc" [$WIN32]
+}
+
+$Project "demo_polish"
+{
+	"demo_polish/demo_polish.vpc" [$WIN32]
+}
+
+$Project "depcheck"
+{
+	"utils/depcheck/depcheck.vpc" [$WIN32]
+}
+
+$Project "diffmemstats"
+{
+	"devtools/diffmemstats/diffmemstats.vpc" [$WIN32]
+}
+
+$Project "dist2alpha"
+{
+	"utils/dist2alpha/dist2alpha.vpc" [$WIN32]
+}
+
+$Project "dme_controls"
+{
+	"vgui2/dme_controls/dme_controls.vpc" [$WIN32]
+}
+
+$Project "dmeutils"
+{
+	"dmeutils/dmeutils.vpc" [$WIN32]
+}
+
+$Project "dmserializers"
+{
+	"dmserializers/dmserializers.vpc" [$WIN32||$POSIX]
+}
+
+$Project "dmxconvert"
+{
+	"utils/dmxconvert/dmxconvert.vpc" [$WIN32||$POSIX]
+}
+
+$Project "dmxedit"
+{
+	"utils/dmxedit/dmxedit.vpc" [$WIN32]
+}
+
+$Project "dmxeditlib"
+{
+	"dmxeditlib\dmxeditlib.vpc" [$WIN32]
+}
+
+$Project "dmxloader"
+{
+	"dmxloader/dmxloader.vpc" [$WIN32 || $X360 || $DEDICATED || $PS3 || $POSIX]
+}
+
+$Project "dmxtest"
+{
+	"unittests/dmxtest/dmxtest.vpc" [$WIN32]
+}
+
+$Project "dumpmatsyshelp"
+{
+	"utils/dumpmatsyshelp/dumpmatsyshelp.vpc" [$WIN32]
+}
+
+$Project "dumpobj"
+{
+	"utils/xbox/dumpobj/dumpobj.vpc" [$WIN32]
+}
+
+$Project "dumpworld"
+{
+	"utils/dumpworld/dumpworld.vpc" [$WIN32]
+}
+
+$Include "utils/dx_proxy/dx_proxy_all.vgc"
+
+$Project "dxsupportclean"
+{
+	"utils/dxsupportclean/dxsupportclean.vpc" [$WIN32]
+}
+
+$Project "elementviewer"
+{
+	"utils/elementviewer/elementviewer.vpc" [$WIN32]
+}
+
+$Project "engine"
+{
+	"engine/engine.vpc" [$WIN32 || $X360 || $DEDICATED || $PS3 || $POSIX]
+}
+
+$Project "engine_ds"
+{
+	"engine_ds/engine_ds.vpc" [$WIN32||$POSIX]
+}
+
+$Project "engine_xlsp"
+{
+	"engine_xlsp/engine_xlsp.vpc" [$WIN32 ||$POSIX]
+}
+
+$Project "entcount"
+{
+	"utils/entcount/entcount.vpc" [$WIN32]
+}
+
+$Project "ep2_deathmap"
+{
+	"devtools/ep2_deathmap/ep2_deathmap.vpc" [$WIN32]
+}
+
+$Project "fgdlib"
+{
+	"fgdlib/fgdlib.vpc" [$WIN32||$OSXALL||($LINUX&&!$DEDICATED)]
+}
+
+$Project "FileSystemOpenDialog"
+{
+	"utils/FileSystemOpenDialog/FileSystemOpenDialog.vpc" [$WIN32]
+}
+
+$Project "filesystem_stdio"
+{
+        "filesystem/filesystem_stdio.vpc" [$WIN32||$X360||$POSIX||$PS3]
+}
+
+$Project "filesystem_steam"
+{
+        "filesystem/filesystem_steam.vpc" [$WIN32||$POSIX]
+}
+
+$Project "finddbgdll"
+{
+	"utils/finddbgdll/finddbgdll.vpc" [$WIN32]
+}
+
+$Project "floatbm"
+{
+	"floatbm/floatbm.vpc" [$WIN32]
+}
+
+$Project "fontmaker"
+{
+	"utils/xbox/FontMaker/fontmaker.vpc" [$WIN32]
+}
+
+$Project "fow"
+{
+	"fow/fow.vpc" [$WIN32]
+}
+
+$Project "game_controls"
+{
+	"vgui2/game_controls/game_controls.vpc" [$WIN32||$WIN64||$X360||$POSIX]
+}
+
+$Project "gamestats_reader"
+{
+	"utils/gamestats_reader/gamestats_reader.vpc" [$WIN32]
+}
+
+$Project "game_shader_generic_advanced"
+{
+	"sdkshaders/advanced/game_shader_generic_advanced.vpc" [$WIN32]
+}
+
+$Project "game_shader_generic_sample"
+{
+	"sdkshaders/game_shader_generic_sample.vpc" [$WIN32]
+}
+
+$Project "gc"
+{
+	"game\gc\gc_portal2.vpc"		[($WIN32||$POSIX) && $PORTAL2]
+}
+
+$Project "gcsdk"
+{
+	"gcsdk\gcsdk_game.vpc"		[$WIN32||$POSIX]
+}
+
+$Project "gcsdk_gc"
+{
+	"gcsdk\gcsdk_gc.vpc"
+}
+
+$Project "genrandomvectors"
+{
+	"utils/genrandomvectors/genrandomvectors.vpc" [$WIN32]
+}
+
+$Project "getbugs"
+{
+	"utils/getbugs/getbugs.vpc" [$WIN32]
+}
+
+$Project "getmirror"
+{
+	"devtools/getmirror/getmirror.vpc" [$WIN32]
+}
+
+$Project "glview"
+{
+	"utils/glview/glview.vpc" [$WIN32]
+}
+
+$Project "hammer_dll"
+{
+	"hammer/hammer_dll.vpc" [$WIN32]
+}
+
+$Project "hammer_launcher"
+{
+	"hammer_launcher/hammer_launcher.vpc" [$WIN32]
+}
+
+$Project "hammer_run_map_launcher"
+{
+	"utils/hammer_run_map_launcher/hammer_run_map_launcher.vpc" [$WIN32]
+}
+
+$Project "havana_constraints"
+{
+	"ivp/havana/havana_constraints.vpc" [$WIN32 || $X360 || $DEDICATED || $PS3 || $POSIX ]
+}
+
+$Project "height2normal"
+{
+	"utils/height2normal/height2normal.vpc" [$WIN32]
+}
+
+$Project "height2ssbump"
+{
+	"utils/height2ssbump/height2ssbump.vpc" [$WIN32]
+}
+
+$Project "genesearch"
+{
+	"utils/genesearch/genesearch.vpc" [$WIN32]
+}
+
+$Project "hk_base"
+{
+	"ivp/havana/havok/hk_base/hk_base.vpc" [$WIN32 || $X360 || $DEDICATED || $PS3 || $POSIX]
+}
+
+$Project "hk_math"
+{
+	"ivp/havana/havok/hk_math/hk_math.vpc" [$WIN32 || $X360 || $DEDICATED || $PS3 || $POSIX]
+}
+
+$Project liblbfgs
+{
+	liblbfgs/liblbfgs.vpc [$WIN32]
+}
+
+$Project "lbfgs_test"
+{
+	"utils/lbfgs_test/lbfgs_test.vpc" [$WIN32]
+}
+
+$Project "hlfaceposer"
+{
+	"utils/hlfaceposer/hlfaceposer.vpc" [$WIN32]
+}
+
+$Project "hlmv"
+{
+	"utils/hlmv/hlmv.vpc" [$WIN32]
+}
+
+$Project "hl_res_us"
+{
+	"shell/hl_res/hl_res_us/hl_res_us.vpc" [$WIN32]
+}
+
+$Project "hl_sdk"
+{
+	"game/server/hl_sdk.vpc" [$WIN32]
+}
+
+$Project "hl_sdk_hl2"
+{
+	"game/server/hl_sdk_hl2.vpc" [$WIN32]
+}
+
+$Project "hlsl_to_glsl"
+{
+	"utils/hlsl_to_glsl/hlsl_to_glsl.vpc" [$WIN32]
+}
+
+$Project "ifm"
+{
+	"tools/ifm/ifm.vpc" [$WIN32]
+}
+
+$Project "ihvtest1"
+{
+	"unittests/ihvtest1/ihvtest1.vpc" [$WIN32]
+}
+
+$Project "inputsystem"
+{
+	"inputsystem/inputsystem.vpc" [$WIN32 || $X360 || $POSIX || $PS3]
+}
+
+$Project "inputtest"
+{
+	"unittests/inputtest/inputtest.vpc" [$WIN32]
+}
+
+$Project "interfaces"
+{
+	"interfaces/interfaces.vpc" [$WIN32 || $WIN64 || $X360 || $POSIX || $PS3]
+}
+
+$Project "ipccomm"
+{
+	"utils/ipccomm/ipccomm.vpc" [$WIN32]
+}
+
+$Project "ivp_compactbuilder"
+{
+	"ivp/ivp_compact_builder/ivp_compactbuilder.vpc" [$WIN32 || $X360 || $DEDICATED || $PS3 || $POSIX]
+}
+
+$Project "ivp_physics"
+{
+	"ivp/ivp_physics/ivp_physics.vpc" [$WIN32 || $X360 || $DEDICATED || $PS3 || $POSIX]
+}
+
+$Project "jpeglib"
+{
+	"utils/jpeglib/jpeglib.vpc" [$WIN32 || $POSIX ]
+}
+
+$Project "job_benchmark"
+{
+	"vjobs/samples/job_benchmark/job_benchmark.vpc" [$PS3]
+}
+
+$Project "job_ctxflush"
+{
+	"vjobs/graphics/job_ctxflush/job_ctxflush.vpc" [$PS3]
+}
+
+$Project "job_drawindexedprimitive"
+{
+	"vjobs/graphics/job_drawindexedprimitive/job_drawindexedprimitive.vpc" [$PS3]
+}
+
+$Project "job_gcmstateflush"
+{
+	"vjobs/graphics/job_gcmstateflush/job_gcmstateflush.vpc" [$PS3]
+}
+
+
+
+$Project "job_edgegeom"
+{
+	"vjobs/graphics/job_edgegeom/job_edgegeom.vpc" [$PS3]
+}
+
+
+$Project "job_edgemlaa"
+{
+	"vjobs/graphics/job_edgemlaa/job_edgemlaa.vpc" [$PS3]
+}
+
+
+$Project "job_fpcpatch"
+{
+	"vjobs/graphics/job_fpcpatch/job_fpcpatch.vpc" [$PS3]
+}
+
+$Project "job_fpcpatch2"
+{
+	"vjobs/graphics/job_fpcpatch2/job_fpcpatch2.vpc" [$PS3]
+}
+
+
+$Project "job_hello"
+{
+	"vjobs/samples/job_hello/job_hello.vpc" [$PS3]
+}
+
+$Project "job_mp3dec"
+{
+	"vjobs/sound/job_mp3dec/job_mp3dec.vpc" [$PS3]
+}
+
+$Project "job_notify"
+{
+	"vjobs/synchronization/job_notify/job_notify.vpc" [$PS3]
+}
+
+$Project "job_sndupsampler"
+{
+	"vjobs/sound/job_sndupsampler/job_sndupsampler.vpc" [$PS3]
+}
+
+$Project "job_zlibinflate"
+{
+	"vjobs/compression/job_zlibinflate/job_zlibinflate.vpc" [$PS3]
+}
+
+$Project "job_zlibdeflate"
+{
+	"vjobs/compression/job_zlibdeflate/job_zlibdeflate.vpc" [$PS3]
+}
+
+$Project "job_zpass"
+{
+	"vjobs/graphics/job_zpass/job_zpass.vpc" [$PS3]
+}
+
+$Project "kvc"
+{
+	"utils/kvc/kvc.vpc" [$WIN32]
+}
+
+$Project "launcher"
+{
+	"launcher/launcher.vpc" [$WIN32||$X360||$PS3||$POSIX]
+}
+
+$Project "launcher_main"
+{
+	"launcher_main/launcher_main.vpc" [$WIN32||$X360||$PS3||$POSIX]
+}
+
+$Project "libmad"
+{
+	"utils/libmad/libmad.vpc" [$WIN32]
+}
+
+//$Project "LicenseViewed"
+//{
+//	"devtools/WiseInstallerHelpers/LicenseViewed.vpc" [$WIN32]
+//}
+
+$Project "lightworld"
+{
+	"utils/lightworld/lightworld.vpc" [$WIN32]
+}
+
+$Project "localization_check"
+{
+	"utils/localization_check/localization_check.vpc" [$WIN32]
+}
+
+$Project "localresource"
+{
+	"shell/localresource/localresource.vpc" [$WIN32]
+}
+
+$Project "lua"
+{
+	"lua/lua.vpc" [$WIN32||$POSIX]
+}
+
+$Project "lxVsDmxIO_Modo302"
+{
+	"sdktools/modo/lxVsDmxIO/lxVsDmxIO_modo302.vpc" [$WIN32]
+}
+
+$Project "lxvsdmxio_modo401"
+{
+	"sdktools/modo/lxVsDmxIO/lxvsdmxio_modo401.vpc" [$WIN32]
+}
+
+$Project "lzma"
+{
+	"utils/lzma/lzma.vpc" [$WIN32||$POSIX]
+}
+
+$Project "MakeGameData"
+{
+	"utils/xbox/MakeGameData/MakeGameData.vpc" [$WIN32 && !$SOB]
+}
+
+$Project "makephx"
+{
+	"utils/xbox/makephx/makephx.vpc" [$WIN32]
+}
+
+$Project "makexcs"
+{
+	"utils/xbox/makexcs/makexcs.vpc" [$WIN32]
+}
+
+$Project "makextf"
+{
+	"utils/xbox/makextf/makextf.vpc" [$WIN32]
+}
+
+$Project "makexvcd"
+{
+	"utils/xbox/makexvcd/makexvcd.vpc" [$WIN32]
+}
+
+$Project "makexzip"
+{
+	"utils/xbox/makexzip/makexzip.vpc" [$WIN32]
+}
+
+$Project "map_crack"
+{
+	"devtools/map_crack/map_crack.vpc" [$WIN32]
+}
+
+$Project "materialobjects"
+{
+	"materialobjects/materialobjects.vpc" [$WIN32]
+}
+
+$Project "materialsystem"
+{
+	"materialsystem/materialsystem.vpc" [$WIN32 || $X360 || $DEDICATED || $PS3 || $POSIX]
+}
+
+$Project "matchmaking"
+{
+	"matchmaking/matchmaking_portal2.vpc" [($WIN32 || $X360 || $PS3 || $POSIX) && $PORTAL2 && !$SOB]
+}
+
+$Project "matchmakingbase"
+{
+	"matchmaking/matchmaking_base.vpc" [($WIN32 || $X360 || $PS3 ||$POSIX)]
+}
+
+$Project "matchmaking_ds"
+{
+	"matchmaking/matchmaking_portal2_ds.vpc" [$WIN32 && $PORTAL2 && !$SOB]
+}
+
+$Project "matchmakingbase_ds"
+{
+	"matchmaking/matchmaking_base_ds.vpc" [($DEDICATED || $WIN32)]
+}
+
+$Project "materialsystemtest"
+{
+	"unittests/materialsystemtest/materialsystemtest.vpc" [$WIN32]
+}
+
+$Project "mathlib"
+{
+	"mathlib/mathlib.vpc" [$WIN32 || $X360 || $DEDICATED || $WIN64 || $LINUX || $PS3 || $POSIX]
+}
+
+$Project "matsys_controls"
+{
+	"vgui2/matsys_controls/matsys_controls.vpc" [$WIN32||$X360||$PS3||$POSIX]
+}
+
+$Project "matsys_regressiontest"
+{
+	"utils/matsys_regressiontest/matsys_regressiontest.vpc" [$WIN32]
+}
+
+$Project "mdlcheck"
+{
+	"utils/mdlcheck/mdlcheck.vpc" [$WIN32]
+}
+
+$Project "mdlcompile"
+{
+	"utils/studiomdl/mdlcompile.vpc" [$WIN32]
+}
+
+$Project "mdlobjects"
+{
+	"mdlobjects/mdlobjects.vpc" [$WIN32]
+}
+
+//$Project "mdmpRipper"
+//{
+//	"utils/mdmpRipper/mdmpRipper.vpc" [$WIN32]
+//}
+
+$Project "memlog"
+{
+	"devtools/memlog/memlog.vpc" [$WIN32]
+}
+
+$Project "meshutils"
+{
+	"meshutils/meshutils.vpc" [$WIN32 || $DEDICATED || $WIN64 || $LINUX || $X360 || $PS3 || $POSIX]
+}
+
+//$Project "meshutilstest"
+//{
+//	"unittests/meshutilstest/meshutilstest.vpc" [$WIN32 || $WIN64 || $OSX32 || $OSX64 || $LINUX]
+//}
+
+$Project "miniprofilerdump"
+{
+	"utils/miniprofilerdump/miniprofilerdump.vpc" [$WIN32]
+}
+
+$Project "mksheet"
+{
+	"utils/mksheet/mksheet.vpc" [$WIN32]
+}
+
+$Project "modelbrowser"
+{
+	"utils/modelbrowser/modelbrowser.vpc" [$WIN32]
+}
+
+$Project "modelcheckin"
+{
+	"utils/modelcheckin/modelcheckin.vpc" [$WIN32]
+}
+
+$Project "motionmapper"
+{
+	"utils/motionmapper/motionmapper.vpc" [$WIN32]
+}
+
+
+$Project "mdllib"
+{
+	"mdllib/mdllib.vpc" [$WIN32]
+}
+
+$Project "movieobjects"
+{
+	"movieobjects/movieobjects.vpc" [$WIN32||$POSIX]
+}
+
+$Project "mxtoolkitwin32"
+{
+	"utils/mxtk/mxtoolkitwin32.vpc" [$WIN32]
+}
+
+$Project "mysql_wrapper"
+{
+	"utils/vmpi_private/mysql_wrapper/mysql_wrapper.vpc" [$WIN32]
+}
+
+$Project "missionchooser"
+{
+	"missionchooser/missionchooser.vpc" [$WIN32]
+}
+
+//$Project "networksystem"
+//{
+//	"networksystem/networksystem.vpc" [$WIN32]
+//}
+
+//$Project "networktest"
+//{
+//	"unittests/networktest/networktest.vpc" [$WIN32]
+//}
+
+$Project "newdat"
+{
+	"utils/newdat/newdat.vpc" [$WIN32]
+}
+
+$Project "normal2ssbump"
+{
+	"utils/normal2ssbump/normal2ssbump.vpc" [$WIN32]
+}
+
+$Project "nvtristriplib"
+{
+	"utils/nvtristriplib/nvtristriplib.vpc" [$WIN32]
+}
+
+$Project "vwatchlib"
+{
+	"utils/vwatch/vwatchlib/vwatchlib.vpc" [$WIN32]
+}
+
+$Project "vwatch_console"
+{
+	"utils/vwatch/vwatch_console/vwatch_console.vpc" [$WIN32]
+}
+
+$Project "vwatch_service"
+{
+	"utils/vwatch/vwatch_service/vwatch_service.vpc" [$WIN32]
+}
+
+$Project "p4lib"
+{
+	"p4lib/p4lib.vpc" [$WIN32]
+}
+
+$Project "particle_import"
+{
+	"utils/particle_import/particle_import.vpc" [$WIN32]
+}
+
+$Project "particles"
+{
+	"particles/particles.vpc" [$WIN32 || $X360 || $DEDICATED || $OSX32 || $OSX64 || $LINUX || $PS3]
+}
+
+$Project "vpklib"
+{
+	"vpklib/vpklib.vpc" [$WIN32 || $OSX32 || $OSX64 || $LINUX]
+}
+
+$Project "vpk"
+{
+	"utils/vpk/vpk.vpc" [$WIN32]
+}
+
+$Project "p2map_publish"
+{
+	"utils/p2map_publish/p2map_publish.vpc" [$WIN32||$POSIX]
+}
+
+$Project "paginate"
+{
+	"utils/paginate/paginate.vpc" [$WIN32]
+}
+
+$Project "panel_zoo"
+{
+	"utils/vgui_panel_zoo/panel_zoo.vpc" [$WIN32||$POSIX]
+}
+
+$Project "parsifal"
+{
+	"libparsifal-0.8.3/win32/vc6/parsifal.vpc" [$WIN32]
+}
+
+//$Project "pcffix"
+//{
+//	"utils/pcffix/pcffix.vpc" [$WIN32]
+//}
+
+$Project "pcfmanager"
+{
+	"utils/pcfmanager/pcfmanager.vpc" [$WIN32]
+}
+
+//$Project "perftest"
+//{
+//	"vphysics/perftest/perftest.vpc" [$WIN32]
+//}
+
+$Project "pet"
+{
+	"tools/pet/pet.vpc" [$WIN32]
+}
+
+$Project "pfmcomp"
+{
+	"utils/pfmcomp/pfmcomp.vpc" [$WIN32]
+}
+
+$Project "pfm2tgas"
+{
+	"utils/pfm2tgas/pfm2tgas.vpc" [$WIN32]
+}
+
+$Project "phogen"
+{
+	"utils/phogen/phogen.vpc" [$WIN32]
+}
+
+$Project "phonemeextractor"
+{
+	"utils/phonemeextractor/phonemeextractor.vpc" [$WIN32]
+}
+
+$Project "phonemeextractor_ims"
+{
+	"utils/phonemeextractor/phonemeextractor_ims.vpc" [$WIN32]
+}
+
+$Project "puzzlemaker"
+{
+	"puzzlemaker/puzzlemaker.vpc" [$WIN32]
+}
+
+$Project "puzzlemaker_lib"
+{
+	"puzzlemaker/puzzlemaker_lib.vpc" [ $OSXALL || $LINUX || $WIN32 ]
+}
+
+$Project "puzzlemaker_dll"
+{
+	"puzzlemaker/puzzlemaker_dll.vpc" [ $OSXALL || $LINUX || ( $WIN32 && !$RETAIL ) ]
+}
+
+$Project "printbones"
+{
+	"utils/printbones/printbones.vpc" [$WIN32]
+}
+
+$Project "processgamestats"
+{
+	"devtools/processgamestats/processgamestats.vpc" [$WIN32]
+}
+
+$Project "processgamestats2"
+{
+	"devtools/processgamestats2/processgamestats2.vpc" [$WIN32]
+}
+
+
+$Project "psdinfo"
+{
+	"utils/psdinfo/psdinfo.vpc" [$WIN32]
+}
+
+$Project "QCGenerator_Launcher"
+{
+	"utils/QCGenerator/QCGenerator_Launcher.vpc" [$WIN32]
+}
+
+$Project "QC_Eyes"
+{
+	"utils/QC_Eyes/QC_Eyes.vpc" [$WIN32]
+}
+
+$Project "quantize"
+{
+	"quantize/quantize.vpc" [$WIN32]
+}
+
+$Project "qthello"
+{
+	"utils/qtsamples/qthello/qthello.vpc" [$WIN32]
+}
+
+$Project "raytrace"
+{
+	"raytrace/raytrace.vpc" [$WIN32||$X360||$POSIX||$PS3]
+}
+
+$Project "remotebuild"
+{
+	"utils/remotebuild/remotebuild.vpc" [$WIN32]
+}
+
+//$Project "remotemirror"
+//{
+//	"utils/remotemirror/remotemirror.vpc" [$WIN32]
+//}
+
+$Project "responserules_runtime"
+{
+	"responserules/runtime/responserules_runtime.vpc" [$WIN32||$WIN64||$X360||$OSX32||$OSX64||$LINUX||$PS3]
+}
+
+$Project "res2c"
+{
+	"utils/tfstats/res2c/res2c.vpc" [$WIN32]
+}
+
+$Project "resourcefile"
+{
+	"resourcefile/resourcefile.vpc" [$WIN32||$WIN64||$X360||$OSX32||$OSX64||$LINUX]
+}
+
+$Project "rpt"
+{
+	"utils/rpt/rpt.vpc" [$WIN32]
+}
+
+$Project "rt_test"
+{
+	"unittests/rt_test/rt_test.vpc" [$WIN32]
+}
+
+$Project "mathlib_test"
+{
+	"unittests/mathlib_test/mathlib_test.vpc" [$WIN32]
+}
+
+$Project "runme"
+{
+	"utils/runme/runme.vpc" [$WIN32]
+}
+
+$Project "sampletool"
+{
+	"tools/sampletool/sampletool.vpc" [$WIN32]
+}
+
+$Project "scenefilecache"
+{
+	"scenefilecache/scenefilecache.vpc" [$WIN32 || $X360 || $DEDICATED || $PS3 || $POSIX]
+}
+
+$Project "scenemanager"
+{
+	"utils/scenemanager/scenemanager.vpc" [$WIN32]
+}
+
+$Project "sceneviewer"
+{
+	"utils/sceneviewer/sceneviewer.vpc" [$WIN32]
+}
+
+$Project "schemacompiler"
+{
+	"utils/schemacompiler/schemacompiler.vpc" [$WIN32||$WIN64]
+}
+
+$Project "scratchpad3dviewer"
+{
+	"utils/scratchpad3dviewer/scratchpad3dviewer.vpc" [$WIN32]
+}
+
+$Project "SDKLauncher"
+{
+	"utils/sdklauncher/SDKLauncher.vpc" [$WIN32]
+}
+
+$Project "server"
+{
+	"game/server/server_portal2.vpc"	[($WIN32 || $X360 || $PS3|| $POSIX) && $PORTAL2]
+}
+
+$Project "serverbrowser"
+{
+	"serverbrowser/serverbrowser.vpc" [$WIN32||$POSIX]
+}
+
+$Project "ServerMonitor"
+{
+	"Tracker/ServerMonitor/ServerMonitor.vpc" [$WIN32]
+}
+
+$Project "serverplugin_empty"
+{
+	"utils/serverplugin_sample/serverplugin_empty.vpc" [$WIN32||$POSIX]
+}
+
+$Project "sfmgen"
+{
+	"utils/sfmgen/sfmgen.vpc" [$WIN32]
+}
+
+$Project "sfmobjects"
+{
+	"sfmobjects/sfmobjects.vpc" [$WIN32]
+}
+
+$Project "shadercompile_dll"
+{
+	"utils/shadercompile/shadercompile_dll.vpc" [$WIN32]
+}
+
+$Project "shadercompile_launcher"
+{
+	"utils/shadercompile_launcher/shadercompile_launcher.vpc" [$WIN32]
+}
+
+$Project "remoteshadercompile"
+{
+	"utils/remoteshadercompile/remoteshadercompile.vpc" [$WIN32]
+}
+
+$Project "shaderapidx9"
+{
+	"materialsystem/shaderapidx9/shaderapidx9.vpc" [$WIN32||$X360||$POSIX]
+}
+
+$Project "togl"
+{
+	"togl/togl.vpc" [$GL]
+}
+
+$Project "shaderapiempty"
+{
+	"materialsystem/shaderapiempty/shaderapiempty.vpc" [$WIN32 || $DEDICATED||$POSIX]
+}
+
+$Project "shaderapitest"
+{
+	"unittests/shaderapitest/shaderapitest.vpc" [$WIN32]
+}
+
+$Project "shaderinfo"
+{
+	"utils/shaderinfo/shaderinfo.vpc" [$WIN32]
+}
+
+$Project "shaderlib"
+{
+	"materialsystem/shaderlib/shaderlib.vpc" [$WIN32 || $X360 || $DEDICATED||$POSIX]
+}
+
+$Project "shader_test"
+{
+	"materialsystem/stdshaders/shader_test.vpc" [$WIN32]
+}
+
+$Project "SMDExportMP"
+{
+	"utils/xsi/SMDExportMP/SMDExportMP.vpc" [$WIN32]
+}
+
+//$Project "simdbench"
+//{
+//	"utils/simdbench/simdbench.vpc" [$WIN32]
+//}
+
+$Project "simdtest"
+{
+	"utils/simdtest/simdtest.vpc" [ $WIN32 || $X360 ]
+}
+
+$Project "smdlexp"
+{
+	"utils/smdlexp/smdlexp.vpc" [$WIN32]
+}
+
+$Project "smp"
+{
+	"utils/smp/smp.vpc" [$WIN32]
+}
+
+$Project "smtpmail"
+{
+	"devtools/smtpmail/smtpmail.vpc" [$WIN32]
+}
+
+$Project "statsmap"
+{
+	"devtools/statsmap/statsmap.vpc" [$WIN32]
+}
+
+$Project "socket_tests"
+{
+	"utils/socket_tests/socket_tests.vpc" [$WIN32]
+}
+
+$Project "soundedit"
+{
+	"tools/soundedit/soundedit.vpc" [$WIN32]
+}
+
+$Project "soundemittersystem"
+{
+	"soundemittersystem/soundemittersystem.vpc" [ $WIN32 || $X360 || $DEDICATED || $PS3 || $POSIX]
+}
+
+$Project "soundsystem"
+{
+	"soundsystem/soundsystem.vpc" [$WIN32]
+}
+
+$Project "soundtest"
+{
+	"unittests/soundtest/soundtest.vpc" [$WIN32]
+}
+
+$Project "vaudio_speex"
+{
+	"engine/voice_codecs/speex/vaudio_speex.vpc" [$WIN32||$POSIX]
+}
+
+$Project "sqldb_mysql"
+{
+	"Tracker/sqldb_mysql/sqldb_mysql.vpc" [$WIN32]
+}
+
+$Project "sqlwrapper"
+{
+	"utils/sqlwrapper/sqlwrapper.vpc" [$WIN32]
+}
+
+$Project "standalonedatatabletest"
+{
+	"utils/standalonedatatabletest/standalonedatatabletest.vpc" [$WIN32]
+}
+
+$Project "Status"
+{
+	"status/Status.vpc" [$WIN32]
+}
+
+$Project "stdshader_dbg"
+{
+	"materialsystem/stdshaders/stdshader_dbg.vpc" [$WIN32||$POSIX]
+}
+
+$Project "stdshader_dx9"
+{
+	"materialsystem/stdshaders/stdshader_dx9.vpc" [$WIN32||$X360||$POSIX]
+}
+
+$Project "SteamBackup"
+{
+	"SteamBackup/SteamBackup.vpc" [$WIN32]
+}
+
+$Project "SteamDebugHelper"
+{
+	"utils/SteamDebugHelper/SteamDebugHelper.vpc" [$WIN32]
+}
+
+$Project "SteamUI"
+{
+	"SteamUI/SteamUI.vpc" [$WIN32]
+}
+
+$Project "studiomdl"
+{
+	"utils/studiomdl/studiomdl.vpc" [$WIN32]
+}
+
+$Project "subdbaker"
+{
+	"utils/SubDBaker/SubDBaker.vpc" [$WIN32]
+}
+
+$Project "studiorender"
+{
+	"studiorender/studiorender.vpc" [$WIN32 || $X360 || $DEDICATED || $PS3 || $POSIX]
+}
+
+$Project "swig_datamodel_lib_python2.5"
+{
+	"sdktools/python/swig_datamodel_lib/swig_datamodel_lib_python2.5.vpc" [$WIN32]
+}
+
+$Project "swig_datamodel_lib_python2.6"
+{
+	"sdktools/python/swig_datamodel_lib/swig_datamodel_lib_python2.6.vpc" [$WIN32]
+}
+
+$Project "swig_dmeutils_lib_python2.5"
+{
+	"sdktools/python/swig_dmeutils_lib/swig_dmeutils_lib_python2.5.vpc" [$WIN32]
+}
+
+$Project "swig_dmeutils_lib_python2.6"
+{
+	"sdktools/python/swig_dmeutils_lib/swig_dmeutils_lib_python2.6.vpc" [$WIN32]
+}
+
+$Project "swig_swig_dmxedit_lib_python2.5"
+{
+	"sdktools/python/swig_swig_dmxedit_lib/swig_swig_dmxedit_lib_python2.5.vpc" [$WIN32]
+}
+
+$Project "swig_swig_dmxedit_lib_python2.6"
+{
+	"sdktools/python/swig_swig_dmxedit_lib/swig_swig_dmxedit_lib_python2.6.vpc" [$WIN32]
+}
+
+$Project "swig_dmxedit_lib_python2.5"
+{
+	"sdktools/python/swig_dmxedit_lib/swig_dmxedit_lib_python2.5.vpc" [$WIN32]
+}
+
+$Project "swig_dmxedit_lib_python2.6"
+{
+	"sdktools/python/swig_dmxedit_lib/swig_dmxedit_lib_python2.6.vpc" [$WIN32]
+}
+
+$Project "swig_materialobjects_lib_python2.5"
+{
+	"sdktools/python/swig_materialobjects_lib/swig_materialobjects_lib_python2.5.vpc" [$WIN32]
+}
+
+$Project "swig_materialobjects_lib_python2.6"
+{
+	"sdktools/python/swig_materialobjects_lib/swig_materialobjects_lib_python2.6.vpc" [$WIN32]
+}
+
+$Project "swig_mdlobjects_lib_python2.5"
+{
+	"sdktools/python/swig_mdlobjects_lib/swig_mdlobjects_lib_python2.5.vpc" [$WIN32]
+}
+
+$Project "swig_mdlobjects_lib_python2.6"
+{
+	"sdktools/python/swig_mdlobjects_lib/swig_mdlobjects_lib_python2.6.vpc" [$WIN32]
+}
+
+$Project "swig_movieobjects_lib_python2.5"
+{
+	"sdktools/python/swig_movieobjects_lib/swig_movieobjects_lib_python2.5.vpc" [$WIN32]
+}
+
+$Project "swig_movieobjects_lib_python2.6"
+{
+	"sdktools/python/swig_movieobjects_lib/swig_movieobjects_lib_python2.6.vpc" [$WIN32]
+}
+
+$Project "SymbolStoreUpdate"
+{
+	"utils/SymbolStoreUpdate/SymbolStoreUpdate.vpc" [$WIN32]
+}
+
+$Project "syncfrommirror"
+{
+	"devtools/syncfrommirror/syncfrommirror.vpc" [$WIN32]
+}
+
+$Project "tagbuild"
+{
+	"devtools/tagbuild/tagbuild.vpc" [$WIN32]
+}
+
+$Project "tagxzppreload"
+{
+	"utils/xbox/tagxzppreload/tagxzppreload.vpc" [$WIN32]
+}
+
+//$Project "test"
+//{
+//	"shell/uninstall/uninstalltester/test.vpc" [$WIN32]
+//}
+
+$Project "test_binaries"
+{
+	"devtools/test_binaries/test_binaries.vpc" [$WIN32]
+}
+
+$Project "testprocess"
+{
+	"unittests/testprocess/testprocess.vpc" [$WIN32]
+}
+
+$Project "texturecompile_dll"
+{
+	"utils/texturecompile/texturecompile_dll.vpc" [$WIN32]
+}
+
+$Project "texturecompile_launcher"
+{
+	"utils/texturecompile_launcher/texturecompile_launcher.vpc" [$WIN32]
+}
+
+$Project "texturesynth"
+{
+	"utils/Texturesynth/texturesynth.vpc" [$WIN32]
+}
+
+$Project "tfstats"
+{
+	"utils/tfstats/tfstats.vpc" [$WIN32]
+}
+
+$Project "tgadiff"
+{
+	"utils/tgadiff/tgadiff.vpc" [$WIN32]
+}
+
+$Project "tgamse"
+{
+	"utils/tgamse/tgamse.vpc" [$WIN32]
+}
+
+$Project "tier0_staticlib"
+{
+	"tier0/tier0_staticlib.vpc" 	[$PS3]
+}
+
+$Project "tier0"
+{
+	"tier0/tier0.vpc" 	[$WIN32 || $X360 || $POSIX || $WIN64 || $PS3]
+}
+
+$Project "tier1"
+{
+	"tier1/tier1.vpc" 	[$WIN32 || $X360 || $POSIX || $WIN64 || $PS3]
+}
+
+$Project "tier2"
+{
+	"tier2/tier2.vpc" 	[$WIN32||$X360 || $POSIX || $WIN64 || $PS3]
+}
+
+$Project "tier3"
+{
+	"tier3/tier3.vpc" 	[$WIN32||$X360 || $POSIX || $PS3]
+}
+
+$Project "tier1test"
+{
+	"unittests/tier1test/tier1test.vpc" 	[$WIN32]
+}
+
+$Project "tier2test"
+{
+	"unittests/tier2test/tier2test.vpc" 	[$WIN32]
+}
+
+$Project "tier3test"
+{
+	"unittests/tier3test/tier3test.vpc" 	[$WIN32]
+}
+
+$Project "toolutils"
+{
+	"tools/toolutils/toolutils.vpc" [$WIN32]
+}
+
+$Project "traceperf"
+{
+	"vphysics/traceperf/traceperf.vpc"	[$WIN32]
+}
+
+$Project "triangle"
+{
+	"utils/triangle/triangle.vpc" [$WIN32]
+}
+
+$Project "ui"
+{
+	"utils/tfstats/ui/ui.vpc" [$WIN32]
+}
+
+$Project "uninstall"
+{
+	"shell/uninstall/uninstall.vpc" [$WIN32]
+}
+
+$Project "unitlib"
+{
+	"unitlib/unitlib.vpc" [$WIN32 || $DEDICATED || $POSIX]
+}
+
+$Project "unittest"
+{
+	"utils/unittest/unittest.vpc" [$WIN32]
+}
+
+$Project "unusedcontent"
+{
+	"utils/unusedcontent/unusedcontent.vpc" [$WIN32]
+}
+
+$Project "uvlightmap"
+{
+	"utils/uvlightmap/uvlightmap.vpc" [$WIN32]
+}
+
+$Project "UpdateProgress"
+{
+	"devtools/WiseInstallerHelpers/UpdateProgress/UpdateProgress.vpc" [$WIN32]
+}
+
+$Project "valvelib"
+{
+	"utils/valvelib/valvelib.vpc" [$WIN32]
+}
+
+$Project "valve_avi"
+{
+	"avi/valve_avi.vpc" [$WIN32||$POSIX]
+}
+
+$Project "valvemaya_maya7"
+{
+	"sdktools/maya/valveMaya/valveMaya_Maya7.vpc" [$WIN32]
+}
+
+$Project "valvemaya_maya8"
+{
+	"sdktools/maya/valveMaya/valveMaya_Maya8.vpc" [$WIN32]
+}
+
+$Project "valvemaya_maya8.5"
+{
+	"sdktools/maya/valveMaya/valveMaya_Maya8.5.vpc" [$WIN32]
+}
+
+$Project "valvemaya_maya2008"
+{
+	"sdktools/maya/valveMaya/valveMaya_Maya2008.vpc" [$WIN32]
+}
+
+$Project "valvemaya_maya2009"
+{
+	"sdktools/maya/valveMaya/valveMaya_Maya2009.vpc" [$WIN32]
+}
+
+$Project "valvemaya_maya2010"
+{
+	"sdktools/maya/valveMaya/valveMaya_Maya2010.vpc" [$WIN32]
+}
+
+$Project "valvemaya_maya2011"
+{
+	"sdktools/maya/valveMaya/valveMaya_Maya2011.vpc" [$WIN32]
+}
+
+$Project "valvemaya_maya2012"
+{
+	"sdktools/maya/valveMaya/valvemaya_maya2012.vpc" [$WIN32]
+}
+
+$Project "valve_pyd_python2.5"
+{
+	"sdktools/python/valve_pyd/valve_pyd_python2.5.vpc" [$WIN32]
+}
+
+$Project "valve_pyd_python2.6"
+{
+	"sdktools/python/valve_pyd/valve_pyd_python2.6.vpc" [$WIN32]
+}
+
+$Project "valvepython_python2.5"
+{
+	"sdktools/python/valvePython/valvePython_python2.5.vpc" [$WIN32]
+}
+
+$Project "valvepython_python2.6"
+{
+	"sdktools/python/valvePython/valvePython_python2.6.vpc" [$WIN32]
+}
+
+$Project "vaudio_miles"
+{
+	"engine/voice_codecs/miles/vaudio_miles.vpc" [$WIN32||$POSIX]
+}
+
+$Project "vbsp"
+{
+	"utils/vbsp/vbsp.vpc" [$WIN32||$OSXALL||($LINUX&&!$DEDICATED)]
+}
+
+$Project "vbsp2"
+{
+	"utils/vbsp2/vbsp2.vpc" [$WIN32]
+}
+
+$Project "vbsp2lib"
+{
+	"vbsp2lib/vbsp2lib.vpc" [$WIN32]
+}
+
+$Project "vbspinfo"
+{
+	"utils/vbspinfo/vbspinfo.vpc" [$WIN32]
+}
+
+$Project "vgui_editor"
+{
+	"utils/vgui_editor/vgui_editor.vpc" [$WIN32]
+}
+
+$Project "vjobs"
+{
+	"vjobs/vjobs.vpc"	[$PS3]
+}
+
+$Project "vmap"
+{
+	"utils/vmap/vmap.vpc" [$WIN32]
+}
+
+$Project "vmview"
+{
+	"utils/vmap/vmview.vpc" [$WIN32]
+}
+
+$Project "vcd_sound_check"
+{
+	"utils/vcd_sound_check/vcd_sound_check.vpc" [$WIN32]
+}
+
+$Project "vcdblock"
+{
+	"tools/vcdblock/vcdblock.vpc" [$WIN32]
+}
+
+$Project "vcdupdate"
+{
+	"utils/vcdupdate/vcdupdate.vpc" [$WIN32]
+}
+
+$Project "vcrtrace"
+{
+	"utils/vcrtrace/vcrtrace.vpc" [$WIN32]
+}
+
+$Project "vfont"
+{
+	"utils/vfont/vfont.vpc" [$WIN32]
+}
+
+$Project "vfont_decompiler"
+{
+	"utils/vfont/vfont_decompiler.vpc" [$WIN32]
+}
+
+$Project "vguimatsurface"
+{
+	"vguimatsurface/vguimatsurface.vpc" [$WIN32 || $X360 || $PS3 || $POSIX]
+}
+
+$Project "vgui_controls"
+{
+	"vgui2/vgui_controls/vgui_controls.vpc" [$WIN32||$X360||$POSIX||$PS3]
+}
+
+$Project "vgui_dll"
+{
+	"vgui2/src/vgui_dll.vpc" [$WIN32||$X360||$PS3||$POSIX]
+}
+
+//$Project "vguiIntro"
+//{
+//	"examples/vguiIntro/vguiIntro.vpc" [$WIN32]
+//}
+
+$Project "vguieditor"
+{
+	"tools/vguieditor/vguieditor.vpc" [$WIN32]
+}
+
+$Project "vgui_surfacelib"
+{
+	"vgui2/vgui_surfacelib/vgui_surfacelib.vpc" [$WIN32||$X360||$PS3||$POSIX]
+}
+
+$Project "vgui_perftest"
+{
+	"vgui2\vgui_perftest\vgui_perftest.vpc" [$WIN32]
+}
+
+$Project "vice"
+{
+	"utils/vice/vice.vpc" [$WIN32]
+}
+
+$Project "videocfg"
+{
+	"videocfg/videocfg.vpc" 	[$WIN32||$X360||$LINUX||$OSX32||$OSX64||$PS3]
+}
+
+//$Project "viewphys"
+//{
+//	"utils/viewphys/viewphys.vpc" [$WIN32]
+//}
+
+//$Project "viewphysdc"
+//{
+//	"utils/viewphys/viewphysdc.vpc" [$WIN32]
+//}
+
+$Project "viper"
+{
+	"devtools/viper/viper.vpc" [$WIN32]
+}
+
+$Project "vkeyedit"
+{
+	"utils/vkeyedit/vkeyedit.vpc" [$WIN32]
+}
+
+$Project "vlocalize"
+{
+	"vgui2/vlocalize/vlocalize.vpc" [$WIN32]
+}
+
+$Project "vmf_tweak"
+{
+	"utils/vmf_tweak/vmf_tweak.vpc" [$WIN32]
+}
+
+$Project "vmpi"
+{
+	"utils/vmpi/vmpi.vpc" [$WIN32]
+}
+
+$Project "vmpi_services_watch"
+{
+	"utils/vmpi/vmpi_services_watch/vmpi_services_watch.vpc" [$WIN32]
+}
+
+$Project "vmpi_service"
+{
+	"utils/vmpi/vmpi_service/vmpi_service.vpc" [$WIN32]
+}
+
+$Project "vmpi_transfer"
+{
+	"utils/vmpi/vmpi_transfer/vmpi_transfer.vpc" [$WIN32]
+}
+
+$Project "vmpi_service_install"
+{
+	"utils/vmpi/vmpi_service_install/vmpi_service_install.vpc" [$WIN32]
+}
+
+$Project "vmpi_service_ui"
+{
+	"utils/vmpi/vmpi_service_ui/vmpi_service_ui.vpc" [$WIN32]
+}
+
+$Project "vmt"
+{
+	"tools/vmt/vmt.vpc" [$WIN32]
+}
+
+$Project "vmtcheck"
+{
+	"utils/vmtcheck/vmtcheck.vpc" [$WIN32]
+}
+
+$Project "vmtedit"
+{
+	"utils/vmtedit/vmtedit.vpc" [$WIN32]
+}
+
+$Project "voice_tweak"
+{
+	"utils/voice_tweak/voice_tweak.vpc" [$WIN32]
+}
+
+$Project "vp_python2.5"
+{
+	"sdktools/python/vp/vp_python2.5.vpc" [$WIN32]
+}
+
+$Project "vp_python2.6"
+{
+	"sdktools/python/vp/vp_python2.6.vpc" [$WIN32]
+}
+
+$Project "vp4"
+{
+	"utils/vp4/vp4.vpc" [$WIN32]
+}
+
+//$Project "vp4mutex"
+//{
+//	"utils/vp4mutex/vp4mutex.vpc" [$WIN32]
+//}
+
+$Project "vpc"
+{
+	"utils/vpc/vpc.vpc"   [$WIN32||$POSIX]
+}
+
+$Project "vpccrccheck"
+{
+	"utils/vpccrccheck/vpccrccheck.vpc"   [$WIN32]
+}
+
+$Project "vphysics"
+{
+	"vphysics/vphysics.vpc"  [$WIN32 || $X360 || $DEDICATED || $PS3 || $POSIX] 
+}
+
+$Project "vprojtomake"
+{
+	"utils/vprojtomake/vprojtomake.vpc" [$WIN32]
+}
+
+$Project "vrad_dll"
+{
+	"utils/vrad/vrad_dll.vpc" [$WIN32||$OSXALL||($LINUX&&!$DEDICATED)]
+}
+
+$Project "vrad_launcher"
+{
+	"utils/vrad_launcher/vrad_launcher.vpc" [$WIN32||$OSXALL||($LINUX&&!$DEDICATED)]
+}
+
+$Project "vsblendeditor_maya2008"
+{
+	"sdktools/maya/vsBlendEditor/vsBlendEditor_Maya2008.vpc" [$WIN32]
+}
+
+$Project "vsblendeditor_maya2009"
+{
+	"sdktools/maya/vsBlendEditor/vsBlendEditor_Maya2009.vpc" [$WIN32]
+}
+
+$Project "vsblendeditor_maya2010"
+{
+	"sdktools/maya/vsBlendEditor/vsBlendEditor_Maya2010.vpc" [$WIN32]
+}
+
+$Project "vsblendeditor_maya2011"
+{
+	"sdktools/maya/vsBlendEditor/vsBlendEditor_Maya2011.vpc" [$WIN32]
+}
+
+$Project "vscript"
+{
+	"vscript/vscript.vpc"		[($WIN32 || $X360 || $PS3 || $POSIX) && !$SOB]
+	"vscript/vscript_sob.vpc"	[($WIN32) && $SOB]
+}
+
+$Project "vsdmxio_maya2008"
+{
+	"sdktools/maya/vsdmxio/vsdmxIO_maya2008.vpc" [$WIN32]
+}
+
+$Project "vsdmxio_maya2009"
+{
+	"sdktools/maya/vsdmxio/vsdmxIO_maya2009.vpc" [$WIN32]
+}
+
+$Project "vsdmxio_maya2010"
+{
+	"sdktools/maya/vsdmxio/vsdmxIO_maya2010.vpc" [$WIN32]
+}
+
+$Project "vsdmxio_maya2011"
+{
+	"sdktools/maya/vsdmxio/vsdmxIO_maya2011.vpc" [$WIN32]
+}
+
+$Project "vsdmxio_maya2012"
+{
+	"sdktools/maya/vsdmxio/vsdmxio_maya2012.vpc" [$WIN32]
+}
+
+$Project "vsmaster_maya2008"
+{
+	"sdktools/maya/vsmaster/vsmaster_maya2008.vpc"	[$WIN32]
+}
+
+$Project "vsmaster_maya2009"
+{
+	"sdktools/maya/vsmaster/vsmaster_maya2009.vpc"	[$WIN32]
+}
+
+$Project "vsmaster_maya2010"
+{
+	"sdktools/maya/vsmaster/vsmaster_maya2010.vpc"	[$WIN32]
+}
+
+$Project "vsmaster_maya2011"
+{
+	"sdktools/maya/vsmaster/vsmaster_maya2011.vpc"	[$WIN32]
+}
+
+$Project "vsmaster_maya2012"
+{
+	"sdktools/maya/vsmaster/vsmaster_maya2012.vpc"	[$WIN32]
+}
+
+
+$Project "vsmdlio_maya2008"
+{
+	"sdktools/maya/vsMdlIO/vsMdlIO_Maya2008.vpc"	[$WIN32]
+}
+
+$Project "vsmdlio_maya2009"
+{
+	"sdktools/maya/vsMdlIO/vsMdlIO_Maya2009.vpc"	[$WIN32]
+}
+
+$Project "vsmdlio_maya2010"
+{
+	"sdktools/maya/vsMdlIO/vsMdlIO_Maya2010.vpc"	[$WIN32]
+}
+
+$Project "vsmdlio_maya2011"
+{
+	"sdktools/maya/vsMdlIO/vsMdlIO_Maya2011.vpc"	[$WIN32]
+}
+
+$Project "vsmdlio_maya2012"
+{
+	"sdktools/maya/vsmdlio/vsmdlio_maya2012.vpc"	[$WIN32]
+}
+
+$Project "vsoundedit"
+{
+	"utils/vsoundedit/vsoundedit.vpc" [$WIN32]
+}
+
+$Project "vsskinner_maya2008"
+{
+	"sdktools/maya/vsskinner/vsSkinner_Maya2008.vpc" [$WIN32]
+}
+
+$Project "vsskinner_maya2009"
+{
+	"sdktools/maya/vsskinner/vsSkinner_Maya2009.vpc" [$WIN32]
+}
+
+$Project "vsskinner_maya2010"
+{
+	"sdktools/maya/vsskinner/vsSkinner_Maya2010.vpc" [$WIN32]
+}
+
+$Project "vsskinner_maya2011"
+{                                                 
+	"sdktools/maya/vsskinner/vsSkinner_Maya2011.vpc" [$WIN32]
+}
+
+$Project "vsskinner_maya2012"
+{                                                 
+	"sdktools/maya/vsskinner/vsskinner_maya2012.vpc" [$WIN32]
+}
+
+$Project "vstblendtools_maya2008"
+{
+	"sdktools/maya/vstBlendTools/vstBlendTools_Maya2008.vpc" [$WIN32]
+}
+
+$Project "vstblendtools_maya2009"
+{
+	"sdktools/maya/vstBlendTools/vstBlendTools_Maya2009.vpc" [$WIN32]
+}
+
+$Project "vstblendtools_maya2010"
+{
+	"sdktools/maya/vstBlendTools/vstBlendTools_Maya2010.vpc" [$WIN32]
+}
+
+$Project "vstblendtools_maya2011"
+{
+	"sdktools/maya/vstBlendTools/vstBlendTools_Maya2011.vpc" [$WIN32]
+}
+
+$Project "vstblendtools_maya2012"
+{
+	"sdktools/maya/vstblendtools/vstblendtools_maya2012.vpc" [$WIN32]
+}
+
+$Project "vstdlib_staticlib"
+{
+	"vstdlib/vstdlib_staticlib.vpc"		[$PS3]
+}
+
+$Project "vstdlib"
+{
+	"vstdlib/vstdlib.vpc"		[$WIN32 || $X360 || $DEDICATED || $WIN64 || $PS3 || $POSIX]
+}
+
+$Project "vstoverlap_maya2008"
+{
+	"sdktools/maya/vstOverlap/vstOverlap_Maya2008.vpc" [$WIN32]
+}
+
+$Project "vstoverlap_maya2009"
+{
+	"sdktools/maya/vstOverlap/vstOverlap_Maya2009.vpc" [$WIN32]
+}
+
+$Project "vstoverlap_maya2010"
+{
+	"sdktools/maya/vstOverlap/vstOverlap_Maya2010.vpc" [$WIN32]
+}
+
+$Project "vstoverlap_maya2011"
+{
+	"sdktools/maya/vstOverlap/vstOverlap_Maya2011.vpc" [$WIN32]
+}
+
+$Project "vstoverlap_maya2012"
+{
+	"sdktools/maya/vstoverlap/vstoverlap_maya2012.vpc" [$WIN32]
+}
+
+$Project "vstsmdio_maya2008"
+{
+	"sdktools/maya/vstsmdio/vstsmdio_maya2008.vpc" [$WIN32]
+}
+
+$Project "vstsmdio_maya2009"
+{
+	"sdktools/maya/vstsmdio/vstsmdio_maya2009.vpc" [$WIN32]
+}
+
+$Project "vstsmdio_maya2010"
+{
+	"sdktools/maya/vstsmdio/vstsmdio_maya2010.vpc" [$WIN32]
+}
+
+$Project "vstsmdio_maya2011"
+{
+	"sdktools/maya/vstsmdio/vstsmdio_maya2011.vpc" [$WIN32]
+}
+
+$Project "vstsmdio_maya2012"
+{
+	"sdktools/maya/vstsmdio/vstsmdio_maya2012.vpc" [$WIN32]
+}
+
+$Project "vstuihook_maya2008"
+{
+	"sdktools/maya/vstuihook/vstuihook_maya2008.vpc"	[$WIN32]
+}
+
+$Project "vstuihook_maya2009"
+{
+	"sdktools/maya/vstuihook/vstuihook_maya2009.vpc"	[$WIN32]
+}
+
+$Project "vstuihook_maya2010"
+{
+	"sdktools/maya/vstuihook/vstuihook_maya2010.vpc"	[$WIN32]
+}
+
+$Project "vstuihook_maya2011"
+{
+	"sdktools/maya/vstuihook/vstuihook_maya2011.vpc"	[$WIN32]
+}
+
+$Project "vstuihook_maya2012"
+{
+	"sdktools/maya/vstuihook/vstuihook_maya2012.vpc"	[$WIN32]
+}
+
+$Project "vstutils_maya2008"
+{
+	"sdktools/maya/vstUtils/vstUtils_Maya2008.vpc"	[$WIN32]
+}
+
+$Project "vstutils_maya2009"
+{
+	"sdktools/maya/vstUtils/vstUtils_Maya2009.vpc"	[$WIN32]
+}
+
+$Project "vstutils_maya2010"
+{
+	"sdktools/maya/vstUtils/vstUtils_Maya2010.vpc"	[$WIN32]
+}
+
+$Project "vstutils_maya2011"
+{
+	"sdktools/maya/vstUtils/vstUtils_Maya2011.vpc"	[$WIN32]
+}
+
+$Project "vstutils_maya2012"
+{
+	"sdktools/maya/vstutils/vstutils_maya2012.vpc"	[$WIN32]
+}
+
+$Project "vsvmfio_maya2008"
+{
+	"sdktools\maya\vsVmfIO\vsVmfIO_Maya2008.vpc"	[$WIN32]
+}
+
+$Project "vsvmfio_maya2009"
+{
+	"sdktools/maya/vsVmfIO/vsVmfIO_Maya2009.vpc"	[$WIN32]
+}
+
+$Project "vsvmfio_maya2010"
+{
+	"sdktools/maya/vsVmfIO/vsVmfIO_Maya2010.vpc"	[$WIN32]
+}
+
+$Project "vsvmfio_maya2011"
+{
+	"sdktools/maya/vsVmfIO/vsVmfIO_Maya2011.vpc"	[$WIN32]
+}
+
+$Project "vsvmfio_maya2012"
+{
+	"sdktools/maya/vsvmfio/vsvmfio_maya2012.vpc"	[$WIN32]
+}
+
+$Project "vtaexp"
+{
+	"utils/vtaexp/vtaexp.vpc" [$WIN32]
+}
+
+$Project "vtex_dll"
+{
+	"utils/vtex/vtex_dll.vpc" [$WIN32||$OSXALL]
+}
+
+$Project "vtex_launcher"
+{
+	"utils/vtex/vtex_launcher.vpc" [$WIN32]
+}
+
+$Project "vtf"
+{
+	"vtf/vtf.vpc" [$WIN32 || $X360 || $DEDICATED || $PS3 || $POSIX]
+}
+
+$Project "vtf2tga"
+{
+	"utils/vtf2tga/vtf2tga.vpc" [$WIN32]
+}
+
+$Project "vtfdiff"
+{
+	"utils/vtfdiff/vtfdiff.vpc" [$WIN32]
+}
+
+$Project "vtfscrew"
+{
+	"utils/vtfscrew/vtfscrew.vpc" [$WIN32]
+}
+
+$Project "vvis_dll"
+{
+	"utils/vvis/vvis_dll.vpc" [$WIN32 || $OSXALL || ($LINUX&&!$DEDICATED)]
+}
+
+$Project "vvis_launcher"
+{
+	"utils/vvis_launcher/vvis_launcher.vpc" [$WIN32 || $OSXALL || ($LINUX&&!$DEDICATED)]
+}
+
+$Project "vweightexp"
+{
+	"utils/vweightexp/vweightexp.vpc" [$WIN32]
+}
+
+$Project "vxbdm"
+{
+	"utils/xbox/vxbdm/vxbdm.vpc" [$X360]
+	"utils/ps3/vpbdm/vpbdm.vpc" [$PS3]
+}
+
+$Project "vxconsole"
+{
+	"utils/xbox/vxconsole/vxconsole.vpc" [$WIN32 && !$SOB]
+}
+
+$Project "vxconsole_ps3"
+{
+	"utils/ps3/vxconsole_ps3/vxconsole_ps3.vpc" [$WIN32 && !$SOB]
+}
+
+$Project "dtlibwrapper"
+{
+	"utils/ps3/dtlibwrapper/dtlibwrapper.vpc" [$WIN32 && !$SOB]
+}
+
+$Project "WaitAndRestart"
+{
+	"utils/vmpi/WaitAndRestart/WaitAndRestart.vpc" [$WIN32]
+}
+
+$Project "worldobjects"
+{
+	"worldobjects/worldobjects.vpc" [$WIN32]
+}
+
+$Project "xbox_loader"
+{
+	"utils/xbox/xbox_loader/xbox_loader.vpc" [$WIN32]
+}
+
+//$Project "xbspinfo"
+//{
+//	"utils/xbox/xbspinfo/xbspinfo.vpc" [$WIN32]
+//}
+
+$Project "xcompress"
+{
+	"utils/xbox/xcompress/xcompress.vpc" [$WIN32]
+}
+
+$Project "XLSPMakeFiles"
+{
+	"utils/xbox/XLSPMakeFiles/XLSPMakeFiles.vpc" [$WIN32]
+}
+
+$Project "XLSPMaster"
+{
+	"utils/xbox/XLSPMaster/XLSPMaster.vpc" [$WIN32]
+}
+
+$Project "XLSPMasterTest"
+{
+	"utils/xbox/XLSPMasterTest/XLSPMasterTest.vpc" [$WIN32]
+}
+
+$Project "xwad"
+{
+	"utils/xwad/xwad.vpc" [$WIN32]
+}
+
+$Project "ZipAlign"
+{
+	"utils/zipalign/ZipAlign.vpc" [$WIN32]
+}
+
+$Project "socketlib"
+{
+	"socketlib/socketlib.vpc"   [$WIN32||$X360]
+}
+
+$Project "videocache"
+{
+	"utils/videocache/videocache.vpc" [$WIN32]
+}
+
+$Project "localize"
+{
+	"localize/localize.vpc"
+}
+
+$Project "ps3shaderoptimizer"
+{
+	"utils/ps3/ps3shaderoptimizer/ps3shaderoptimizer.vpc" [$WIN32]
+}
+

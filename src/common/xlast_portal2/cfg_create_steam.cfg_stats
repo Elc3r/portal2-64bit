@@ -1,0 +1,181 @@
+$IDNUMBER 0
+// SP progress
+$<<<
+		"$IDNUMBER"
+		{
+			"type"	"INT"
+			"name"	"$[($STATSPS3>0)?"PS3.":""]$CFG"
+			$[($STATSPS3>0)?"\"platform_access\" \"8\" //PS3":"//\"platform_access\" \"ALL\""]
+			"min"	"0"
+			"max"	"10"
+			"default"	"0"
+			"incrementonly" "1"
+			"resolution_method" "2"
+		}
+$>>>
+$RUNTEMPLATE1 CFG( SP.progress )
+
+$<<<
+		"$IDNUMBER"
+		{
+			"type"	"INT"
+			"name"	"$[($STATSPS3>0)?"PS3.":""]$CFG"
+			$[($STATSPS3>0)?"\"platform_access\" \"8\" //PS3":"//\"platform_access\" \"ALL\""]
+			"default"	"0"
+			$ADDITIONALSETTINGS
+		}
+$>>>
+$ADDITIONALSETTINGS "resolution_method" "1"
+// TD1 coop maps completed
+$RUNTEMPLATE1 CFG( bitfield_01_004 )
+$RUNTEMPLATE1 CFG( bitfield_01_008 )
+// $RUNTEMPLATE1 CFG( bitfield_01_00C )
+// $RUNTEMPLATE1 CFG( bitfield_01_010 )
+// $RUNTEMPLATE1 CFG( bitfield_01_014 )
+// TD1 taunt bits owned
+$RUNTEMPLATE1 CFG( bitfield_01_018 )
+// TD1 taunt bits used
+$RUNTEMPLATE1 CFG( bitfield_01_020 )
+// TD2 bits achievement components
+$RUNTEMPLATE1 CFG( bitfield_02_000 )
+$RUNTEMPLATE1 CFG( bitfield_02_004 )
+$RUNTEMPLATE1 CFG( bitfield_02_008 )
+$RUNTEMPLATE1 CFG( bitfield_02_00C )
+$RUNTEMPLATE1 CFG( bitfield_02_010 )
+$[IF]	$[$STATSPS3>0]
+// PS3 options bitfields
+$ADDITIONALSETTINGS "resolution_method" "3"
+$RUNTEMPLATE1 CFG( bitfield_03_03C )
+$RUNTEMPLATE1 CFG( bitfield_03_0A0 )
+$RUNTEMPLATE1 CFG( bitfield_03_104 )
+// PS3 DLC ownership bits
+$ADDITIONALSETTINGS "resolution_method" "1"
+$RUNTEMPLATE1 CFG( bitfield_02_238 )
+// $RUNTEMPLATE1 CFG( bitfield_02_23C )
+$[ENDIF]
+
+
+$[IF]	$[$STATSPS3>0]
+//
+// Audio/video console settings
+//
+$IDNUMBER 40
+$<<<
+		"$IDNUMBER"
+		{
+			"type"	"$PARAM01"
+			"name"	"$[($STATSPS3>0)?"PS3.":""]CFG.sys.$CFG"
+			$[($STATSPS3>0)?"\"platform_access\" \"8\" //PS3":"//\"platform_access\" \"ALL\""]
+			"default"	"0"
+			"resolution_method" "$[($PARAM03>0)?$PARAM03:3]"
+		}
+$>>>
+$RUNTEMPLATE inc_gameconsole_settings_sys.inc
+
+//
+// User-specific console settings
+//
+$IDNUMBER 56
+$<<<
+		"$IDNUMBER"
+		{
+			"type"	"$PARAM01"
+			"name"	"PS3.CFG.usr.$CFG"
+			"platform_access" "8"
+			"default"	"0"
+			"resolution_method" "3"
+		}
+$>>>
+$RUNTEMPLATE inc_gameconsole_settings_usr.inc
+
+
+//
+// Splitscreen-user console settings
+//
+$IDNUMBER 72
+$<<<
+		"$IDNUMBER"
+		{
+			"type"	"$PARAM01"
+			"name"	"PS3.CFG.usrSS.$CFG"
+			"platform_access" "8"
+			"default"	"0"
+			"resolution_method" "3"
+		}
+$>>>
+$RUNTEMPLATE inc_gameconsole_settings_usr.inc
+$[ENDIF]
+
+//
+// Game instructor lessons
+//
+$IDNUMBER 96
+$<<<
+		"$IDNUMBER"
+		{
+			"type"	"INT"
+			"name"	"$[($STATSPS3>0)?"PS3.":""]GI.lesson.$CFG"
+			$[($STATSPS3>0)?"\"platform_access\" \"8\" //PS3":"//\"platform_access\" \"ALL\""]
+			"default"	"0"
+			"resolution_method" "3"
+		}
+$>>>
+$RUNTEMPLATE inc_gameinstructor_lessons.inc
+
+
+//
+// ACH.SPREAD_THE_LOVE hugged friends storage
+//
+$IDNUMBER 160
+$LOOPEXPR 6
+$<<<
+		"$IDNUMBER"
+		{
+			"type"	"INT"
+			"name"	"$[($STATSPS3>0)?"PS3.":""]ACH.$CFG[$[int(($LOOPPARAM+1)/2)]].$[($LOOPPARAM-1)%2]"
+			$[($STATSPS3>0)?"\"platform_access\" \"8\" //PS3":"//\"platform_access\" \"ALL\""]
+			"default"	"0"
+			"incrementonly" "1"
+			"resolution_method" "2"
+		}
+$>>>
+$RUNTEMPLATE1 CFG( SPREAD_THE_LOVE )
+$LOOPEXPR 1
+
+//
+// ACH.SPEED_RUN_COOP completed maps storage
+//
+$LOOPEXPR 3
+$<<<
+		"$IDNUMBER"
+		{
+			"type"	"INT"
+			"name"	"$[($STATSPS3>0)?"PS3.":""]ACH.$CFG[$LOOPPARAM]"
+			$[($STATSPS3>0)?"\"platform_access\" \"8\" //PS3":"//\"platform_access\" \"ALL\""]
+			"default"	"0"
+			"incrementonly" "1"
+			"resolution_method" "2"
+		}
+$>>>
+$RUNTEMPLATE1 CFG( SPEED_RUN_COOP )
+$LOOPEXPR 1
+
+
+
+//
+// Game stats used by game code
+//
+$IDNUMBER 200
+$<<<
+		"$IDNUMBER"
+		{
+			"type"	"$PARAM01"
+			"name"	"$[($STATSPS3>0)?"PS3.":""]GAME.$CFG"
+			$[($STATSPS3>0)?"\"platform_access\" \"8\" //PS3":"//\"platform_access\" \"ALL\""]
+			"default"	"0"
+			"incrementonly" "1"
+			"resolution_method" "2"
+		}
+$>>>
+$RUNTEMPLATE inc_gamestats.inc
+

@@ -1,0 +1,277 @@
+//
+// DO NOT MODIFY!!! UNLESS YOU ARE AN XLSP ADMIN
+//
+
+"XLSPTitleServers"
+{
+	// The title servers will heartbeat to all these
+	// The title servers only read this entry
+	"MasterServers"
+	{
+		"Server1"	"xlsp-master:27011"
+	}
+
+	// The following represents each SecureGateway (SG)
+	// The "Header" is emitted largely as-is
+	// The "Servers" denotes the Master Servers and the Title Servers
+
+	// Each SecureGateway has one of these entries, which build out the SG's sgconfig.ini
+	// Critical syntax, SecureGateway**<name> denotes the prefix for the "UserData"
+	// <name> must be kept under 32 alphanum characters, shorter is better
+	"SecureGateway**L4D2_Internal_1"
+	{
+		// Each SecureGateway needs one of these entries, it identifies the unique portion
+		// The portions of this "header" are emitted as is after the common "header"
+		// You may have Config_2...Config_N
+		"Config_1"
+		{
+			"OutputFile"	"\\172.16.1.60\lsproot\sg\sgconfig.ini"
+
+			"Header"
+			{
+				"NetworkInterface"
+				{ 
+					Type                Internet		 		    // Interface is connected to the Internet
+					Ip                  67.132.200.131			    // Static IP address of this interface
+					IpMask              255.255.255.192                         // Subnet mask of this interface
+					IpGateway           67.132.200.129                          // Gateway of this interface
+					Nic                 000C290561A3
+				    	// 6 byte mac address of the NIC
+				}
+
+				"NetworkInterface"
+				{
+					Id                  7                                      // Id of the interface.
+					Type                Datacenter                             // Interface is connected to the Datacenter
+					Ip                  172.16.1.58                            // Static IP address of this interface
+					IpEnd               172.16.1.58                            // Static IP address of this interface
+					IpMask              255.255.248.0                          // Subnet mask of this interface
+					IpGateway           172.16.0.1                             // Gateway of this interface
+					Nic                 000C290561AD
+			   		// 6 byte mac address of the NIC.  No '-'.
+				}
+			}
+		}
+
+		"Header"
+		{
+			TraceToStdOut	1
+			TraceFile		c:\lsproot\tracefile.txt
+			ClientLimit		2047
+			ClientPortLimit 32
+			AdvertiseIp 67.132.200.131
+
+			// Debugging tags
+			"TraceTags"
+			{
+				ChalTrace 				0
+				ClientStats 			0
+				ClientStatsFlow			0
+				Config 					1
+				Event 					1
+				KerbVerbose 			1
+				KerbWarn				1
+				Lock					0
+				LSPRefresh				1
+				ParseExpr				0
+				RecvArp					0
+				RecvDiscard				1
+				RecvEnet				0
+				RecvIgnore				0
+				RecvIp					0
+				RecvKeyEx				0
+				RecvSecMsg				0
+				RecvXsp					0
+				ScratchMemoryAlloc		0
+				ScratchMemoryVerbose	0
+				SgSvc					0
+				SgSvcNotification		0
+				SpiFlag					0
+				SpiFlow					0
+				SpiTrace				0
+				Timer					0
+				UdpEcho					0
+				Warning 				1
+				Wiretap					0
+				Xmit					0
+				XmitKeyEx				0
+				XmitXsp					0
+			}		
+			
+			"LspProxy"
+			{
+				Ip                  127.0.0.1	// IP address of the LSP proxy
+				Port                80
+				SiteId              0x45410880
+			}
+
+			"Service"
+			{
+				Id                  0x45410880
+				Name                L4D_Hosting
+			}
+
+			"Title"
+			{
+				// L4D
+				TitleId             0x45410830
+
+				// UserData is programatically constructed from server listing, leave empty
+				UserData			0
+			}
+
+			"Title"
+			{
+				// L4D2
+				TitleId             0x454108D4
+
+				// UserData is programatically constructed from server listing, leave empty
+				UserData			0
+			}
+
+			"Title"
+			{
+				// L4D2 Demo
+				TitleId             0x454188D6
+
+				// UserData is programatically constructed from server listing, leave empty
+				UserData			0
+			}
+
+				
+			// ----------------------------------------------------------------------------------------
+			// The following section will enable NT event throttling for all events by
+			// default. It prevents the SG from choking on its own events.
+			// ----------------------------------------------------------------------------------------			
+			"Event" 
+			{
+				Id                  default
+				IntervalSecs        1
+			}
+		}
+			
+		"Servers"
+		{
+			Service             L4D_Hosting
+			InterfaceId			7
+			Protocol            VDP
+			
+			"MasterServers"
+			{
+				2000				xlsp-master:27011
+			}
+			
+			"TitleServers"
+			{
+				// L4D2
+				1012				xlsp5:27060
+				1013				xlsp5:27061
+				1014				xlsp5:27062
+				1015				xlsp5:27063
+				1016				xlsp5:27064
+				1017				xlsp5:27065
+				1018				xlsp5:27066
+				1019				xlsp5:27067
+				1020				xlsp5:27068
+				1021				xlsp5:27069
+				1022				xlsp5:27070
+				1023				xlsp5:27071
+				1024				xlsp5:27072
+				1025				xlsp5:27073
+				1026				xlsp5:27074
+				1027				xlsp5:27075
+				1028				xlsp5:27076
+				1029				xlsp5:27077	
+				1030				xlsp5:27078	
+				1031				xlsp5:27079	
+
+				// L4D1
+				1032				xlsp5:27080
+				1033				xlsp5:27081
+				1034				xlsp5:27082
+				1035				xlsp5:27083
+				1036				xlsp5:27084
+				1037				xlsp5:27085
+				1038				xlsp5:27086
+				1039				xlsp5:27087
+				1040				xlsp5:27088
+				1041				xlsp5:27089
+				1042				xlsp5:27090
+				1043				xlsp5:27091
+				1044				xlsp5:27092
+				1045				xlsp5:27093
+				1046				xlsp5:27094
+				1047				xlsp5:27095
+				1048				xlsp5:27096
+				1049				xlsp5:27097	
+				1050				xlsp5:27098	
+				1051				xlsp5:27099	
+
+				// Dev Machines
+				1052				milton-vista64:27015
+				1053				vitalyi7:27015
+				1054				vitalyi7:27016
+				1055				vitalyi7:27017
+				1056				vitalyi7:27018
+				1057				jweier:27015
+				1058				burgini7:27015
+				1059				kerry:27015
+				1060				zoidi7:27015
+				1061				dussault:27015
+
+
+				// L4D2
+                                1062                    xlsp6:27015
+                                1063                    xlsp6:27016
+                                1064                    xlsp6:27017
+                                1065                    xlsp6:27018
+                                1066                    xlsp6:27019
+                                1067                    xlsp6:27020
+                                1068                    xlsp6:27021
+                                1069                    xlsp6:27022
+                                1070                    xlsp6:27023
+                                1071                    xlsp6:27024
+                                1072                    xlsp6:27025
+                                1073                    xlsp6:27026
+                                1074                    xlsp6:27027
+                                1075                    xlsp6:27028
+                                1076                    xlsp6:27029
+                                1077                    xlsp6:27030
+                                1078                    xlsp6:27031
+                                1079                    xlsp6:27032
+                                1080                    xlsp6:27033
+                                1081                    xlsp6:27034
+                                1082                    xlsp6:27035
+                                1083                    xlsp6:27036
+                                1084                    xlsp6:27037
+                                1085                    xlsp6:27038
+                                1086                    xlsp6:27039
+                                1087                    xlsp6:27040
+                                1088                    xlsp6:27041
+                                1089                    xlsp6:27042
+                                1090                    xlsp6:27043
+                                1091                    xlsp6:27044
+                                1092                    xlsp6:27045
+                                1093                    xlsp6:27046
+                                1094                    xlsp6:27047
+                                1095                    xlsp6:27048
+                                1096                    xlsp6:27049
+                                1097                    xlsp6:27050
+                                1098                    xlsp6:27051
+                                1099                    xlsp6:27052
+                                1100                    xlsp6:27053
+                                1101                    xlsp6:27054
+                                1102                    xlsp6:27055
+                                1103                    xlsp6:27056
+
+				// Linux Dev Machine			
+                                1104                    	l4d2-linux:27015
+                                1105                    	l4d2-linux:27016
+                                1106                    	l4d2-linux:27017
+                                1107                    	l4d2-linux:27018
+				1108                    	l4d2-build:27015
+			}
+
+		}
+	}
+}

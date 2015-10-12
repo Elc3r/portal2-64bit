@@ -1,0 +1,122 @@
+//========= Copyright © 1996-2005, Valve Corporation, All rights reserved. ====
+//
+// Client side antlion guard. Used to create dlight for the cave guard.
+//
+//=============================================================================
+
+#include "cbase.h"
+#include "c_asw_antlion_guard.h"
+#include "dlight.h"
+#include "iefx.h"
+
+// memdbgon must be the last include file in a .cpp file!!!
+#include "tier0/memdbgon.h"
+
+
+// When enabled, add code to have the antlion bleed profusely as it is badly injured.
+#define ANTLIONGUARD_BLOOD_EFFECTS 2
+
+
+//-----------------------------------------------------------------------------
+// Save/restore
+//-----------------------------------------------------------------------------
+BEGIN_DATADESC( C_ASW_Antlion_Guard )
+END_DATADESC()
+
+
+//-----------------------------------------------------------------------------
+// Networking
+//-----------------------------------------------------------------------------
+IMPLEMENT_CLIENTCLASS_DT( C_ASW_Antlion_Guard, DT_ASW_Antlion_Guard, CASW_Antlion_Guard )
+	RecvPropBool( RECVINFO( m_bCavernBreed ) ),
+	RecvPropBool( RECVINFO( m_bInCavern ) ),
+
+#if ANTLIONGUARD_BLOOD_EFFECTS
+	RecvPropInt(  RECVINFO( m_iBleedingLevel ) ),
+#endif
+END_RECV_TABLE()
+
+
+//-----------------------------------------------------------------------------
+//-----------------------------------------------------------------------------
+void C_ASW_Antlion_Guard::OnDataChanged( DataUpdateType_t type )
+{
+	BaseClass::OnDataChanged( type );
+
+	if ( (type == DATA_UPDATE_CREATED) && m_bCavernBreed && m_bInCavern )
+	{
+		SetNextClientThink( CLIENT_THINK_ALWAYS );
+	}
+
+
+	if (m_iBleedingLevel != m_iPerformingBleedingLevel)
+	{
+		UpdateBleedingPerformance();
+	}
+}
+
+//-----------------------------------------------------------------------------
+//-----------------------------------------------------------------------------
+void C_ASW_Antlion_Guard::UpdateBleedingPerformance()
+{
+	// get my particles
+	CParticleProperty * pProp = ParticleProp();
+
+	// squelch the prior effect if it exists
+	if (m_pBleedingFX)
+	{
+		pProp->StopEmission(m_pBleedingFX);
+		m_pBleedingFX = NULL;
+	}
+
+	// kick off a new effect
+	switch (m_iBleedingLevel)
+	{
+	case 1: // light bleeding
+		{
+			m_pBleedingFX = pProp->Create( "blood_antlionguard_injured_light", PATTACH_ABSORIGIN_FOLLOW );
+			AssertMsg1( m_pBleedingFX, "Particle system couldn't make %s", "blood_antlionguard_injured_light" );
+			if ( m_pBleedingFX )
+			{
+				pProp->AddControlPoint( m_pBleedingFX, 1, this, PATTACH_ABSORIGIN_FOLLOW );
+			}
+		}
+		break;
+
+	case 2: // severe bleeding
+		{
+			m_pBleedingFX = pProp->Create( "blood_antlionguard_injured_heavy", PATTACH_ABSORIGIN_FOLLOW );
+			AssertMsg1( m_pBleedingFX, "Particle system couldn't make %s", "blood_antlionguard_injured_heavy" );
+			if ( m_pBleedingFX )
+			{
+				pProp->AddControlPoint( m_pBleedingFX, 1, this, PATTACH_ABSORIGIN_FOLLOW );
+			}
+
+		}
+		break;
+	}
+
+	m_iPerformingBleedingLevel = m_iBleedingLevel;
+}
+
+//-----------------------------------------------------------------------------
+//-----------------------------------------------------------------------------
+void C_ASW_Antlion_Guard::ClientThink()
+{
+	// update the dlight. (always done because clienthink only exists for cavernguard)
+	if (!m_dlight)
+	{
+		m_dlight = effects->CL_AllocDlight( index );
+		m_dlight->color.r = 220;
+		m_dlight->color.g = 255;
+		m_dlight->color.b = 80;
+		m_dlight->radius	= 180;
+		m_dlight->minlight = 128.0 / 256.0f;
+		m_dlight->flags = DLIGHT_NO_MODEL_ILLUMINATION;
+	}
+
+	m_dlight->origin	= GetAbsOrigin();
+	// dl->die = gpGlobals->curtime + 0.1f;
+
+	BaseClass::ClientThink();
+}

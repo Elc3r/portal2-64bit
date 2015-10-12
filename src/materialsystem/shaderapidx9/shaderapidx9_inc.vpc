@@ -1,0 +1,114 @@
+$Project
+{
+	$Folder "ShaderApiDx9"
+	{
+		$Folder	"Source Files"
+		{
+			$File	"$SHADERAPIDX9DIR\cmatrixstack.cpp"
+			$File	"$SHADERAPIDX9DIR\colorformatdx8.cpp"
+			$File	"$SHADERAPIDX9DIR\d3d_async.cpp"								
+			$File	"$SRCDIR\public\filesystem_helpers.cpp"
+			$File	"$SRCDIR\public\vjobs\edgegeom_shared.cpp"                  [$PS3]
+			$File	"$SHADERAPIDX9DIR\hardwareconfig.cpp"
+			$File	"$SHADERAPIDX9DIR\meshbase.cpp"
+			$File	"$SHADERAPIDX9DIR\meshdx8.cpp"
+			$File	"$SHADERAPIDX9DIR\recording.cpp"							[$WIN32 && !$GL]
+			$File	"$SHADERAPIDX9DIR\shaderapidx8.cpp"
+			$File	"$SHADERAPIDX9DIR\shaderdevicebase.cpp"
+			$File	"$SHADERAPIDX9DIR\shaderapibase.cpp"
+			$File	"$SHADERAPIDX9DIR\shaderdevicedx8.cpp"
+			$File	"$SHADERAPIDX9DIR\shadershadowdx8.cpp"
+			$File	"$SHADERAPIDX9DIR\texturedx8.cpp"
+			$File	"$SHADERAPIDX9DIR\transitiontable.cpp"
+			$File	"$SHADERAPIDX9DIR\cvballoctracker.cpp"
+			$File	"$SHADERAPIDX9DIR\vertexdecl.cpp"
+			$File	"$SHADERAPIDX9DIR\vertexshaderdx8.cpp"
+			$File	"$SHADERAPIDX9DIR\wmi.cpp"									[$WIN32 && !$GL]
+			$File	"$SHADERAPIDX9DIR\textureheap.cpp"							[$X360]
+			$File	"$SRCDIR\common\ps3\vjobchain.cpp"							[$PS3]
+			$File	"$SRCDIR\common\ps3\vjobchain4.cpp"							[$PS3]
+			$File	"$SRCDIR\common\ps3\vjobutils.cpp"							[$PS3]
+			$File	"$SRCDIR\common\ps3\spu_job_shared.cpp"						[$PS3]
+			$File	"$SRCDIR\common\ps3\spugcm_lsring.cpp"						[$PS3]
+			$File	"$SRCDIR\common\ps3\spugcm_shared.cpp"						[$PS3]
+			$File	"$SRCDIR\common\ps3\dxabstract_gcm_shared.cpp"				[$PS3]
+			$File	"$SHADERAPIDX9DIR\winutils.cpp"								[!$WIN32]
+		}
+
+		$Folder	"Nvidia Stereo Header Files" [$WIN32 && !$GL]
+		{
+			$File   "$SHADERAPIDX9DIR\hl2stereo.h"
+		}
+
+		$Folder	"DirectX Header Files" [$WIN32 && !$GL]
+		{
+			$File	"$SRCDIR\dx9sdk\include\d3dx9.h"
+			$File	"$SRCDIR\dx9sdk\include\d3dx9anim.h"
+			$File	"$SRCDIR\dx9sdk\include\d3dx9core.h"
+			$File	"$SRCDIR\dx9sdk\include\d3dx9effect.h"
+			$File	"$SRCDIR\dx9sdk\include\d3dx9math.h"
+			$File	"$SRCDIR\dx9sdk\include\d3dx9math.inl"
+			$File	"$SRCDIR\dx9sdk\include\d3dx9mesh.h"
+			$File	"$SRCDIR\dx9sdk\include\d3dx9shader.h"
+			$File	"$SRCDIR\dx9sdk\include\d3dx9shape.h"
+			$File	"$SRCDIR\dx9sdk\include\d3dx9tex.h"
+		}
+		
+		$Folder	"Public Header Files"
+		{
+			$File	"$SRCDIR\public\shaderapi\ishaderdevice.h"
+			$File	"$SRCDIR\public\shaderapi\ishaderutil.h"
+			$File	"$SRCDIR\public\shaderapi\ishaderapi.h"
+			$File	"$SRCDIR\public\shaderapi\ishaderdynamic.h"
+			$File	"$SRCDIR\public\shaderapi\ishadershadow.h"
+			$File	"$SRCDIR\public\shaderapi\commandbuffer.h"
+			$File	"$SRCDIR\public\materialsystem\idebugtextureinfo.h"
+			$File	"$SRCDIR\public\materialsystem\ivballoctracker.h"
+			$File	"$SRCDIR\public\materialsystem\shader_vcs_version.h"
+			$File	"$SRCDIR\public\vjobs\fpcpatch_shared.h"
+			$File	"$SRCDIR\public\vjobs\spudrawqueue_shared.h"
+			$File	"$SRCDIR\public\vjobs\pcring.h"
+			$File	"$SRCDIR\public\vjobs\root.h"
+		}
+
+		$Folder	"Header Files"
+		{
+			$File	"$SHADERAPIDX9DIR\transitiontable.h"
+			$File	"$SHADERAPIDX9DIR\vertexdecl.h"
+			$File	"$SHADERAPIDX9DIR\cmatrixstack.h"
+			$File	"$SHADERAPIDX9DIR\colorformatdx8.h"
+			$File	"$SHADERAPIDX9DIR\d3d_async.h"					[$WIN32]
+			$File	"$SHADERAPIDX9DIR\dynamicib.h"
+			$File	"$SHADERAPIDX9DIR\dynamicvb.h"
+			$File	"$SHADERAPIDX9DIR\hardwareconfig.h"
+			$File	"$SHADERAPIDX9DIR\meshbase.h"
+			$File	"$SHADERAPIDX9DIR\imeshdx8.h"
+			$File	"$SHADERAPIDX9DIR\locald3dtypes.h"
+			$File	"$SHADERAPIDX9DIR\recording.h"
+			$File	"$SHADERAPIDX9DIR\shaderapidx8.h"
+			$File	"$SHADERAPIDX9DIR\shaderdevicebase.h"
+			$File	"$SHADERAPIDX9DIR\shaderapibase.h"
+			$File	"$SHADERAPIDX9DIR\shaderdevicedx8.h"
+			$File	"$SHADERAPIDX9DIR\shaderapidx8_global.h"
+			$File	"$SHADERAPIDX9DIR\shadershadowdx8.h"
+			$File	"$SHADERAPIDX9DIR\stubd3ddevice.h"
+			$File	"$SHADERAPIDX9DIR\texturedx8.h"
+			$File	"$SHADERAPIDX9DIR\vertexshaderdx8.h"
+			$File	"$SHADERAPIDX9DIR\wmi.h"							[$WIN32 && !$GL]
+			$File	"$SHADERAPIDX9DIR\textureheap.h"					[$X360]
+			$File	"$SRCDIR\common\ps3\ps3_gcm_shared.h"				[$PS3]
+			$File	"$SRCDIR\common\ps3\ps3_gcm_config.h"				[$PS3]
+			$File	"$SRCDIR\common\ps3\vjobchain.h"					[$PS3]
+			$File	"$SRCDIR\common\ps3\vjobchain4.h"					[$PS3]
+			$File	"$SRCDIR\common\ps3\vjobutils.h"					[$PS3]
+			$File	"$SRCDIR\common\ps3\vjobpool.h"						[$PS3]
+			$File	"$SRCDIR\common\ps3\ps3gcmmemory.h"					[$PS3]
+			$File	"$SRCDIR\common\ps3\dxabstract_gcm_shared.h"		[$PS3]
+			$File	"$SRCDIR\common\ps3\rsx_spu_double_ring.h"          [$PS3]
+			$File	"$SRCDIR\common\ps3\spu_utlvector.h"				[$PS3]
+			$File	"$SHADERAPIDX9DIR\hardwareconfig_ps3nonvirt.h"		[$PS3]
+			$File	"$SHADERAPIDX9DIR\hardwareconfig_ps3nonvirt.inl"	[$PS3]
+			$File	"$SHADERAPIDX9DIR\shaderapidx8_ps3nonvirt.inl"		[$PS3]
+		}
+	}
+}

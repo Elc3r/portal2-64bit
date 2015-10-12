@@ -1,0 +1,13 @@
+//-----------------------------------------------------------------------------
+//	ENGINE.VPC
+//
+//	Project Script
+//-----------------------------------------------------------------------------
+
+$Macro EPROJ "engine"
+$Macro ESRCDIR "."
+$Macro EXTRADEFINES ;
+$Macro DEDICATED 0
+
+$include "engine_inc.vpc"
+

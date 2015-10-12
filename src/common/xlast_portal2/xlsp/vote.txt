@@ -1,0 +1,15 @@
+CREATE TABLE `p2_main_vote` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `timestamp` datetime NOT NULL,
+  `titleid` int(10) unsigned DEFAULT NULL,
+  `version` int(3) unsigned DEFAULT NULL,
+  `dlcmask` bigint(20) unsigned DEFAULT NULL,
+  `xuid` bigint(20) unsigned DEFAULT NULL,
+  `voteoption` varchar(16) DEFAULT NULL,
+  `voteofferid` bigint(20) unsigned DEFAULT NULL,
+  `voteversion` int(10) unsigned DEFAULT NULL,
+  `blogversion` int(10) unsigned DEFAULT NULL,
+  `mac` bigint(20) unsigned DEFAULT NULL,
+  `dcid` tinyint(3) unsigned NOT NULL,
+  PRIMARY KEY (`id`)
+) ENGINE=MyISAM AUTO_INCREMENT=400 DEFAULT CHARSET=latin1;

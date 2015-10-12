@@ -1,0 +1,165 @@
+#include "cbase.h"
+
+#include "vgui_controls/ImagePanel.h"
+#include "vgui_controls/TextImage.h"
+#include "vgui_controls/ScrollBar.h"
+#include "vgui_controls/PanelListPanel.h"
+#include "WrappedLabel.h"
+#include "c_asw_game_resource.h"
+#include "ObjectiveDetailsPanel.h"
+#include "c_asw_player.h"
+#include "c_asw_objective.h"
+#include "vgui_controls/AnimationController.h"
+#include "ObjectiveTitlePanel.h"
+#include <vgui/ISurface.h>
+
+// memdbgon must be the last include file in a .cpp file!!!
+#include <tier0/memdbgon.h>
+
+#define TEXT_BORDER_X 0.01f
+#define TEXT_BORDER_Y 0.012f
+
+ObjectiveDetailsPanel::ObjectiveDetailsPanel(Panel *parent, const char *name) : Panel(parent, name)
+{	
+	m_pObjective = NULL;
+	m_pQueuedObjective = NULL;
+	SetProportional(false);
+
+	m_pDescriptionContainer = new vgui::Panel(this, "DescriptionContainer");
+
+	// create the text boxes for our various description lines
+	for (int i=0;i<4;i++)
+	{		
+		m_pDescription[i] = new vgui::WrappedLabel(m_pDescriptionContainer, "ObjectiveDetailsPanelLabel", "");
+		m_pDescription[i]->SetContentAlignment(vgui::Label::a_northwest);
+		m_pDescription[i]->SetMouseInputEnabled(false);
+	}
+	m_iTotalTextTall = 0;	
+
+	m_pListPanel = new vgui::PanelListPanel( this, "objectivedetailslist" );
+	m_pListPanel->AllowMouseWheel(false);
+	m_pListPanel->SetShowScrollBar(true);	
+	m_pListPanel->SetFirstColumnWidth(0);
+	m_pListPanel->AddItem(NULL, m_pDescriptionContainer);
+	m_pListPanel->SetVerticalBufferPixels( 0 );
+	m_pListPanel->SetPaintBackgroundEnabled(false);
+}
+	
+ObjectiveDetailsPanel::~ObjectiveDetailsPanel()
+{
+
+}
+
+// a single panel showing a marine
+void ObjectiveDetailsPanel::PerformLayout()
+{
+	int width = ScreenWidth();
+	int height = ScreenHeight();
+	int tall = ScreenHeight() * FIXED_DETAILS_HEIGHT;
+	SetSize(width * 0.65f, tall);	
+	SetPos(width * 0.3f, height*0.81 - tall);
+
+	m_pDescriptionContainer->SetBounds(0, 0, GetTextWidth(),
+											m_iTotalTextTall);
+	m_pListPanel->InvalidateLayout(true);
+	m_pListPanel->SetBounds(0, 0, width*0.65f, tall);	
+}
+
+int ObjectiveDetailsPanel::GetTextWidth()
+{
+	int text_border_x = ScreenWidth() * TEXT_BORDER_X;
+	return (ScreenWidth() * 0.65f - m_pListPanel->GetScrollBar()->GetWide()) - text_border_x * 2;
+}
+
+void ObjectiveDetailsPanel::OnThink()
+{
+	BaseClass::OnThink();
+
+	if (GetAlpha() <= 0)
+	{
+		if (m_pQueuedObjective != NULL)
+		{
+			m_pObjective = m_pQueuedObjective;
+			UpdateText();
+			m_pQueuedObjective = NULL;
+			// fade the objective text back in
+			vgui::GetAnimationController()->RunAnimationCommand(this, "alpha", 255.0f, 0, 0.3f, vgui::AnimationController::INTERPOLATOR_LINEAR);
+		}
+		else
+		{
+			m_pObjective = NULL;
+		}
+	}
+
+	// calculate the height of the text
+	float panel_y = ScreenHeight() * TEXT_BORDER_Y;
+	char buffer[256];
+	for (int i=0;i<4;i++)
+	{
+		m_pDescription[i]->GetText(buffer, 256);
+		if (buffer[0]!=NULL)
+		{
+			m_pDescription[i]->SetWide(GetTextWidth());
+			//m_pDescription[i]->SizeToContents();
+			int w, h;
+			m_pDescription[i]->GetTextImage()->SetDrawWidth(GetTextWidth());
+			m_pDescription[i]->GetTextImage()->GetContentSize(w, h);
+			m_pDescription[i]->SetTall(h);
+			m_pDescription[i]->SetPos(ScreenWidth() * TEXT_BORDER_X, panel_y);
+			//Msg("onthink: desc[%d] is %d high\n", i, h);
+			panel_y += h + ScreenHeight() * 0.015f;
+		}
+	}
+	m_iTotalTextTall = panel_y + (ScreenHeight() * TEXT_BORDER_Y);	
+		
+	InvalidateLayout(true);
+
+	//m_pListPanel->SetShowScrollBar(m_iTotalTextTall > m_pListPanel->GetTall());
+}
+
+void ObjectiveDetailsPanel::SetObjective(C_ASW_Objective* pObjective)
+{
+	if (pObjective == m_pObjective)
+		return;
+
+	m_pQueuedObjective = pObjective;
+	vgui::GetAnimationController()->RunAnimationCommand(this, "alpha", 0, 0, 0.3f, vgui::AnimationController::INTERPOLATOR_LINEAR);
+}
+
+void ObjectiveDetailsPanel::UpdateText()
+{		
+	// calculate the height of the text
+	float panel_y = ScreenHeight() * TEXT_BORDER_Y;
+	for (int i=0;i<4;i++)
+	{		
+		m_pDescription[i]->SetText(m_pObjective->GetDescription(i));
+		if (m_pObjective->GetDescription(i)[0] != NULL)
+		{
+			// set our text to the various descriptions in our m_pObjective
+			m_pDescription[i]->SetWide(GetTextWidth());
+			int w, h;
+			m_pDescription[i]->GetTextImage()->SetDrawWidth(GetTextWidth());
+			m_pDescription[i]->GetTextImage()->GetContentSize(w, h);
+			m_pDescription[i]->SetTall(h);
+			m_pDescription[i]->SetPos(ScreenWidth() * TEXT_BORDER_X, panel_y);
+			panel_y += h + ScreenHeight() * 0.015f;
+		}
+	}
+	m_iTotalTextTall = panel_y + (ScreenHeight() * TEXT_BORDER_Y);	
+	InvalidateLayout(true);
+}
+
+
+void ObjectiveDetailsPanel::ApplySchemeSettings(vgui::IScheme *pScheme)
+{
+	SetProportional(false);
+	BaseClass::ApplySchemeSettings(pScheme);
+	SetBgColor(Color(30,66,89,164));
+	for (int i=0;i<4;i++)
+	{
+		if (m_pDescription[i])
+		{
+			m_pDescription[i]->SetFgColor(pScheme->GetColor("LightBlue", Color(255,255,255,255)));
+		}
+	}	
+}

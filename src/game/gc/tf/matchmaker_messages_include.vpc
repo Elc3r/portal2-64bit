@@ -1,0 +1,19 @@
+$Project
+{
+	$Folder "Protobuf Files"
+	{
+		$File "$SRCDIR\game\gc\tf\matchmaker_messages.proto"
+		$File "$GENERATED_PROTO_DIR\matchmaker_messages.pb.h"
+		$File "$GENERATED_PROTO_DIR\matchmaker_messages.pb.cc"
+		{
+			$Configuration
+			{
+				$Compiler 
+				{
+					$Create/UsePrecompiledHeader	"Not Using Precompiled Headers" [$WINDOWS]
+				}
+			}
+		}
+	}
+
+}

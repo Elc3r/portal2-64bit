@@ -1,0 +1,123 @@
+//
+// DO NOT MODIFY!!! UNLESS YOU ARE AN XLSP ADMIN
+//
+
+"SqlConfig"
+{
+
+	//
+	// Defines SQL connection parameters
+	//
+
+	"db"
+	{
+		host   gamestats
+		port   3306
+		user   x360test
+		pwd    test
+		schema x360mastertest
+		table  p2_main_user
+	}
+
+	//
+	// Defines what data will be written to the table
+	// from user stat packets and table fields
+	//
+	//  statfield	dbfield
+	//
+
+	"tabledef"
+	{
+		titleid		titleid
+		
+		version		version
+		verrprt		verrprt
+		dlcmask		dlcmask
+
+		xuid		xuid
+		name		gamertag
+		priv		priv
+		
+		lv			lv
+
+		xrgn		xrgn
+		xlng		xlng
+		xloc		xloc
+
+		scrw		scrw
+		scrh		scrh
+		vidi		vidi
+		vidw		vidw
+		vidh		vidh
+		vids		vids
+		scrr		scrr
+		
+		snd			snd
+		joy			joy
+
+		urgn		urgn
+		uach		uach
+		uzon		uzon
+		ucrd		ucrd
+		utit		utit
+		udif		udif
+		usns		usns
+		uyax		uyax
+		
+		utia		utia
+		utic		utic
+
+		*dcpgmi		dcpgmi
+		*dcpgme		dcpgme
+		*dcpgbu		dcpgbu
+		*dcbwup		dcbwup
+		*dcbwdn		dcbwdn
+
+		*net		net
+		*nat		nat
+		*mac		mac
+		
+		*diskDsn	diskDsn
+		*diskDnfo	diskDnfo
+		*diskCnfo	diskCnfo
+		*diskHnfo	diskHnfo
+		*disk1nfo	disk1nfo
+
+		ach1		ach1
+		ach2		ach2
+		map_s		map_s
+		map_0		map_0
+		map_1		map_1
+
+		cfg_pitch	cfg_pitch
+		cfg_yaw		cfg_yaw
+		cfg_joy		cfg_joy
+		cfg_bit		cfg_bit
+
+		sys_vol		sys_vol
+		sys_mus		sys_mus
+		sys_gam		sys_gam
+		sys_ssm		sys_ssm
+		sys_bit		sys_bit
+
+		inst		inst
+
+		******1		dcid
+		******2		timestamp
+	}
+
+	//
+	// Defines what data will be written to the table
+	// when user stat packet does not contain the field
+	// defaults to NULL if not specified below
+	//
+	//  dbfield		valuestring
+	//
+
+	"defaultvalues"
+	{
+		dcid		1
+		timestamp	"UTC_TIMESTAMP()"
+	}
+
+}

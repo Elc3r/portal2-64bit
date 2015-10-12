@@ -1,0 +1,79 @@
+//-----------------------------------------------------------------------------
+//	GC_PORTAL.VPC
+//
+//	Project Script
+//-----------------------------------------------------------------------------
+
+$Macro SRCDIR		"..\.."
+$Macro GAMENAME 	"portal"
+
+$Include "$SRCDIR\game\gc\gc_base.vpc"
+
+$Configuration
+{
+	$Compiler
+	{
+		$AdditionalIncludeDirectories	".\hl2;.\hl2\elements;.\portal;..\statemachine;$SRCDIR\game\shared\multiplayer;$SRCDIR\game\shared\portal;$SRCDIR\gcsdk;$SRCDIR\gcsdk\steamextra;$BASE"
+		$PreprocessorDefinitions		"$BASE;PORTAL_GC_DLL"
+	}
+	$Linker [$WINDOWS]
+	{
+		$AdditionalDependencies					"$BASE ws2_32.lib"
+	}
+}
+
+
+$Project "GC (PORTAL)"
+{
+	$Folder	"Source Files"
+	{
+		$Folder	"PORTAL"
+		{
+			$File	"portal\portal_gc.cpp"
+			$File	"portal\portal_user_session.cpp"
+			$File	"portal\portal_gs_session.cpp"
+			$File	"portal\portal_wg_handlers.cpp"
+		}
+	}
+
+	$Folder	"Header Files"
+	{
+		$Folder	"PORTAL"
+		{
+			$File	"portal\portal_gc.h"
+			$File	"portal\portal_game_account.h"
+			$File	"portal\portal_gs_session.h"
+			$File	"portal\portal_user_session.h"
+			$File	"$SRCDIR\game\shared\portal\portal_schema.h"
+			$File	"$SRCDIR\game\shared\portal\portal_gcmessages.h"
+		}
+	}
+	
+	$Folder	"Shared Files"
+	{
+		$Folder	"PORTAL"
+		{
+			$File	"$SRCDIR\game\shared\portal\portal_gcschema.cpp"
+			$File	"$SRCDIR\game\shared\portal\portal_gcmessages.cpp"
+			$File	"$SRCDIR\game\shared\portal\portal_gcmessages.h"
+			$File	"$SRCDIR\game\shared\portal\portal_game_account.h"
+			$File	"$SRCDIR\game\shared\portal\portal_game_account_client.h"
+		}
+		
+	}
+	
+	$Folder	"Link Libraries" [$WIN32]
+	{
+		$File	"$SRCDIR\lib\public\appframework.lib"
+		$File "$SRCDIR\lib\$PLATFORM\release\libprotobuf.lib" [$WINDOWS]
+		{
+			$Configuration "Debug" { $ExcludedFromBuild	"Yes" }
+		}
+		$File "$SRCDIR\lib\$PLATFORM\debug\libprotobuf.lib" [$WINDOWS]
+		{
+			$Configuration "Release" { $ExcludedFromBuild "Yes" }
+		}
+		$File "$SRCDIR\lib\$PLATFORM\release\libprotobuf.a"         [$POSIX]
+	}
+
+}

@@ -1,0 +1,40 @@
+//-----------------------------------------------------------------------------
+//	EXTERNALTESTS_DOTA.VPC
+//
+//	Project Script
+//-----------------------------------------------------------------------------
+$Macro SRCDIR		"..\.."
+$Macro GAMENAME 	"dota"
+
+$Include "$SRCDIR\game\externaltests\externaltests.vpc"
+
+$Configuration
+{
+	$General
+	{
+		$AdditionalProjectDependencies		"gcschema"			
+	}
+	
+	$Compiler
+	{
+		$AdditionalIncludeDirectories		"$BASE;$SRCDIR\game\client;$SRCDIR\game\client\dota;$SRCDIR\game\shared\dota;$SRCDIR\game\shared"
+		$PreprocessorDefinitions			"$BASE;GC_EXTERNAL_TEST_DOTA"
+	}
+}
+
+$Project "externaltests (DOTA)"
+{
+	$Folder "Header Files"
+	{
+		$File "$SRCDIR\game\shared\dota\dota_gcschema.h"
+		$File "$SRCDIR\game\shared\dota\dota_gcmessages.h"
+		$File "$SRCDIR\game\shared\dota\dota_shareddefs.h"
+	}
+
+	$Folder "Source Files"
+	{
+		$File "dota\test_dota_hero.cpp"
+		$File "$SRCDIR\game\shared\dota\dota_gcschema.cpp"
+		$File "$SRCDIR\game\shared\dota\dota_shareddefs.cpp"
+	}
+}

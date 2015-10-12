@@ -1,0 +1,52 @@
+//-----------------------------------------------------------------------------
+//	matchmaking_base.VPC
+//
+//	Project Script
+//-----------------------------------------------------------------------------
+
+$Macro OUTLIBNAME	"matchmakingbase"
+
+$include "matchmaking_base_inc.vpc" 
+
+
+$Configuration
+{
+	$Compiler
+	{
+		$PreprocessorDefinitions		"$BASE;MATCHMAKING_DLL" 
+	}
+}
+
+$Configuration	"Debug"
+{
+	$General
+	{
+		$OutputDirectory			".\Debug_matchmakingbase"			[$WIN32||$POSIX]
+		$IntermediateDirectory		".\Debug_matchmakingbase"			[$WIN32||$POSIX]
+
+		$OutputDirectory			".\Debug_matchmakingbase_360"		[$X360]
+		$IntermediateDirectory		".\Debug_matchmakingbase_360"		[$X360]
+
+		$OutputDirectory			".\Debug_matchmakingbase_PS3"		[$PS3]
+		$IntermediateDirectory		".\Debug_matchmakingbase_PS3"		[$PS3]
+	}
+}
+
+$Configuration	"Release"
+{
+	$General
+	{
+		$OutputDirectory			".\Release_matchmakingbase"		[$WIN32||$POSIX]
+		$IntermediateDirectory		".\Release_matchmakingbase"		[$WIN32||$POSIX]
+
+		$OutputDirectory			".\Release_matchmakingbase_360"	[$X360]
+		$IntermediateDirectory		".\Release_matchmakingbase_360"	[$X360]
+
+		$OutputDirectory			".\Release_matchmakingbase_PS3"	[$PS3]
+		$IntermediateDirectory		".\Release_matchmakingbase_PS3"	[$PS3]
+	}
+}
+
+$Project "matchmakingbase"
+{
+}

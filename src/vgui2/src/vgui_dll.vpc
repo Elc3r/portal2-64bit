@@ -1,0 +1,129 @@
+//-----------------------------------------------------------------------------
+//	VGUI_DLL.VPC
+//
+//	Project Script
+//-----------------------------------------------------------------------------
+
+$Macro SRCDIR		"..\.."
+$Macro OUTBINDIR	"$SRCDIR\..\game\bin"
+$Macro OUTBINNAME	"vgui2"
+
+$include "$SRCDIR\vpc_scripts\source_dll_base.vpc"
+
+$Configuration
+{
+	$Compiler
+	{
+		$AdditionalIncludeDirectories	"$BASE;..\include"
+		$PreprocessorDefinitions		"$BASE;DONT_PROTECT_FILEIO_FUNCTIONS"
+//		$TreatWchar_tAsBuiltinType		"No"
+	}
+
+	$Linker [!$PS3]
+	{
+		$AdditionalDependencies			"$BASE Imm32.lib Shlwapi.lib odbc32.lib odbccp32.lib winmm.lib" [$WIN32]
+		$SystemLibraries				"iconv" [$OSXALL]
+		$SystemFrameworks				"Carbon"
+		$SystemLibraries				"SDL2" [$SDL]
+		$GCC_ExtraLinkerFlags			"-L../../thirdparty/sdl/build/.libs" [$LINUXALL]
+	}
+}
+
+$Project "vgui2"
+{
+	$Folder	"Source Files"
+	{
+		$File	"bitmap.cpp"
+		$File	"border.cpp"
+		$File	"scalableimageborder.cpp"
+		$File	"imageborder.cpp"
+		$File	"fileimage.cpp"
+		$File	"$SRCDIR\public\filesystem_helpers.cpp"
+		$File	"$SRCDIR\public\filesystem_init.cpp"
+		$File	"htmlwindow.cpp"				[$WIN32]
+		$File	"inputwin32.cpp"				[$WIN32||$X360||$PS3||$LINUXALL]
+		$File	"inputosx.cpp" 					[$OSXALL]
+		$File	"memorybitmap.cpp"
+		$File	"memorybitmap.h"
+		$File	"messagelistener.cpp"
+		$File	"scheme.cpp"
+		$File	"Surface.cpp"					[$WIN32]
+		$File	"System.cpp"					[$WIN32||$X360||$PS3]
+		$File	"system_posix.cpp" 				[$POSIX]
+		$File	"$SRCDIR\public\unicodefilehelpers.cpp"
+		$File	"vgui.cpp"
+		$File	"vgui_internal.cpp"
+		$File	"vgui_key_translation.cpp"
+		$File	"vpanel.cpp"
+		$File	"vpanelwrapper.cpp"
+		$File	"keyrepeat.cpp"
+	}
+
+	$Folder	"Header Files"
+	{
+		$File	"bitmap.h"
+		$File	"fileimage.h"
+		$File	"imessagelistener.h"
+		$File	"vgui_internal.h"
+		$File	"vgui_key_translation.h"
+		$File	"vpanel.h"
+	}
+
+	$Folder	"Public Header Files"
+	{
+		$File	"$SRCDIR\public\tier0\basetypes.h"
+		$File	"$SRCDIR\public\color.h"
+		$File	"$SRCDIR\public\vgui\cursor.h"
+		$File	"$SRCDIR\public\filesystem.h"
+		$File	"$SRCDIR\common\vgui_surfacelib\fontamalgam.h"
+		$File	"$SRCDIR\common\vgui_surfacelib\fontmanager.h"
+		$File	"$SRCDIR\common\vgui\htmlwindow.h"
+		$File	"$SRCDIR\public\tier1\interface.h"
+		$File	"$SRCDIR\public\vgui\keycode.h"
+		$File	"$SRCDIR\common\steambootstrapper.h"
+		$File	"$SRCDIR\public\tier1\strtools.h"
+		$File	"$SRCDIR\public\unicodefilehelpers.h"
+		$File	"$SRCDIR\public\tier1\utlbuffer.h"
+		$File	"$SRCDIR\public\tier1\utllinkedlist.h"
+		$File	"$SRCDIR\public\tier1\utlmemory.h"
+		$File	"$SRCDIR\public\tier1\utlpriorityqueue.h"
+		$File	"$SRCDIR\public\tier1\utlrbtree.h"
+		$File	"$SRCDIR\public\tier1\utlvector.h"
+		$File	"$SRCDIR\public\mathlib\vector2d.h"
+		$File	"$SRCDIR\public\vgui\vgui.h"
+		$File	"$SRCDIR\public\vstdlib\vstdlib.h"
+		$File	"$SRCDIR\common\vgui_surfacelib\win32font.h"	[$WIN32||$X360||$PS3||$LINUX]
+		$File	"$SRCDIR\common\vgui_surfacelib\OSXFont.h"		[$OSXALL]		
+		$File	"$SRCDIR\public\vgui\keyrepeat.h"
+	}
+
+	$Folder	"Interfaces"
+	{
+		$File	"$SRCDIR\public\appframework\iappsystem.h"
+		$File	"$SRCDIR\public\vgui\iborder.h"
+		$File	"$SRCDIR\public\vgui\iclientpanel.h"
+		$File	"$SRCDIR\public\vgui\ihtml.h"
+		$File	"$SRCDIR\public\vgui\iimage.h"
+		$File	"$SRCDIR\public\vgui\iinput.h"
+		$File	"$SRCDIR\public\vgui\ilocalize.h"
+		$File	"$SRCDIR\public\vgui\ipanel.h"
+		$File	"$SRCDIR\public\vgui\ischeme.h"
+		$File	"$SRCDIR\public\vgui\ischemesurface.h"
+		$File	"$SRCDIR\public\vgui\isurface.h"
+		$File	"$SRCDIR\public\vgui\isystem.h"
+		$File	"$SRCDIR\public\vgui\ivgui.h"
+		$File	"$SRCDIR\public\vgui\ivguimatinfo.h"
+		$File	"$SRCDIR\public\vgui\ivguimatinfovar.h"
+		$File	"vgui_border.h"
+		$File	"scalableimageborder.h"
+		$File	"imageborder.h"
+	}
+
+
+	$Folder "Link Libraries"
+	{
+		$Lib vgui_surfacelib 
+		$Lib tier2
+		$Lib tier3
+	}
+}

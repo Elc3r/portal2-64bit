@@ -1,0 +1,85 @@
+//====== Copyright 1996-2010, Valve Corporation, All rights reserved. =======
+//
+// Purpose: These messages are used by:
+// * matchmaker in dota GC
+// * standalone matchtest utility
+// * OGS logging
+//
+//=============================================================================
+
+message CMatchParty
+{
+	message Member
+	{
+		optional fixed64 steam_id = 1;
+		optional uint32 rank = 2;
+		optional uint32 initial_skill = 3;
+		optional uint32 win_count = 4;
+	}
+	optional fixed64 party_id = 1;
+	optional uint32 average_rank = 2;
+	optional fixed32 time_started = 3;
+	optional string search_key = 4;
+	optional fixed32 update_stats_last_ms = 5;
+	optional uint32 match_group_mask = 6;
+	optional uint32 quantile_index = 7;
+	repeated Member members = 8;
+	optional bool low_priority = 9;
+//	optional uint32 most_games_won = 10;
+	optional uint32 average_games_won = 11;
+}
+
+message CMatchDescription
+{
+	optional fixed64 party_id_matcher = 1;
+	optional uint32 match_group = 2;
+	repeated CMatchParty parties = 3;
+	optional uint32 member_count = 4;
+	message Team
+	{
+		repeated fixed64 party_ids = 1;
+	}
+	repeated Team teams = 5;
+	optional uint32 rank_difference = 6;
+	optional uint32 games_won_difference = 7;
+}
+
+message CMatchmakerInit
+{
+	optional string date_version = 1;
+	optional string time_version = 2;
+	repeated uint32 quantiles = 3;
+	optional uint32 quantile_range = 4;
+	optional uint32 max_range_group_mask = 5;
+	optional uint32 match_wait_group_mask = 6;
+	optional uint32 minute_range_max = 7;
+	optional bool universe_public = 8 [ default = true ];
+	optional float member_count_scale = 9 [ default = 1.0 ];
+	optional bool max_range_only = 10;
+	optional float low_priority_divisor = 11 [ default = 1.0 ];
+	optional float wait_time_match_bonus = 12 [ default = 0.0 ];
+	optional uint32 optimal_match_time = 13 [ default = 0 ];
+//	optional uint32 win_count_intro = 14 [ default = 0 ];
+//	optional uint32 win_count_experienced = 15 [ default = 0 ];
+	optional uint32 optimal_match_experience_scale = 16 [ default = 10 ];
+}
+
+enum MatchEventType
+{
+	MatchEventType_INIT = 0;
+	MatchEventType_ADD = 1;
+	MatchEventType_REMOVE = 2;
+	MatchEventType_CREATEMATCH = 3;
+};
+	
+message CMatchEvent
+{
+	optional MatchEventType type = 1;
+	optional fixed32 time = 2;
+	optional bytes data = 3;
+}
+
+message CMatchEventLog
+{
+	repeated CMatchEvent events = 1;
+}

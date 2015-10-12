@@ -1,0 +1,11 @@
+.sympath+ srv*c:\windows\symbols
+.sympath+ srv*C:\Program Files\Microsoft Xbox 360 SDK\bin\xbox\symsrv
+.sympath+ srv*\\perforce\symbols
+!reload
+.ecxr
+r
+kv
+kb
+lm lv
+lm t n
+q

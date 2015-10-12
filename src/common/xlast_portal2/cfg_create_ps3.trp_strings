@@ -1,0 +1,19 @@
+<!-- lang=$TRPLANG -->
+	<file name="TROP$LOCALIZEDSTRING(lang=$TRPLANG blockfmt=ps3idx) _XX.SFM" path="">
+		<trophyconf version="1.0">
+			<title-name>$LOCALIZEDSTRING(lang=$TRPLANG) X_STRINGID_TITLENAME</title-name>
+			<title-detail>$LOCALIZEDSTRING(lang=$TRPLANG) PS3_STRINGID_TITLETROPHYSET</title-detail>
+			<trophy id="000">
+				<name>$LOCALIZEDSTRING(lang=$TRPLANG) PS3_PLATINUM_TROPHY_T</name>
+				<detail>$LOCALIZEDSTRING(lang=$TRPLANG) PS3_PLATINUM_TROPHY_D</detail>
+			</trophy>
+$<<<
+			<trophy id="$[sprintf("%03d", $IDNUMBER)]">
+				<name>$LOCALIZEDSTRING(lang=$TRPLANG) ACH_$CFG_T</name>
+				<detail>$LOCALIZEDSTRING(lang=$TRPLANG) ACH_$CFG_D</detail>
+			</trophy>
+$>>>
+$IDNUMBER 1
+$RUNTEMPLATE inc_achievements.inc
+		</trophyconf>
+	</file>

@@ -1,0 +1,423 @@
+//====== Copyright 1996-2010, Valve Corporation, All rights reserved. =======
+//
+// Purpose: The file defines our Google Protocol Buffers which are used in over 
+// the wire messages between servers as well as between clients and servers.
+//
+//=============================================================================
+
+// We care more about speed than code size
+option optimize_for = SPEED;
+
+// We don't use the service generation functionality
+option cc_generic_services = false;
+
+
+// 
+// STYLE NOTES:
+//
+// Use CamelCase CMsgMyMessageName style names for messages.
+// 
+// Use lowercase _ delimited names like my_steam_id for field names, this is non-standard for Steam,
+// but plays nice with the Google formatted code generation.  
+// 
+// Try not to use required fields ever. Only do so if you are really really sure you'll never want them removed. 
+// Optional should be preffered as it will make versioning easier and cleaner in the future if someone refactors
+// your message and wants to remove or rename fields.
+//
+// Use fixed64 for JobId_t, GID_t, or SteamID.  This is appropriate for any field that is normally
+// going to be larger than 2^56.  Otherwise use int64 for 64 bit values that are frequently smaller
+// than 2^56 as it will safe space on the wire in those cases.
+//
+// Similar to fixed64, use fixed32 for RTime32 or other 32 bit values that are frequently larger than
+// 2^28.  It will safe space in those cases, otherwise use int32 which will safe space for smaller values.
+// An exception to this rule for RTime32 is if the value will frequently be zero rather than set to an actual 
+// time.
+//
+
+import "google/protobuf/descriptor.proto";
+
+extend google.protobuf.FieldOptions {
+	optional bool key_field = 50000 [ default = false ];
+	optional bool hidden = 50001 [ default = false ];
+}
+
+
+//
+// Message header, every protcol buffer based message starts with this.
+//
+message CMsgProtoBufHeader
+{
+	// All fields here are optional.
+	
+	// Client message header fields
+	optional fixed64 client_steam_id = 1;		// SteamID of the client sending this, typically set in all client originated messages.
+	optional int32 client_session_id = 2;		// SessionID of the client on the CM
+
+	// Source appId for inter-gc messages
+	optional uint32 source_app_id = 3;			// appId of source GC message sender
+	
+	// Job routing (may be set on client or inter-server messages)
+	optional fixed64 job_id_source = 10 [ default = 0xFFFFFFFFFFFFFFFF ];			// JobID that sent this message
+	optional fixed64 job_id_target = 11 [ default = 0xFFFFFFFFFFFFFFFF ];			// The target job which is expected to be waiting on this message
+	optional string target_job_name = 12;											// the type of job to start when this message is received
+}	
+
+
+//
+// Used to serialize CWebAPIKey objects.
+//
+message CMsgWebAPIKey
+{
+	optional uint32 status = 1 [ default = 0xFF ];
+	optional uint32 account_id = 2 [ default = 0 ];
+	optional uint32 publisher_group_id = 3 [ default = 0 ];
+	optional uint32 key_id = 4;
+	optional string domain = 5;
+}	
+
+
+//
+// An HTTP request message
+//
+message CMsgHttpRequest
+{
+	message RequestHeader
+	{
+		optional string name = 1;
+		optional string value = 2;
+	}
+	
+	message QueryParam
+	{
+		optional string name = 1;
+		optional bytes value = 2;
+	}
+	
+	optional uint32 request_method = 1;
+	optional string hostname = 2;
+	optional string url = 3;
+	repeated RequestHeader headers = 4;
+	repeated QueryParam get_params = 5;
+	repeated QueryParam post_params = 6;
+	optional bytes body = 7;
+}
+
+
+//
+// A web API request 
+//
+message CMsgWebAPIRequest
+{
+	optional string UNUSED_job_name = 1; // no longer used
+	optional string interface_name = 2;
+	optional string method_name = 3;
+	optional uint32 version = 4;
+	optional CMsgWebAPIKey api_key = 5;
+	optional CMsgHttpRequest request = 6;
+	optional uint32 routing_app_id = 7;
+}
+
+
+//
+// An HTTP response
+//
+message  CMsgHttpResponse
+{
+	message ResponseHeader
+	{
+		optional string name = 1;
+		optional string value = 2;
+	}
+	
+	optional uint32 status_code = 1;
+	repeated ResponseHeader headers = 2;
+	optional bytes body = 3;
+}
+
+//
+//  Message struct for k_EMsgAMFindAccounts
+//
+message CMsgAMFindAccounts
+{
+	optional uint32 search_type = 1;
+	optional string search_string = 2;
+}
+
+
+// 
+// Message struct for k_EMsgAMFindAccountsResponse
+//
+message CMsgAMFindAccountsResponse
+{
+	repeated fixed64 steam_id = 1;
+}
+
+//
+// k_EMsgNotifyWatchdog
+//
+message CMsgNotifyWatchdog
+{
+	optional uint32 source = 1;					// Alert source
+	optional uint32	alert_type = 2;				// type of alert
+	optional uint32 alert_destination = 3;		// destination for alert
+	optional bool critical = 4;					// Is the alert critical
+	optional uint32 time = 5;					// world time that alert occurred
+	optional uint32 appid = 6;					// app to forward the alert to for alerts with alert_type set to AppID
+	optional string text = 7;					// Alert text
+}
+
+//
+// k_EGCMsgGetLicenses
+//
+message CMsgAMGetLicenses
+{
+	optional fixed64 steamid = 1; // the steam ID to fetch licenses for
+}
+
+
+//
+// Used by CMsgAMGetLicensesResponse
+//
+message CMsgPackageLicense
+{
+	optional uint32 package_id = 1; // ID of the package this license is for
+	optional uint32 time_created = 2; // RTime32 when the license was granted
+}
+
+//
+// k_EMsgAMGetLicensesResponse
+//
+message CMsgAMGetLicensesResponse
+{
+	repeated CMsgPackageLicense license = 1; // the list of licenses the user owns
+	optional uint32 result = 2;				// result code, k_EResultOK on success
+
+}
+
+
+//
+// k_EMsgAMGetUserGameStats
+//
+message CMsgAMGetUserGameStats
+{
+	optional fixed64	steam_id = 1;			// ID of user
+	optional fixed64	game_id = 2;			// Game ID of stats to get
+	repeated uint32 	stats = 3;
+}
+
+
+//
+// k_EMsgAMGetUserGameStatsResponse
+//
+message CMsgAMGetUserGameStatsResponse
+{
+	optional fixed64	steam_id = 1;			// ID of user
+	optional fixed64	game_id = 2;				// Game ID
+	optional int32		eresult = 3 [default = 2];	// EResult with result of query.  (Fields following are only valid if this is EResultOK.)
+	
+	message Stats
+	{
+		optional uint32	stat_id = 1;
+		optional uint32 stat_value = 2;			// There are 4 of these, really only 8 bits each. Yay for compression!
+	}
+	
+	message Achievement_Blocks
+	{
+		optional uint32 achievement_id = 1;
+		optional uint32 achievement_bit_id = 2;
+		optional fixed32 unlock_time = 3;		// There are only 32 of these, matching the achievment bitfields, we check on the receiver that
+	}
+
+	repeated Stats stats = 4;
+	
+	repeated Achievement_Blocks achievement_blocks = 5;
+
+}
+
+
+// k_EMsgAdminGCGetCommandList
+message CMsgGCGetCommandList
+{
+	optional uint32 app_id = 1; 
+	optional string command_prefix = 2; // prefix of the command to filter by
+};
+
+// k_EMsgAdminGCGetCommandListResponse
+message CMsgGCGetCommandListResponse
+{
+	repeated string command_name = 1; // a list of command names
+};
+
+//
+// k_EGCMsgMemCachedGet
+//
+message CGCMsgMemCachedGet
+{
+	repeated string keys = 1;	
+}
+	
+//
+// k_EGCMsgMemCachedGetResponse
+//
+message CGCMsgMemCachedGetResponse
+{
+	message ValueTag
+	{
+		optional bool found = 1;
+		optional bytes value = 2;
+	}
+	
+	repeated ValueTag values = 1;	
+}
+
+//
+// k_EGCMsgMemCachedSet
+//
+message CGCMsgMemCachedSet
+{
+	message KeyPair
+	{
+		optional string name = 1;
+		optional bytes value = 2;
+	}
+	
+	repeated KeyPair keys = 1;	
+}
+
+//
+// k_EGCMsgMemCachedDelete
+//
+message CGCMsgMemCachedDelete
+{
+	repeated string keys = 1;	
+}
+	
+
+	
+// k_EMsgAMAddFreeLicense
+message CMsgAMAddFreeLicense
+{
+	optional fixed64		steamid = 1;			// SteamID of account
+	optional uint32			ip_public = 2;			// IP of client (zero if not a client-initiated message)
+	optional uint32			packageid = 3;			// ID for package to purchase. Should be k_uPackageIdInvalid if shopping cart gid set
+	optional string			store_country_code = 4;	// country code to use for purchase
+};
+
+// k_EMsgAMAddFreeLicenseResponse
+message CMsgAMAddFreeLicenseResponse
+{
+	optional int32			eresult = 1 [default = 2];					// EResult with result of Purchase.
+	optional int32			purchase_result_detail = 2;	// Detailed result information
+	optional fixed64		transid = 3;				// ID of the created transaction
+};
+
+
+//
+// k_EGCMsgGetIPLocation
+//
+message CGCMsgGetIPLocation
+{
+	repeated fixed32 ips = 1;
+}
+
+//
+// k_EGCMsgGetIPLocationResponse
+//
+message CIPLocationInfo
+{
+	optional uint32 ip = 1;
+	optional float latitude = 2;
+	optional float longitude = 3;
+	optional string country = 4;
+	optional string state = 5;
+	optional string city = 6;
+}
+
+message CGCMsgGetIPLocationResponse
+{
+	repeated CIPLocationInfo infos = 1;
+}
+
+
+//
+// k_EGCMsgSystemStatsSchema
+//
+message CGCMsgSystemStatsSchema
+{
+	optional	uint32		gc_app_id = 1;
+	optional	bytes		schema_kv = 2;
+}
+
+//
+// k_EGCMsgGetSystemStats
+//
+message CGCMsgGetSystemStats
+{
+}
+
+//
+// k_EGCMsgGetSystemStatsResponse
+//
+message CGCMsgGetSystemStatsResponse
+{
+	optional	uint32		gc_app_id = 1;
+	optional	bytes		stats_kv = 2;
+	// statically included in GCHost's stats
+	optional	uint32		active_jobs = 3;
+	optional	uint32		yielding_jobs = 4;
+	optional	uint32		user_sessions = 5;
+	optional	uint32		game_server_sessions = 6;
+	optional	uint32		socaches = 7;
+	optional	uint32		socaches_to_unload = 8;
+	optional	uint32		socaches_loading = 9;
+	optional	uint32		writeback_queue = 10;
+	optional	uint32		steamid_locks = 11;
+	optional	uint32		logon_queue = 12;
+	optional	uint32		logon_jobs = 13;
+}
+
+// k_EGCMsgSendEmail
+message CMsgAMSendEmail
+{
+	message ReplacementToken
+	{
+		optional string token_name = 1;
+		optional string token_value = 2;
+	}
+	message PersonaNameReplacementToken
+	{
+		optional fixed64 steamid = 1;
+		optional string token_name = 2;
+	}
+	optional fixed64 steamid = 1;
+	optional uint32 email_msg_type = 2;
+	optional uint32 email_format = 3;
+	repeated PersonaNameReplacementToken persona_name_tokens = 5;
+	
+	optional uint32	source_gc = 6;
+	repeated ReplacementToken tokens = 7;	
+}
+
+// k_EGCMsgSendEmailResponse
+message CMsgAMSendEmailResponse
+{
+	optional uint32 eresult = 1 [default = 2];
+}
+
+// k_EGCMsgGetEmailTemplate
+message CMsgGCGetEmailTemplate
+{
+	optional uint32 app_id = 1;
+	optional uint32 email_msg_type = 2;
+	optional int32	email_lang = 3;
+	optional int32	email_format = 4;
+}
+
+// k_EGCMsgGetEmailTemplateResponse
+message CMsgGCGetEmailTemplateResponse
+{
+	optional uint32 eresult = 1 [default = 2];
+	optional bool	template_exists = 2;
+	optional string template = 3;
+}
+

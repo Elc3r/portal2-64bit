@@ -1,0 +1,133 @@
+//-----------------------------------------------------------------------------
+//	GC.VPC
+//
+//	Project Script
+//-----------------------------------------------------------------------------
+
+$Macro SRCDIR		"..\.."
+$Macro GAMENAME 	"portal2"
+$Macro GENERATED_PROTO_DIR	"$SRCDIR\game\gc\portal2\generated_proto"
+
+$Include "$SRCDIR\game\gc\gc_base.vpc"
+//$include "$SRCDIR\game\shared\portal2\portal2_gcmessages_include.vpc"
+$Include "$SRCDIR\game\gc\gc_econ_base.vpc"
+
+$Configuration
+{
+	$Compiler
+	{
+		$AdditionalIncludeDirectories	".\hl2;.\hl2\elements;.\portal2;..\statemachine;$SRCDIR\game\shared\multiplayer;$SRCDIR\game\shared\portal;$SRCDIR\game\shared\portal2;$SRCDIR\gcsdk;$SRCDIR\gcsdk\steamextra;$BASE"
+		$PreprocessorDefinitions		"$BASE;GC_DLL;PORTAL2_GC_DLL;PORTAL2"
+		$PreprocessorDefinitions		"$BASE;PORTAL2_PUZZLEMAKER"					[ $WIN32 ||  $OSXALL ]
+		$ForceIncludes					"tier0\platform.h"							[ $WIN32 ||  $POSIX  ]
+	}
+	$Linker [$WINDOWS]
+	{
+		$AdditionalDependencies					"$BASE ws2_32.lib"
+	}
+}
+
+$Project "GC (Portal2)"
+{
+	$Folder "Schema Files"
+	{
+		$File	"base_gcschema.sch"
+		{
+			$Configuration 
+			{ 
+				$ExcludedFromBuild	"Yes" 
+			}
+		}
+		$File	"econ\econ_gcschema.sch"
+		{
+			$Configuration 
+			{ 
+				$ExcludedFromBuild	"Yes" 
+			}
+		}
+		$File	"portal2\portal2_gcschema.sch"
+		{
+			$Configuration
+			{
+				$CustomBuildStep
+				{
+					$Description	"Running SchemaCompiler..."
+					$CommandLine	"$SRCDIR\gcsdk\bin\schemacompiler.exe $SRCDIR\game\gc\portal2\portal2_gcschema.sch $GENERATED_PROTO_DIR\portal2_gcschema.cpp $GENERATED_PROTO_DIR\portal2_gcschema.h"
+					$Outputs		"$GENERATED_PROTO_DIR\portal2_gcschema.cpp;$GENERATED_PROTO_DIR\portal2_gcschema.h"
+					$AdditionalDependencies	"$SRCDIR\gcsdk\bin\schemacompiler.exe;$SRCDIR\game\gc\base_gcschema.sch;$SRCDIR\game\gc\econ\econ_gcschema.sch"
+				}
+			}
+		}
+		$DynamicFile	"$GENERATED_PROTO_DIR\portal2_gcschema.h"
+		$DynamicFile	"$GENERATED_PROTO_DIR\portal2_gcschema.cpp"
+		{
+			$Configuration
+			{
+				$Compiler
+				{
+					$Create/UsePrecompiledHeader	"Not Using Precompiled Headers"
+				}
+			}
+		}
+	}
+	$Folder	"Source Files"
+	{
+		$Folder	"portal2"
+		{
+			$File	"portal2\portal2_gc.cpp"
+			$File	"portal2\portal2_gs_session.cpp"
+			$File	"portal2\portal2_user_session.cpp"
+			$File	"portal2\portal2_gc_leaderboard_manager.cpp"
+
+			$File	"$SRCDIR\game\shared\portal2\portal2_leaderboard_bucketizer.cpp"
+		}
+	}
+	
+	$Folder	"Header Files"
+	{
+		$Folder	"portal2"
+		{
+			$File	"portal2\portal2_gc.h"
+			$File	"portal2\portal2_gc_leaderboard_manager.h"
+
+			$File	"$SRCDIR\game\shared\portal2\portal2_leaderboard_bucketizer.h"
+		}
+	}
+
+	$Folder	"Shared Files"
+	{
+		$File	"$SRCDIR\game\shared\generic_gcmessages.h"
+
+		$Folder	"Economy"
+		{
+			$File	"$SRCDIR\game\shared\econ\econ_claimcode.cpp"
+			$File	"$SRCDIR\game\shared\econ\econ_claimcode.h"
+			$File	"$SRCDIR\game\shared\econ\econ_crafting_recipe.cpp"
+			$File	"$SRCDIR\game\shared\econ\econ_crafting_recipe.h"
+			$File	"$SRCDIR\game\shared\econ\econ_experiment.cpp"
+			$File	"$SRCDIR\game\shared\econ\econ_experiment.h"
+			$File	"$SRCDIR\game\shared\econ\econ_game_account_client.h"
+			$File	"$SRCDIR\game\shared\econ\econ_game_account_client.cpp"
+			$File	"$SRCDIR\game\shared\econ\econ_gcmessages.cpp"
+			$File	"$SRCDIR\game\shared\econ\econ_gcmessages.h"
+			$File	"$SRCDIR\game\shared\econ\econ_item.cpp"
+			$File	"$SRCDIR\game\shared\econ\econ_item.h"
+			$File	"$SRCDIR\game\shared\econ\econ_item_constants.cpp"
+			$File	"$SRCDIR\game\shared\econ\econ_item_constants.h"
+			$File	"$SRCDIR\game\shared\econ\econ_item_factory.cpp"
+			$File	"$SRCDIR\game\shared\econ\econ_item_factory.h"
+			$File	"$SRCDIR\game\shared\econ\econ_item_schema.cpp"
+			$File	"$SRCDIR\game\shared\econ\econ_item_schema.h"
+			$File	"$SRCDIR\game\shared\econ\item_selection_criteria.cpp"
+			$File	"$SRCDIR\game\shared\econ\item_selection_criteria.h"
+			$File	"$SRCDIR\game\shared\econ\econ_store.cpp"
+			$File	"$SRCDIR\game\shared\econ\econ_store.h"
+			$File	"$SRCDIR\game\shared\econ\econ_trading_session.cpp"
+			$File	"$SRCDIR\game\shared\econ\econ_trading_session.h"
+
+			$File	"$SRCDIR\game\shared\portal2\portal2_item_schema.cpp"
+			$File	"$SRCDIR\game\shared\portal2\portal2_item_schema.h"
+		}
+	}
+	
+}

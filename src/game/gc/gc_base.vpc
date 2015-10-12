@@ -1,0 +1,162 @@
+//-----------------------------------------------------------------------------
+//	GC_BASE.VPC
+//
+//	Project Script
+//-----------------------------------------------------------------------------
+
+$Macro OUTBINNAME	"gc"
+$Macro GAMEBINDIR	"$SRCDIR\..\game\bin"
+
+$MacroRequired "GAMENAME"
+$MacroRequired "OUTBINDIR"	"$SRCDIR\..\game\$GAMENAME\bin\gc"
+$MacroRequired	GENERATED_PROTO_DIR
+
+$Include "$SRCDIR\vpc_scripts\source_dll_win32_base.vpc"	[$WIN32||$LINUX]
+$Include "$SRCDIR\gcsdk\gcsdk_gc_include.vpc"
+$Include "$SRCDIR\game\shared\base_gcmessages_include.vpc"
+
+$Configuration	"Debug"
+{
+	$General
+	{
+		$OutputDirectory			".\Debug_$GAMENAME"			[$WIN32]
+		$IntermediateDirectory		".\Debug_$GAMENAME"			[$WIN32]
+	}
+}
+
+$Configuration	"Release"
+{
+	$General
+	{
+		$OutputDirectory			".\Release_$GAMENAME"		[$WIN32]
+		$IntermediateDirectory		".\Release_$GAMENAME"		[$WIN32]
+	}
+
+	$Compiler
+	{
+		$PreprocessorDefinitions	"$BASE;RELEASE_ASSERTS"
+	}
+}
+
+$Configuration
+{
+	$Compiler
+	{
+		$AdditionalIncludeDirectories	".\;$BASE;$SRCDIR\game\shared;$SRCDIR\game\shared\items;.\game_controls;$SRCDIR;$SRCDIR\game\shared\econ"
+		$PreprocessorDefinitions		"$BASE;NO_STRING_T;GC_DLL;GC;VECTOR;VERSION_SAFE_STEAM_API_INTERFACES;PROTECTED_THINGS_ENABLE;fopen=dont_use_fopen;strncpy=use_Q_strncpy_instead;_snprintf=use_Q_snprintf_instead" 
+		$Create/UsePrecompiledHeader	"Use Precompiled Header (/Yu)"
+		$Create/UsePCHThroughFile		"cbase.h"
+		$PrecompiledHeaderFile			"$(IntDir)/gc.pch"
+	}
+
+	$Linker
+	{
+		$IgnoreImportLibrary			"TRUE"
+	}
+	
+	$PostBuildEvent [$WIN32]
+	{
+		$CommandLine		"call $SRCDIR\vpc_scripts\valve_p4_edit.cmd $OUTBINDIR\$(TargetFileName) $SRCDIR" "\n" \
+							"copy $QUOTE$(TargetDir)$QUOTE$(TargetFileName) $OUTBINDIR\$(TargetFileName)" "\n" \
+							"if ERRORLEVEL 1 goto BuildEventFailed" "\n" \
+							"if exist $QUOTE$(TargetDir)$QUOTE$(TargetName).map copy $QUOTE$(TargetDir)$QUOTE$(TargetName).map $OUTBINDIR\$(TargetName).map" "\n" \
+							"call $SRCDIR\vpc_scripts\valve_p4_edit.cmd $OUTBINDIR\$(TargetName).pdb $SRCDIR" "\n" \
+							"copy $QUOTE$(TargetDir)$QUOTE$(TargetName).pdb $OUTBINDIR\$(TargetName).pdb" "\n" \
+							"if ERRORLEVEL 1 goto BuildEventFailed" "\n" \
+							"call $SRCDIR\vpc_scripts\valve_p4_edit.cmd $OUTBINDIR\tier0.dll $SRCDIR" "\n" \
+							"copy $GAMEBINDIR\tier0.dll $OUTBINDIR\tier0.dll" "\n" \
+							"if ERRORLEVEL 1 goto BuildEventFailed" "\n" \
+							"call $SRCDIR\vpc_scripts\valve_p4_edit.cmd $OUTBINDIR\vstdlib.dll $SRCDIR" "\n" \
+							"copy $GAMEBINDIR\vstdlib.dll $OUTBINDIR\vstdlib.dll" "\n" \
+							"if ERRORLEVEL 1 goto BuildEventFailed" "\n" \
+							"goto BuildEventOK" "\n" \
+							":BuildEventFailed" "\n" \
+							"echo *** ERROR! PostBuildStep FAILED for $(ProjectName)! EXE or DLL is probably running. ***" "\n" \
+							"del /q $QUOTE$(TargetDir)$QUOTE$(TargetFileName)" "\n" \
+							"exit 1" "\n" \
+							":BuildEventOK" "\n"
+
+		$CommandLine		"$BASE" "\n" \
+							"call $SRCDIR\devtools\bin\vsign.exe -sign $OUTBINDIR\$(TargetFileName)" "\n" [$RETAIL]
+	}
+}
+
+$Project
+{
+	$Folder	"Source Files"
+	{
+		$File	"$SRCDIR\game\gc\base_scheduledmessages.cpp"
+		$File	"$SRCDIR\game\gc\gcgamebase.cpp"
+		$File	"$SRCDIR\common\language.cpp"
+		{
+			$Configuration
+			{
+				$Compiler
+				{
+					$Create/UsePrecompiledHeader	"Not Using Precompiled Headers"
+				}
+			}
+		}
+		$File	"$SRCDIR\game\shared\shared_gcmessages.cpp"
+		$File	"$SRCDIR\game\gc\stats_schema.cpp"
+		
+		$Folder	"Precompiled Header"
+		{
+			$File "stdafx.cpp"
+			{
+				$Configuration
+				{
+					$Compiler
+					{
+						$Create/UsePrecompiledHeader	"Create Precompiled Header (/Yc)" [$WINDOWS]
+					
+						// Generate a bogus symbol to fix the PCH "no debug symbols" warning
+						//$AdditionalOptions					"$BASE /YlBogusGCSDKSymbol"
+					}
+				}
+			}
+		}
+
+		$File	"$SRCDIR\game\shared\party.cpp"
+		$File	"$SRCDIR\game\shared\playergroup.cpp"
+		$File	"$SRCDIR\game\shared\lobby.cpp"
+		$File	"$SRCDIR\game\gc\partymanager.cpp"
+		$File	"$SRCDIR\game\gc\playergroupmanager.cpp"
+		$File	"$SRCDIR\game\gc\lobbymanager.cpp"
+		$File	"$SRCDIR\game\gc\replay_jobs.cpp"
+	}
+
+	$Folder	"Header Files"
+	{
+		$File	"$SRCDIR\game\gc\base_scheduledmessages.h"
+		$File	"$SRCDIR\game\gc\cbase.h"
+		$File	"$SRCDIR\game\gc\gcgamebase.h"
+		$File	"$SRCDIR\game\shared\schemainitutils.h"
+		$File	"$SRCDIR\game\shared\shared_gcmessages.h"
+		$File	"$SRCDIR\game\gc\stats_schema.h"
+		
+		$File	"$SRCDIR\game\shared\party.h"
+		$File	"$SRCDIR\game\shared\playergroup.h"
+		$File	"$SRCDIR\game\shared\lobby.h"
+		$File	"$SRCDIR\game\gc\partymanager.h"
+		$File	"$SRCDIR\game\gc\playergroupmanager.h"
+		$File	"$SRCDIR\game\gc\lobbymanager.h"
+	}
+
+	$Folder	"Public Header Files"
+	{
+	}
+
+	$Folder	"Game Shared Header Files"
+	{
+		$File	"$SRCDIR\common\language.h"
+	}
+
+	$Folder	"Link Libraries" [$WIN32]
+	{
+		$File	"$SRCDIR\lib\public\mathlib.lib"
+		$File	"$SRCDIR\lib\public\tier2.lib"
+		$File	"$SRCDIR\lib\public\tier3.lib"
+		$File	"$SRCDIR\lib\public\appframework.lib"
+	}
+}

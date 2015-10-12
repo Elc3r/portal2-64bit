@@ -1,0 +1,105 @@
+//-----------------------------------------------------------------------------
+//	VVIS_DLL.VPC
+//
+//	Project Script
+//-----------------------------------------------------------------------------
+
+$Macro SRCDIR		"..\.."
+$Macro OUTBINDIR	"$SRCDIR\..\game\bin"
+
+$Include "$SRCDIR\vpc_scripts\source_dll_base.vpc"
+
+$Configuration
+{
+	$Compiler
+	{
+		$AdditionalIncludeDirectories		"$BASE,..\common,..\vmpi,..\vmpi\mysql\include"
+		$PreprocessorDefinitions			"$BASE;PROTECTED_THINGS_DISABLE"
+        $PreprocessorDefinitions            "$BASE;MPI" [$WIN32]
+	}
+
+	$Linker
+	{
+		$AdditionalDependencies				"$BASE odbc32.lib odbccp32.lib ws2_32.lib" [$WIN32]
+	}
+}
+
+$Project "Vvis_dll"
+{
+	$Folder	"Source Files"
+	{
+		-$File	"$SRCDIR\public\tier0\memoverride.cpp"
+
+		$File	"$SRCDIR\filesystem\linux_support.cpp" [$POSIX]
+		$File	"..\common\bsplib.cpp"
+		$File	"..\common\cmdlib.cpp"
+		$File	"$SRCDIR\public\collisionutils.cpp"
+        $File	"$SRCDIR\public\filesystem_init.cpp"
+        $File	"..\common\filesystem_tools.cpp"
+		$File	"$SRCDIR\public\filesystem_helpers.cpp"
+		$File	"flow.cpp"
+		$File	"$SRCDIR\public\loadcmdline.cpp"
+		$File	"$SRCDIR\public\lumpfiles.cpp"
+		$File	"..\common\mpi_stats.cpp" [$WIN32]
+		$File	"mpivis.cpp" [$WIN32]
+		$File	"..\common\MySqlDatabase.cpp" [$WIN32]
+		$File	"..\common\pacifier.cpp"
+		$File	"$SRCDIR\public\scratchpad3d.cpp" [$WIN32]
+		$File	"..\common\scratchpad_helpers.cpp" [$WIN32]
+		$File	"..\common\scriplib.cpp"
+		$File	"..\common\threads.cpp" [$WIN32]
+		$File	"..\common\threads_posix.cpp" [$POSIX]
+		$File	"..\common\tools_minidump.cpp" [$WIN32]
+		$File	"..\common\tools_minidump.h" [$WIN32]
+		$File	"..\common\vmpi_tools_shared.cpp" [$WIN32]
+		$File	"vvis.cpp"
+		$File	"WaterDist.cpp"
+		$File	"$SRCDIR\public\zip_utils.cpp"
+	}
+
+	$Folder	"Header Files"
+	{
+		$File	"$SRCDIR\Public\tier0\basetypes.h"
+		$File	"$SRCDIR\Public\BSPFILE.H"
+		$File	"$SRCDIR\Public\bspflags.h"
+		$File	"..\common\bsplib.h"
+		$File	"$SRCDIR\Public\BSPTreeData.h"
+		$File	"$SRCDIR\Public\mathlib\bumpvects.h"
+		$File	"$SRCDIR\public\tier1\byteswap.h"
+		$File	"$SRCDIR\public\tier1\checksum_crc.h"
+		$File	"$SRCDIR\public\tier1\checksum_md5.h"
+		$File	"..\common\cmdlib.h"
+		$File	"$SRCDIR\Public\cmodel.h"
+		$File	"$SRCDIR\public\tier0\commonmacros.h"
+		$File	"$SRCDIR\Public\GameBSPFile.h"
+		$File	"..\common\ISQLDBReplyTarget.h"
+		$File	"$SRCDIR\Public\mathlib\MATHLIB.H"
+		$File	"mpivis.h"
+		$File	"..\common\MySqlDatabase.h"
+		$File	"..\common\pacifier.h"
+		$File	"..\common\scriplib.h"
+		$File	"$SRCDIR\public\tier1\strtools.h"
+		$File	"..\common\threads.h"
+		$File	"$SRCDIR\public\tier1\utlbuffer.h"
+		$File	"$SRCDIR\public\tier1\utllinkedlist.h"
+		$File	"$SRCDIR\public\tier1\utlmemory.h"
+		$File	"$SRCDIR\public\tier1\utlrbtree.h"
+		$File	"$SRCDIR\public\tier1\utlsymbol.h"
+		$File	"$SRCDIR\public\tier1\utlvector.h"
+		$File	"$SRCDIR\Public\vcollide.h"
+		$File	"$SRCDIR\Public\mathlib\vector.h"
+		$File	"$SRCDIR\Public\mathlib\vector2d.h"
+		$File	"vis.h"
+		$File	"..\vmpi\vmpi_distribute_work.h"
+		$File	"..\common\vmpi_tools_shared.h"
+		$File	"$SRCDIR\public\vstdlib\vstdlib.h"
+		$File	"$SRCDIR\Public\wadtypes.h"
+	}
+
+	$Folder	"Link Libraries"
+	{
+		$lib	"mathlib"
+		$lib	"tier2"
+		$lib	"vmpi"    [$WIN32]
+	}
+}

@@ -1,0 +1,128 @@
+<!DOCTYPE HTML PUBLIC "-//IETF//DTD HTML//EN">
+<html> 
+	<head>
+		<title>MiniDump Report for [% header.DUMP_FILE %]</title>
+		<style>
+			h2,h3{ font-family: arial; color: brown }
+			body {background: #ccc }
+			th {background: gray; color: white }
+			td {font-family:monaco }
+			td.child {color: blue }
+			td.return {color: #707 }
+			td.args {color: brown }
+			td.func {font-weight: bold }
+			dt {font-weight: bold }
+			dd.fault {color: blue }
+			.register {color: #c0c}
+			.addr {color: blue}
+			.code {font-weight: bold}
+			.marked {color: red}
+			.frame {background: gray; color:white}
+		</style>
+	</head>
+	<body>
+
+[% IF msg %]
+<dl>
+	<dt>[% from %] wrote:</dt>
+	<dd class="fault"><pre>[% msg %]</pre></dd>
+</dl>
+[% END %]
+
+		<h2>Summary for [% header.DUMP_FILE %]</h2>
+		<dl>
+[% IF report.PROCESS_NAME %]
+			<dt> [% report.PROCESS_NAME %][% " / $report.IMAGE_NAME" IF report.IMAGE_NAME %]</dt>
+[% END %]
+			<dt> [% header.OS %] </dt>
+			<dt> [% report.DEFAULT_BUCKET_ID %] [% " / $report.BUGCHECK_STR" IF report.BUGCHECK_STR %]</dt>
+[% IF report.FAULTING_IP %]
+			<dd class="fault"> <pre>[% report.FAULTING_IP %]</pre> </dd>
+[% END %]
+[% IF report.WRITE_ADDRESS %]
+			<dt> Writing to [% report.WRITE_ADDRESS %]</dt>
+[% END %]
+[% IF header.COMMENT %]
+			<dt> Comment </dt>
+			<dd> <pre>[% header.COMMENT %]</pre>
+[% END %]
+		</dl>
+		<hr width="50%" align="center">
+		<h3>Registers</h3>
+		<pre><b>[% report.REGISTERS_HTML %]</b></pre>
+		<h3>Stack</h3>
+		<table>
+			<thead>
+				<tr>
+					<th>Child SP</th>
+					<th>Return</th>
+					<th colspan="4" >Arguments</th>
+					<th>Function</th>
+					<th>File</th>
+				</tr>
+			</thead>
+			<tbody>
+
+				[% FOREACH frame IN report.STACK_TEXT %]
+				<tr>
+					<td class="addr">[% frame.CHILD %]</td>
+					<td class="return">[% frame.RETURN_ADDR %]</td>
+					<td class="args">[% frame.ARGS.0 %]</td>
+					<td class="args">[% frame.ARGS.1 %]</td>
+					<td class="args">[% frame.ARGS.2 %]</td>
+					<td class="args">[% frame.ARGS.3 %]</td>
+					<td class="func">[% frame.FUNC %]</td>
+					<td>
+					  <small>
+				  [% IF frame.P4PATH %]
+					  <a href="http://p4web.valvesoftware.com[% frame.P4PATH %]">[% frame.FILE %] [% "@ $frame.LINE" IF frame.LINE %]</a>
+				  [% ELSE %]
+				          [% frame.FILE %] [% "@ $frame.LINE" IF frame.LINE %]
+				  [% END %]
+					  </small>
+					</td>
+				</tr>
+				[% END %]
+
+			</tbody>
+		</table>
+
+		<hr width="50%" align="center">
+
+		<table cellspacing="0" border="1">
+			[% count = 0 %]
+			[% FOREACH frame IN report.STACK_TEXT %]
+			<tr>
+				<th class="frame" align="left" nowrap>
+				  [% frame.FUNC %]
+				</th>
+				<th class="frame" align="left" nowrap>
+				  <small>
+				  [% IF frame.P4PATH %]
+					  <a href="http://p4web.valvesoftware.com[% frame.P4PATH %]">[% frame.FILE %] [% "@ $frame.LINE" IF frame.LINE %]</a>
+				  [% ELSE %]
+				          [% frame.FILE %] [% "@ $frame.LINE" IF frame.LINE %]
+				  [% END %]
+				  </small>
+				</th>				
+			</tr>
+			  [% IF count < 2 && frame.LINES %]
+				[% count = count +1 %]
+			<tr><td colspan="2">
+						[% line = 0 %]
+						[% WHILE line < frame.LINES.size %]
+						  [% line_num = line + frame.LINES_START %]
+<tt class="code">[% IF line_num == frame.LINES_MARK %]<span class="marked">[% END %][% line_num FILTER $pad %]:[% frame.LINES.${line} FILTER $html %][% IF line_num == frame.LINES_MARK %]&lt;==</span>[% END %]</tt><br>
+							[% line = line + 1 %]
+						[% END %]
+			</td></tr>
+			  [% END %]
+			[% END %]
+		</table>
+		<p/>
+		<hr width="50%" align="center">
+		<h3>Full Log</h3>
+		<pre>[% full_text %]</pre>
+	</body>
+</html>
+

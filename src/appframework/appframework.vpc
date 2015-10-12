@@ -1,0 +1,61 @@
+//-----------------------------------------------------------------------------
+//	APPFRAMEWORK.VPC
+//
+//	Project Script
+//-----------------------------------------------------------------------------
+
+$macro SRCDIR		".."
+
+$include "$SRCDIR\vpc_scripts\source_lib_base.vpc"
+
+$Configuration
+{
+	$General
+	{
+		$AdditionalProjectDependencies			"$BASE;togl"  [!$IS_LIB_PROJECT && $GL]
+	}
+
+	$Linker [$OSXALL]
+	{
+		$SystemFrameworks "Carbon;OpenGL;Quartz;Cocoa;IOKit"
+	}
+
+	$Linker [$LINUXALL && !$DEDICATED]
+	{
+		$GCC_ExtraLinkerFlags                   "-L$SRCDIR/thirdparty/sdl/build/.libs"
+		$SystemLibraries                        "SDL2"
+	}
+}
+
+$Project "appframework"
+{
+	$Folder	"Source Files"
+	{
+		$File	"appsystemgroup.cpp"
+		$File	"$SRCDIR\public\filesystem_init.cpp"
+		$File	"vguimatsysapp.cpp"	[$WIN32]
+		$File	"matsysapp.cpp"		[$WIN32]
+		$File	"winapp.cpp"		[$WIN32]
+		$File	"posixapp.cpp"		[$POSIX]
+		$File	"sdlmgr.cpp"		[($WIN32 && $GL) || $LINUXALL]
+		$File	"cocoamgr.mm"		[$OSXALL]
+	}
+
+	$Folder	"Interface"
+	{
+		$File	"$SRCDIR\public\appframework\appframework.h"
+		$File	"$SRCDIR\public\appframework\iappsystem.h"
+		$File	"$SRCDIR\public\appframework\iappsystemgroup.h"
+		$File	"$SRCDIR\public\appframework\tier2app.h"
+		$File	"$SRCDIR\public\appframework\tier3app.h"
+		$File	"$SRCDIR\public\appframework\matsysapp.h"
+		$File	"$SRCDIR\public\appframework\vguimatsysapp.h"
+		$File	"$SRCDIR\public\appframework\ilaunchermgr.h"
+	}
+
+	$Folder	"Link Libraries"
+	{
+		$ImpLib togl [!$IS_LIB_PROJECT && $GL]
+		$ImpLib SDL2 [!$IS_LIB_PROJECT && $SDL]
+	}
+}

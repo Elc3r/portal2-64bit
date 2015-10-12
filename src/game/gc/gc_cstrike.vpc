@@ -1,0 +1,84 @@
+//-----------------------------------------------------------------------------
+//	GC_CSTRIKE.VPC
+//
+//	Project Script
+//-----------------------------------------------------------------------------
+
+$Macro SRCDIR		"..\.."
+$Macro GAMENAME 	"cstrike"
+$Macro GENERATED_PROTO_DIR	"$SRCDIR\game\gc\cstrike\generated_proto"
+
+$Include "$SRCDIR\game\gc\gc_base.vpc"
+$Include "$SRCDIR\game\gc\gc_econ_base.vpc"
+//$include "$SRCDIR\game\shared\cstrike\cstrike_gcmessages_include.vpc"
+
+$Configuration
+{
+	$Compiler
+	{
+		$AdditionalIncludeDirectories	".\hl2;.\hl2\elements;.\cstrike;..\statemachine;$SRCDIR\game\shared\multiplayer;$SRCDIR\game\shared\cstrike;$SRCDIR\gcsdk;$SRCDIR\gcsdk\steamextra;$BASE"
+		$PreprocessorDefinitions		"$BASE;CSTRIKE_GC_DLL;GC_DLL"
+	}
+	$Linker [$WINDOWS]
+	{
+		$AdditionalDependencies					"$BASE ws2_32.lib"
+	}
+}
+
+$Project "GC (CSTRIKE)"
+{
+	$Folder "Schema Files"
+	{
+		$File "$SRCDIR\game\gc\base_gcschema.sch"
+		{
+			$Configuration 
+			{ 
+				$ExcludedFromBuild	"Yes" 
+			}
+		}
+		$File "$SRCDIR\game\gc\econ\econ_gcschema.sch"
+		{
+			$Configuration 
+			{ 
+				$ExcludedFromBuild	"Yes" 
+			}
+		}
+		$File "$SRCDIR\game\gc\cstrike\cstrike_gcschema.sch"
+		{
+			$Configuration
+			{
+				$CustomBuildStep
+				{
+					$Description	"Running SchemaCompiler..."
+					$CommandLine	"$SRCDIR\gcsdk\bin\schemacompiler.exe $SRCDIR\game\gc\cstrike\cstrike_gcschema.sch $GENERATED_PROTO_DIR\cstrike_gcschema.cpp $GENERATED_PROTO_DIR\cstrike_gcschema.h"
+					$Outputs		"$GENERATED_PROTO_DIR\cstrike_gcschema.cpp;$GENERATED_PROTO_DIR\cstrike_gcschema.h"
+					$AdditionalDependencies	"$SRCDIR\gcsdk\bin\schemacompiler.exe;$SRCDIR\game\gc\base_gcschema.sch;$SRCDIR\game\gc\econ\econ_gcschema.sch"
+				}
+			}
+		}
+		$File	"$GENERATED_PROTO_DIR\cstrike_gcschema.cpp"
+		$File	"$GENERATED_PROTO_DIR\cstrike_gcschema.h"
+	}
+	$Folder	"Source Files"
+	{
+		$Folder	"CStrike"
+		{
+			$File	"cstrike\cstrike_gc.cpp"
+		}
+
+	}
+
+	$Folder	"Header Files"
+	{
+		$Folder	"cstrike"
+		{
+			$File	"cstrike\cstrike_gc.h"
+		}
+
+	}
+	
+	$Folder	"Shared Files"
+	{
+
+	}
+}

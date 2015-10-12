@@ -1,0 +1,25 @@
+$<<<
+				"$[$IDNUMBER-$ACHIEVEMENTIDBASE]"
+				{
+					"name"	"ACH.$CFG"
+					"display"
+					{
+						"name"
+						{
+							$LOCALIZEDSTRING(blockfmt=steam) ACH_$CFG_T
+							"token"		"ACH.$CFG_NAME"
+						}
+						"desc"
+						{
+							$LOCALIZEDSTRING(blockfmt=steam) ACH_$CFG_D
+							"token"		"ACH.$CFG_DESC"
+						}
+						"hidden"	"$[($PARAM04>0)?1:0]"
+						"icon"		"$CFG.jpg"
+						"icon_gray"	"$CFG_BW.jpg"
+					}
+					"psn_trophy" "$IDNUMBER"
+				}
+$>>>
+$IDNUMBER 1
+$RUNTEMPLATE inc_achievements_steam.inc

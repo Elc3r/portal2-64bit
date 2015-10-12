@@ -1,0 +1,138 @@
+//-----------------------------------------------------------------------------
+//	DEDICATED.VPC
+//
+//	Project Script
+//-----------------------------------------------------------------------------
+
+$Macro SRCDIR		".."
+$Macro OUTBINDIR	"$SRCDIR\..\game\bin"
+
+$Include "$SRCDIR\vpc_scripts\source_dll_base.vpc"
+
+$Configuration
+{
+	$Compiler
+	{
+		$AdditionalIncludeDirectories		"$BASE,.\,$SRCDIR\engine"
+		$PreprocessorDefinitions			"$BASE;DEDICATED;LAUNCHERONLY"
+	}
+
+	$Linker
+	{
+		$AdditionalDependencies				"$BASE wsock32.lib odbc32.lib odbccp32.lib winmm.lib" [$WIN32]
+		$SystemFrameworks					"AppKit"
+		$SystemLibraries                     "iconv" [$OSXALL]
+	}
+}
+
+$Project "Dedicated"
+{
+	$Folder	"Source Files"
+	{
+		$File	"dedicated.rc"
+		$File	"sys_linux.cpp"  [$POSIX]
+		$File	"filesystem.cpp"
+		$File	"$SRCDIR\public\filesystem_init.cpp"
+		$File	"$SRCDIR\common\netapi.cpp"
+		$File	"$SRCDIR\common\steamappstartup.cpp"
+		$File	"sys_common.cpp"
+		$File	"sys_ded.cpp"
+		$File   "sys_subproc.cpp"
+		$File	"sys_windows.cpp" [$WIN32]
+		{
+			$Configuration
+			{
+				$Compiler
+				{
+					$AdditionalOptions					"/EHa"
+					$EnableC++Exceptions				"Yes (/EHsc)"
+				}
+			}
+		}
+		
+		$Folder	"Console"
+		{
+			$File	"console\conproc.cpp"
+			$File	"console\textconsole.cpp"
+			$File	"console\textconsoleunix.cpp" [$POSIX]
+			$File	"console\textconsolewin32.cpp" [$WINDOWS]
+		}
+
+		$Folder	"VGUI" [$WINDOWS||$POSIX]
+		{
+			$File	"vgui\createmultiplayergameserverpage.cpp"
+			$File	"vgui\mainpanel.cpp"
+			$File	"$SRCDIR\public\vgui_controls\vgui_controls.cpp"
+			$File	"vgui\vguihelpers.cpp"
+		}
+
+		$Folder	"FileSystem"
+		{
+			$File	"$SRCDIR\filesystem\filetracker.cpp"
+			$File	"$SRCDIR\filesystem\basefilesystem.cpp"
+			$File	"$SRCDIR\filesystem\basefilesystemasync.cpp"
+			$File	"$SRCDIR\filesystem\filesystem_stdio.cpp"
+			$File	"$SRCDIR\filesystem\filesystem_steam.cpp"
+			$File	"$SRCDIR\filesystem\filesystemasync.cpp"
+			$File	"$SRCDIR\public\zip_utils.cpp"
+			$File	"$SRCDIR\filesystem\linux_support.cpp" [$POSIX]
+		}
+	}
+
+	$Folder	"Header Files"
+	{
+		$File	"$SRCDIR\filesystem\filetracker.h"
+		$File	"$SRCDIR\filesystem\threadsaferefcountedobject.h"
+		$File	"$SRCDIR\public\ifilelist.h"
+		$File	"$SRCDIR\public\tier0\basetypes.h"
+		$File	"$SRCDIR\public\tier0\commonmacros.h"
+		$File	"$SRCDIR\public\tier0\dbg.h"
+		$File	"dedicated.h"
+		$File	"$SRCDIR\public\engine_hlds_api.h"
+		$File	"$SRCDIR\public\tier0\fasttimer.h"
+		$File	"$SRCDIR\public\filesystem.h"
+		$File	"$SRCDIR\common\iadminserver.h"
+		$File	"$SRCDIR\public\appframework\iappsystem.h"
+		$File	"$SRCDIR\public\tier0\icommandline.h"
+		$File	"$SRCDIR\public\idedicatedexports.h"
+		$File	"$SRCDIR\common\imanageserver.h"
+		$File	"$SRCDIR\public\tier1\interface.h"
+		$File	"isys.h"
+		$File	"$SRCDIR\public\mathlib\mathlib.h"
+		$File	"$SRCDIR\common\netapi.h"
+		$File	"$SRCDIR\public\tier0\platform.h"
+		$File	"$SRCDIR\common\steamappstartup.h"
+		$File	"$SRCDIR\public\string_t.h"
+		$File	"$SRCDIR\public\tier1\strtools.h"
+		$File	"$SRCDIR\public\mathlib\vector.h"
+		$File	"$SRCDIR\public\mathlib\vector2d.h"
+		$File	"$SRCDIR\public\vstdlib\vstdlib.h"
+
+		$Folder	"Console Headers"
+		{
+			$File	"console\conproc.h"
+			$File	"$SRCDIR\common\iobjectcontainer.h"
+			$File	"console\textconsole.h"
+			$File	"console\textconsolewin32.h"
+		}
+
+		$Folder	"VGUI Headers"
+		{
+			$File	"vgui\createmultiplayergameserverpage.h"
+			$File	"vgui\mainpanel.h"
+			$File	"vgui\vguihelpers.h"
+		}
+	}
+
+	$Folder	"Link Libraries" [$WINDOWS || $POSIX]
+	{
+		$Lib	appframework
+		$Lib	dmxloader
+		$Implib steam_api
+		$Lib	mathlib
+		$Lib 	tier2
+		$Lib	tier3
+		$Lib 	vpklib
+		$Lib	vgui_controls [$WIN32||$OSXALL]
+	}
+}

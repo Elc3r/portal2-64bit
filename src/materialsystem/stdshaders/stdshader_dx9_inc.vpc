@@ -1,0 +1,202 @@
+
+$Project
+{
+	$Folder "StdShaderDx9"
+	{
+
+	$Folder	"Source Files"
+	{
+		$File	"$STDSHADERSDIR\aftershock.cpp"								[!$PS3]
+		$File	"$STDSHADERSDIR\aftershock_helper.cpp"							[!$PS3]
+		$File	"$STDSHADERSDIR\accumbuff4sample.cpp"							[!$PS3]
+		$File	"$STDSHADERSDIR\accumbuff5sample.cpp"							[!$PS3]
+		$File	"$STDSHADERSDIR\basevsshader.cpp"
+		$File	"$STDSHADERSDIR\bik_dx90.cpp"
+		$File	"$STDSHADERSDIR\black.cpp"							
+		$File	"$STDSHADERSDIR\blob_dx9.cpp"									[$WIN32]
+		$File	"$STDSHADERSDIR\blob_helper.cpp"								[$WIN32]
+		$File	"$STDSHADERSDIR\bloom.cpp"										[!$PS3]
+		$File	"$STDSHADERSDIR\blurfilterx.cpp"
+		$File	"$STDSHADERSDIR\blurfiltery.cpp"
+		$File	"$STDSHADERSDIR\bufferclearobeystencil_dx9.cpp"
+		$File	"$STDSHADERSDIR\cable_dx9.cpp"									[!$PS3]
+		$File	"$STDSHADERSDIR\cloak.cpp"
+		$File	"$STDSHADERSDIR\cloak_blended_pass_helper.cpp"
+		$File	"$STDSHADERSDIR\cloak_dx9_helper.cpp"
+		$File	"$STDSHADERSDIR\colorcorrection.cpp"							[!$PS3]
+		$File	"$STDSHADERSDIR\debugmrttexture.cpp"							[!$PS3]
+		$File	"$STDSHADERSDIR\debugmorphaccumulator_dx9.cpp"					[$WIN32]
+		$File	"$STDSHADERSDIR\debugtextureview.cpp"
+		$File	"$STDSHADERSDIR\decalmodulate_dx9.cpp"
+		$File	"$STDSHADERSDIR\depthoffield_dx9.cpp"
+		$File	"$STDSHADERSDIR\depthwrite.cpp"
+		$File	"$STDSHADERSDIR\downsample.cpp"
+		$File	"$STDSHADERSDIR\downsample_nohdr.cpp"
+		$File	"$STDSHADERSDIR\engine_post_dx9.cpp"
+		$File	"$STDSHADERSDIR\emissive_scroll_blended_pass_helper.cpp"
+		$File	"$STDSHADERSDIR\eye_refract.cpp"
+		$File	"$STDSHADERSDIR\eye_refract_helper.cpp"
+		$File	"$STDSHADERSDIR\eyes_dx8_dx9_helper.cpp"
+		$File	"$STDSHADERSDIR\eyes_dx9.cpp"
+		$File	"$STDSHADERSDIR\eyeglint_dx9.cpp"
+		$File	"$STDSHADERSDIR\flesh_interior_blended_pass_helper.cpp"
+		$File	"$STDSHADERSDIR\floatcombine.cpp"
+		$File	"$STDSHADERSDIR\floatcombine_autoexpose.cpp"				[!$PS3]
+		$File	"$STDSHADERSDIR\floattoscreen.cpp"
+		$File	"$STDSHADERSDIR\floattoscreen_vanilla.cpp"					[!$PS3]
+		$File	"$STDSHADERSDIR\gamecontrols.cpp"							[!$PS3]
+		$File	"$STDSHADERSDIR\hdrcombineto16bit.cpp"						[!$PS3]
+		$File	"$STDSHADERSDIR\hdrselectrange.cpp"						[!$PS3]
+		$File	"$STDSHADERSDIR\hsl_filmgrain_pass1.cpp"
+		$File	"$STDSHADERSDIR\hsl_filmgrain_pass2.cpp"
+		$File   "$STDSHADERSDIR\filmgrain.cpp"
+		$File   "$STDSHADERSDIR\filmdust.cpp"
+		$File	"$STDSHADERSDIR\hsv.cpp"									[!$PS3]
+		$File	"$STDSHADERSDIR\icesurface_dx9.cpp"						[$WIN32]
+		$File	"$STDSHADERSDIR\icesurface_helper.cpp"						[$WIN32]
+		$File	"$STDSHADERSDIR\introscreenspaceeffect.cpp"				[!$PS3]
+		$File	"$STDSHADERSDIR\lightmappedgeneric_dx9.cpp"
+		$File	"$STDSHADERSDIR\lightmappedgeneric_dx9_helper.cpp"
+		$File	"$STDSHADERSDIR\lightmappedpaint_dx9_helper.cpp"
+		$File	"$STDSHADERSDIR\lightmappedreflective.cpp"
+		$File	"$STDSHADERSDIR\lightshafts.cpp"							[$WIN32]
+		$File	"$STDSHADERSDIR\lightshafts_helper.cpp"					[$WIN32]
+		$File	"$STDSHADERSDIR\modulate_dx9.cpp"
+		$File	"$STDSHADERSDIR\monitorscreen_dx9.cpp"
+		$File	"$STDSHADERSDIR\morphaccumulate_dx9.cpp"					[$WIN32]
+		$File	"$STDSHADERSDIR\morphweight_dx9.cpp"						[$WIN32]
+		$File	"$STDSHADERSDIR\motion_blur_dx9.cpp"
+		$File	"$STDSHADERSDIR\object_motion_blur_dx9.cpp"				[!$PS3]
+		$File	"$STDSHADERSDIR\multiblend.cpp"							[$WIN32]
+		$File	"$STDSHADERSDIR\multiblend_dx9_helper.cpp"					[$WIN32]
+		$File	"$STDSHADERSDIR\occlusion_dx9.cpp"
+		$File	"$STDSHADERSDIR\paintblob_dx9.cpp"
+		$File	"$STDSHADERSDIR\paintblob_helper.cpp"
+		$File	"$STDSHADERSDIR\parallaxtest.cpp"							[$WIN32]
+		$File	"$STDSHADERSDIR\particlelitgeneric_dx9.cpp"
+		$File	"$STDSHADERSDIR\particlelitgeneric_dx9_helper.cpp"
+		$File	"$STDSHADERSDIR\particlesphere_dx9.cpp"
+		$File	"$STDSHADERSDIR\playstation_test_dx9.cpp"					[$PS3]
+		$File	"$STDSHADERSDIR\portal.cpp"
+		$File	"$STDSHADERSDIR\portalstaticoverlay.cpp"
+		$File	"$STDSHADERSDIR\portal_refract.cpp"
+		$File	"$STDSHADERSDIR\portal_refract_helper.cpp"
+		$File	"$STDSHADERSDIR\projected.cpp"								[$WIN32]
+		$File	"$STDSHADERSDIR\projected_dx9_helper.cpp"					[$WIN32]
+		$File	"$STDSHADERSDIR\proto_ice.cpp"								[!$PS3]
+		$File	"$STDSHADERSDIR\proto_ice_helper.cpp"						[!$PS3]
+		$File	"$STDSHADERSDIR\prototype.cpp"								[!$PS3]
+		$File	"$STDSHADERSDIR\prototype_helper.cpp"						[!$PS3]
+		$File	"$STDSHADERSDIR\refract.cpp"
+		$File	"$STDSHADERSDIR\refract_dx9_helper.cpp"
+		$File	"$STDSHADERSDIR\rendertargetblit_x360.cpp"					[$X360]	
+		$File	"$STDSHADERSDIR\sample4x4.cpp"
+		$File	"$STDSHADERSDIR\sample4x4_blend.cpp"
+		$File	"$STDSHADERSDIR\screenspace_general.cpp"
+		$File	"$STDSHADERSDIR\sfm_blurfilterx.cpp"						[$WIN32]
+		$File	"$STDSHADERSDIR\sfm_blurfiltery.cpp"						[$WIN32]
+		$File	"$STDSHADERSDIR\sfm_shape.cpp"								[$WIN32]
+		$File	"$STDSHADERSDIR\sfm_downsample.cpp"						[$WIN32]
+		$File	"$STDSHADERSDIR\sfm_integercombine.cpp"					[$WIN32]
+		$File	"$STDSHADERSDIR\sfm_ambientocclusion.cpp"					[$WIN32]
+		$File	"$STDSHADERSDIR\sfm_ao_blur.cpp"							[$WIN32]
+		$File	"$STDSHADERSDIR\shadow.cpp"
+		$File	"$STDSHADERSDIR\shadowbuild_dx9.cpp"
+		$File	"$STDSHADERSDIR\shadowmodel_dx9.cpp"
+		$File	"$STDSHADERSDIR\shatteredglass.cpp"
+		$File	"$STDSHADERSDIR\showz.cpp"
+		$File	"$STDSHADERSDIR\solidenergy_dx9.cpp"
+		$File	"$STDSHADERSDIR\solidenergy_dx9_helper.cpp"
+		$File	"$STDSHADERSDIR\phong_dx9_helper.cpp"
+		$File	"$STDSHADERSDIR\sky_hdr_dx9.cpp"
+		$File	"$STDSHADERSDIR\splinerope.cpp"
+		$File	"$STDSHADERSDIR\sprite_dx9.cpp"
+		$File	"$STDSHADERSDIR\spritecard.cpp"
+		$File	"$STDSHADERSDIR\teeth.cpp"
+		$File	"$STDSHADERSDIR\treeleaf.cpp"								[!$PS3]
+		$File	"$STDSHADERSDIR\unlitgeneric_dx9.cpp"
+		$File	"$STDSHADERSDIR\unlittwotexture_dx9.cpp"
+		$File	"$STDSHADERSDIR\vertexlitgeneric_dx9.cpp"
+		$File	"$STDSHADERSDIR\vertexlitgeneric_dx9_helper.cpp"
+		$File	"$STDSHADERSDIR\vertexlit_sob_dx9.cpp"						[$WIN32 && $SOB]
+		$File	"$STDSHADERSDIR\vertexlit_sob_dx9_helper.cpp"				[$WIN32 && $SOB]
+		$File	"$STDSHADERSDIR\volume_clouds.cpp"							[!$PS3]
+		$File	"$STDSHADERSDIR\volume_clouds_helper.cpp"					[!$PS3]
+		$File	"$STDSHADERSDIR\vortwarp_dx9.cpp"							[!$ps3]
+		$File	"$STDSHADERSDIR\water.cpp"
+		$File	"$STDSHADERSDIR\windowimposter_dx90.cpp"
+		$File	"$STDSHADERSDIR\wireframe_dx9.cpp"
+		$File	"$STDSHADERSDIR\worldimposter.cpp"							
+		$File	"$STDSHADERSDIR\worldtwotextureblend.cpp"
+		$File	"$STDSHADERSDIR\worldvertextransition.cpp"
+		$File	"$STDSHADERSDIR\worldvertextransition_dx8_helper.cpp"		[!$PS3]
+		$File	"$STDSHADERSDIR\writez_dx9.cpp"
+		$File	"$STDSHADERSDIR\writestencil_dx9.cpp"
+
+		$Folder	"Remove me when VAC2 is out" [$WIN32]
+		{
+			$File	"$SRCDIR\tier1\checksum_crc.cpp"
+			$File	"$SRCDIR\tier1\checksum_md5.cpp"
+			$File	"$STDSHADERSDIR\..\shader_dll_verify.cpp"
+			$File	"$STDSHADERSDIR\..\shader_dll_verify.h"
+		}
+
+		// 360 collapes stdshader_dbg.dll into stdshader_dx9.dll
+		$Folder	"stdshader_dbg Files" [$X360 || $PS3]
+		{
+			$File	"$STDSHADERSDIR\debugdepth.cpp"
+			$File	"$STDSHADERSDIR\debugdrawenvmapmask.cpp"
+			$File	"$STDSHADERSDIR\debugluxel.cpp"
+			$File	"$STDSHADERSDIR\debugnormalmap.cpp"
+			$File	"$STDSHADERSDIR\debugtangentspace.cpp"
+			$File	"$STDSHADERSDIR\fillrate.cpp"
+
+			// dead shader, but hl2 models have it
+			$File	"$STDSHADERSDIR\eyeball.cpp"
+		}
+	}
+
+
+	$Folder	"Header Files"
+	{
+		$File	"$STDSHADERSDIR\basevsshader.h"
+		$File	"$STDSHADERSDIR\blob_helper.h"								[$WIN32]
+		$File	"$STDSHADERSDIR\cloak_dx9_helper.h"
+		$File	"$STDSHADERSDIR\common_flashlight_fxc.h"
+		$File	"$STDSHADERSDIR\common_fog_ps_fxc.h"
+		$File	"$STDSHADERSDIR\common_fog_vs_fxc.h"
+		$File	"$STDSHADERSDIR\common_fog_ps_supportsvertexfog_fxc.h"
+		$File	"$STDSHADERSDIR\common_fog_vs_supportsvertexfog_fxc.h"
+		$File	"$STDSHADERSDIR\common_fxc.h"
+		$File	"$STDSHADERSDIR\common_hlsl_cpp_consts.h"
+		$File	"$STDSHADERSDIR\common_lightmappedgeneric_fxc.h"
+		$File	"$STDSHADERSDIR\common_ps_fxc.h"
+		$File	"$STDSHADERSDIR\common_spritecard_fxc.h"
+		$File	"$STDSHADERSDIR\common_splinerope_fxc.h"
+		$File	"$STDSHADERSDIR\common_vertexlitgeneric_dx9.h"
+		$File	"$STDSHADERSDIR\common_vs_fxc.h"
+		$File	"$STDSHADERSDIR\icesurface_helper.h"						[$WIN32]
+		$File	"$STDSHADERSDIR\fow_ps_fxc.h"
+		$File	"$STDSHADERSDIR\fow_vs_fxc.h"
+		$File	"$STDSHADERSDIR\lightmappedgeneric_dx9_helper.h"
+		$File	"$STDSHADERSDIR\lightmappedpaint_dx9_helper.h"
+		$File	"$STDSHADERSDIR\lightshafts_helper.h"
+		$File	"$STDSHADERSDIR\lightmappedgeneric_ps2_3_x.h"
+		$File	"$STDSHADERSDIR\multiblend_dx9_helper.h"
+		$File	"$STDSHADERSDIR\projected_dx9_helper.h"
+		$File	"$STDSHADERSDIR\refract_dx9_helper.h"
+		$File	"$STDSHADERSDIR\shader_constant_register_map.h"
+		$File	"$STDSHADERSDIR\spline_fxc.h"
+		$File	"$STDSHADERSDIR\solidenergy_dx9_helper.h"
+		$File	"$STDSHADERSDIR\phong_dx9_helper.h"
+		$File	"$STDSHADERSDIR\particlelitgeneric_dx9_helper.h"
+		$File	"$STDSHADERSDIR\vertexlitgeneric_dx9_helper.h"
+		$File	"$STDSHADERSDIR\vertexlit_sob_dx9_helper.h"				[$WIN32 && $SOB]
+		$File	"$STDSHADERSDIR\volume_clouds_helper.h"
+		$File	"$STDSHADERSDIR\vortwarp_vs20_helper.h"
+		$File	"$STDSHADERSDIR\worldvertextransition_dx8_helper.h"
+	}
+
+	}
+
+}

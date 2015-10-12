@@ -1,0 +1,88 @@
+//===== Copyright © 1996-2009, Valve Corporation, All rights reserved. ======//
+//
+// Purpose: 
+//
+//===========================================================================//
+
+#ifndef NET_SUPPORT_H
+#define NET_SUPPORT_H
+#ifdef _WIN32
+#pragma once
+#endif
+
+
+#include "tier0/dbg.h"
+#include "tier0/icommandline.h"
+
+#include "tier1/strtools.h"
+#include "tier1/checksum_crc.h"
+#include "tier1/keyvalues.h"
+#include "tier1/utlbuffer.h"
+
+#include "mathlib/mathlib.h"
+
+#include "appframework/iappsystemgroup.h"
+#include "matchmaking/imatchframework.h"
+#include "engine/inetsupport.h"
+
+#include "tier2/tier2.h"
+
+
+class CNetSupportImpl : public CTier2AppSystem< INetSupport >
+{
+	typedef CTier2AppSystem< INetSupport > BaseClass;
+
+	// Methods of IAppSystem
+public:
+	virtual bool Connect( CreateInterfaceFn factory );
+	virtual void Disconnect();
+	virtual void *QueryInterface( const char *pInterfaceName );
+	virtual InitReturnVal_t Init();
+	virtual void Shutdown();
+
+	// Methods of INetSupport
+public:
+	// Get engine build number
+	virtual int GetEngineBuildNumber();
+
+	// Get server info
+	virtual void GetServerInfo( ServerInfo_t *pServerInfo );
+
+	// Get client info
+	virtual void GetClientInfo( ClientInfo_t *pClientInfo );
+
+	// Update a local server reservation
+	virtual void UpdateServerReservation( uint64 uiReservation );
+
+	// Update a client reservation
+	virtual void UpdateClientReservation( uint64 uiReservation, uint64 uiMachineIdHost );
+
+	// Submit a server reservation packet
+	virtual void ReserveServer(
+		const netadr_t &netAdrPublic, const netadr_t &netAdrPrivate,
+		uint64 nServerReservationCookie, KeyValues *pKVGameSettings,
+		IMatchAsyncOperationCallback *pCallback, IMatchAsyncOperation **ppAsyncOperation );
+
+	// When client event is fired
+	virtual void OnMatchEvent( KeyValues *pEvent );
+
+	// Create a network channel
+	virtual INetChannel * CreateChannel( int sock, const netadr_t &to, char const *szName,
+		INetChannelHandler *pHandler );
+
+	// Process incoming net packets on the socket
+	virtual void ProcessSocket( int sock, IConnectionlessPacketHandler * pHandler );
+
+	// Send a network packet
+	virtual int SendPacket (
+		INetChannel *chan, int sock,  const netadr_t &to,
+		const void *data, int length,
+		bf_write *pVoicePayload = NULL,
+		bool bUseCompression = false );
+
+public:
+	CNetSupportImpl();
+	~CNetSupportImpl();
+};
+
+#endif // NET_SUPPORT_H

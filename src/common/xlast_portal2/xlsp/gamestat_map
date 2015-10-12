@@ -1,0 +1,106 @@
+//
+// DO NOT MODIFY!!! UNLESS YOU ARE AN XLSP ADMIN
+//
+
+
+"SqlConfig"
+{
+
+	//
+	// Defines SQL connection parameters
+	//
+
+	"db"
+	{
+		host   gamestats
+		port   3306
+		user   x360test
+		pwd    test
+		schema x360mastertest
+		table  p2_main_gamestat_map
+	}
+
+	//
+	// Defines what data will be written to the table
+	// from user stat packets and table fields
+	//
+	//  statfield	dbfield
+	//
+
+	"tabledef"
+	{
+		version		version
+		xuid		xuid
+		*mac		mac
+
+		mapid		mapid
+		game_type	game_type
+		game_time	game_time
+		maps_completed maps_completed
+
+		step_num	step_num
+		prtls_pl	prtls_pl
+		prtls_tr	prtls_tr
+		
+		d_num		d_num
+		d_00_x		d_00_x
+		d_00_y		d_00_y
+		d_00_z		d_00_z
+		d_01_x		d_01_x
+		d_01_y		d_01_y
+		d_01_z		d_01_z
+		d_02_x		d_02_x
+		d_02_y		d_02_y
+		d_02_z		d_02_z
+		d_03_x      d_03_x
+		d_03_y      d_03_y
+		d_03_z      d_03_z
+		d_04_x      d_04_x
+		d_04_y      d_04_y
+		d_04_z      d_04_z
+		d_05_x      d_05_x
+		d_05_y      d_05_y
+		d_05_z      d_05_z
+		d_06_x      d_06_x
+		d_06_y      d_06_y
+		d_06_z      d_06_z
+		d_07_x      d_07_x
+		d_07_y      d_07_y
+		d_07_z      d_07_z
+		d_08_x      d_08_x
+		d_08_y      d_08_y
+		d_08_z      d_08_z
+		d_09_x      d_09_x
+		d_09_y      d_09_y
+		d_09_z      d_09_z
+
+		t_highfive		t_highfive
+		t_wave			t_wave
+		t_rps			t_rps
+		t_laugh			t_laugh
+		t_robotdance	t_robotdance
+		t_coretease		t_coretease
+		t_hug			t_hug
+		t_trickfire		t_trickfire
+
+		time_complete	time_complete
+
+		******1		dcid
+		******2		timestamp
+	}
+
+	//
+	// Defines what data will be written to the table
+	// when user stat packet does not contain the field
+	// defaults to NULL if not specified below
+	//
+	//  dbfield		valuestring
+	//
+
+	"defaultvalues"
+	{
+		dcid		1
+		timestamp	"UTC_TIMESTAMP()"
+	}
+
+}

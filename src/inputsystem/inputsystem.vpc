@@ -1,0 +1,67 @@
+//-----------------------------------------------------------------------------
+//	INPUTSYSTEM.VPC
+//
+//	Project Script
+//-----------------------------------------------------------------------------
+
+$macro SRCDIR		".."
+$Macro OUTBINDIR	"$SRCDIR\..\game\bin"
+
+$include "$SRCDIR\vpc_scripts\source_dll_base.vpc"
+
+
+$Configuration
+{
+	$Compiler 
+	{
+		$PreprocessorDefinitions		"$BASE;NO_STRING_T;VERSION_SAFE_STEAM_API_INTERFACES;PROTECTED_THINGS_ENABLE" 
+	}
+	$Linker [!$PS3]
+	{
+		$AdditionalDependencies			"$BASE Winmm.lib" [$WIN32]
+		$SystemLibraries                "iconv" [$OSXALL]
+		$SystemFrameworks 				"Carbon;ForceFeedback;IOKit"
+		$GCC_ExtraLinkerFlags           "-L$SRCDIR/thirdparty/sdl/build/.libs" [$LINUXALL]
+		$SystemLibraries                "SDL2" [$LINUXALL]
+	}
+
+	$Linker [$PS3]
+	{
+		$AdditionalDependencies			"$BASE $SCE_PPU_LIBROOT\libio_stub.a"
+	}
+}
+
+$Project "inputsystem"
+{
+	$Folder	"Source Files"
+	{
+		$File	"inputstacksystem.cpp"
+		$File	"inputsystem.cpp"
+		$File	"inputsystem.h"
+		$File	"joystick.cpp"			[!$POSIX]
+		$File	"joystick_osx.cpp"		[$OSXALL]
+		$File	"joystick_linux.cpp"	[$LINUXALL]
+		$File	"key_translation.cpp"
+		$File	"key_translation.h"
+		$File	"xcontroller.cpp"		[!$POSIX]
+		$File	"steamcontroller.cpp"
+	}
+
+	$Folder	"Public Headers"
+	{
+		$File	"$SRCDIR\public\inputsystem\analogcode.h"
+		$File	"$SRCDIR\public\inputsystem\buttoncode.h"
+		$File	"$SRCDIR\public\inputsystem\iinputsystem.h"
+		$File	"$SRCDIR\public\inputsystem\iinputstacksystem.h"
+		$File	"$SRCDIR\public\inputsystem\inputenums.h"
+		$File	"$SRCDIR\dx9sdk\include\XInput.h"
+	}
+
+	$Folder	"Link Libraries"
+	{
+		$Lib	"tier2"
+		$Implib	"steam_api"						[($WIN32||$WIN64||$POSIX||$PS3)&&!$NO_STEAM]
+	}
+
+
+}

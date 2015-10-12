@@ -1,0 +1,180 @@
+//-----------------------------------------------------------------------------
+//	GC_TF.VPC
+//
+//	Project Script
+//-----------------------------------------------------------------------------
+
+$Macro SRCDIR		"..\.."
+$Macro GAMENAME 	"tf"
+$Macro GENERATED_PROTO_DIR	"$SRCDIR\game\gc\tf\generated_proto"
+
+$Include "$SRCDIR\game\gc\gc_base.vpc"
+$Include "$SRCDIR\game\gc\gc_econ_base.vpc"
+$include "$SRCDIR\game\shared\tf\tf_gcmessages_include.vpc"
+$Include "$SRCDIR\game\gc\tf\matchmaker_messages_include.vpc"
+
+$Configuration
+{
+	$Compiler
+	{
+		$AdditionalIncludeDirectories	".\hl2;.\hl2\elements;.\tf;..\statemachine;$SRCDIR\game\shared\multiplayer;$SRCDIR\game\shared\tf;$SRCDIR\gcsdk;$SRCDIR\gcsdk\steamextra;$BASE"
+		$PreprocessorDefinitions		"$BASE;TF_GC_DLL;GC_DLL;TF_PVE_MODE;TF_MVM_MODE"
+	}
+	$Linker [$WINDOWS]
+	{
+		$AdditionalDependencies					"$BASE ws2_32.lib"
+	}
+}
+
+$Project "GC (TF)"
+{
+	$Folder "Schema Files"
+	{
+		$File "$SRCDIR\game\gc\base_gcschema.sch"
+		{
+			$Configuration 
+			{ 
+				$ExcludedFromBuild	"Yes" 
+			}
+		}
+		$File "$SRCDIR\game\gc\econ\econ_gcschema.sch"
+		{
+			$Configuration 
+			{ 
+				$ExcludedFromBuild	"Yes" 
+			}
+		}
+		$File "$SRCDIR\game\gc\tf\tf_gcschema.sch"
+		{
+			$Configuration
+			{
+				$CustomBuildStep
+				{
+					$Description	"Running SchemaCompiler..."
+					$CommandLine	"$SRCDIR\gcsdk\bin\schemacompiler.exe $SRCDIR\game\gc\tf\tf_gcschema.sch $GENERATED_PROTO_DIR\tf_gcschema.cpp $GENERATED_PROTO_DIR\tf_gcschema.h"
+					$Outputs		"$GENERATED_PROTO_DIR\tf_gcschema.cpp;$GENERATED_PROTO_DIR\tf_gcschema.h"
+					$AdditionalDependencies	"$SRCDIR\gcsdk\bin\schemacompiler.exe;$SRCDIR\game\gc\base_gcschema.sch;$SRCDIR\game\gc\econ\econ_gcschema.sch"
+				}
+			}
+		}
+		$File	"$GENERATED_PROTO_DIR\tf_gcschema.cpp"
+		$File	"$GENERATED_PROTO_DIR\tf_gcschema.h"
+	}
+	$Folder	"Source Files"
+	{
+		$Folder	"TF"
+		{
+			$File	"tf\tf_gc.cpp"
+			$File	"tf\tf_assetapi_context.cpp"
+			$File	"tf\tf_autogrants.cpp"
+			$File	"tf\tf_con_commands.cpp"
+			$File	"tf\tf_gs_session.cpp"
+			$File	"tf\tf_halloween.cpp"
+			$File	"tf\tf_jobs.cpp"
+			$File	"tf\tf_jobs_coaching.cpp"
+			$File	"tf\tf_jobs_dueling.cpp"
+			$File	"tf\tf_jobs_gameserver.cpp"
+			$File	"tf\tf_jobs_replay.cpp"
+			$File	"tf\tf_jobs_store.cpp"
+			$File	"tf\tf_jobs_training.cpp"
+			$File	"tf\tf_jobs_voting.cpp"
+			$File	"tf\tf_quickplay_jobs.cpp"
+			$File	"tf\tf_serverbrowser_jobs.cpp"
+			$File	"tf\tf_sharedobjectcache.cpp"
+			$File	"tf\tf_user_session.cpp"
+			$File	"tf\tf_webapi.cpp"
+			$File	"tf\tf_wg_handlers.cpp"			
+		}
+
+		$Folder	"Matchmaking"
+		{
+			$File	"lobbymanager.cpp"
+			$File	"lobbymanager.h"
+			$File	"tf\gc_chat.cpp"
+			$File	"tf\gc_chat.h"
+			$File	"tf\matchmaker.cpp"
+			$File	"tf\matchmaker.h"
+			$File	"tf\tf_lobbymanager.cpp"
+			$File	"tf\tf_lobbymanager.h"
+			$File	"tf\tf_matchmaker.cpp"
+			$File	"tf\tf_matchmaker.h"
+			$File	"tf\tf_ogs.cpp"
+			$File	"tf\tf_ogs.h"
+			$File	"tf\tf_partymanager.cpp"
+			$File	"tf\tf_partymanager.h"
+		}
+	}
+
+	$Folder	"Header Files"
+	{
+		$Folder	"TF"
+		{
+			$File	"tf\tf_gc.h"
+			$File	"tf\tf_autogrants.h"
+			$File	"tf\tf_gs_session.h"
+			$File	"tf\tf_user_session.h"
+			$File	"tf\tf_halloween.h"
+			$File	"tf\tf_sharedobjectcache.h"
+
+			$Folder "Jobs"
+			{
+				$File	"tf\tf_jobs_store.h"
+			}
+		}
+	}
+	
+	$Folder	"Shared Files"
+	{
+		$Folder	"TF"
+		{
+			$File	"$SRCDIR\game\shared\tf\tf_duel_summary.h"
+			$File	"$SRCDIR\game\shared\tf\tf_duel_summary.cpp"
+			$File	"$SRCDIR\game\shared\tf\tf_player_info.h"
+			$File	"$SRCDIR\game\shared\tf\tf_player_info.cpp"
+			$File	"$SRCDIR\game\shared\tf\tf_coach_rating.h"
+			$File	"$SRCDIR\game\shared\tf\tf_coach_rating.cpp"
+			
+			$File	"$SRCDIR\game\shared\tf\tf_item_schema.cpp"
+			$File	"$SRCDIR\game\shared\tf\tf_item_schema.h"
+		}
+		
+		$Folder	"Item Generation"
+		{
+
+			$File	"$SRCDIR\game\shared\econ\econ_gcmessages.cpp"
+			$File	"$SRCDIR\game\shared\econ\econ_gcmessages.h"
+			$File	"$SRCDIR\game\shared\econ\econ_crafting_recipe.cpp"
+			$File	"$SRCDIR\game\shared\econ\econ_crafting_recipe.h"
+
+		}
+
+		$Folder	"Economy"
+		{
+			$File	"$SRCDIR\game\shared\econ\econ_contribution.h"
+			$File	"$SRCDIR\game\shared\econ\econ_contribution.cpp"
+			$File	"$SRCDIR\game\shared\econ\econ_game_account_server.h"
+			$File	"$SRCDIR\game\shared\econ\econ_game_account_server.cpp"
+		}
+
+		$Folder	"Matchmaking"
+		{
+			$File	"$SRCDIR\game\shared\tf\tf_party.cpp"
+			$File	"$SRCDIR\game\shared\tf\tf_party.h"
+			$File	"$SRCDIR\game\shared\tf\tf_lobby.cpp"
+			$File	"$SRCDIR\game\shared\tf\tf_lobby.h"
+		}
+	}
+	
+	$Folder "Useful non-source files"
+	{
+		$File "$SRCDIR\..\game\tf\bin\gcfiles.txt"
+		$File "$SRCDIR\..\game\tf\bin\steamwebapikeys.txt"
+		$File "$SRCDIR\..\game\tf\scripts\items\unencrypted\items_master.txt"
+		$File "$SRCDIR\..\game\tf\scripts\items\unencrypted\packageitems_beta.txt"
+		$File "$SRCDIR\..\game\tf\scripts\items\unencrypted\packageitems_dev.txt"
+		$File "$SRCDIR\..\game\tf\scripts\items\unencrypted\packageitems_public.txt"
+		$File "$SRCDIR\..\game\tf\scripts\items\unencrypted\promos.txt"
+		$File "$SRCDIR\..\game\tf\scripts\items\unencrypted\store.txt"
+		$File "$SRCDIR\..\game\tf\resource\tf_english.txt"
+	}
+}

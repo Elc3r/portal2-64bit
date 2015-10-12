@@ -1,0 +1,207 @@
+//-----------------------------------------------------------------------------
+//	GC.VPC
+//
+//	Project Script
+//-----------------------------------------------------------------------------
+
+$Macro SRCDIR		"..\.."
+$Macro GAMENAME 	"dota"
+$Macro GENERATED_PROTO_DIR	"$SRCDIR\game\gc\dota\generated_proto"
+
+$Include "$SRCDIR\game\gc\gc_base.vpc"
+$include "$SRCDIR\game\shared\dota\dota_gcmessages_include.vpc"
+
+$Configuration
+{
+	$Compiler
+	{
+		$AdditionalIncludeDirectories	".\hl2;.\hl2\elements;.\dota;..\statemachine;$SRCDIR\game\shared\multiplayer;$SRCDIR\game\shared\dota;$SRCDIR\gcsdk;$SRCDIR\gcsdk\steamextra;$BASE"
+		$PreprocessorDefinitions		"$BASE;DOTA_GC_DLL;DOTA"
+	}
+	$Linker [$WINDOWS]
+	{
+		$AdditionalDependencies					"$BASE ws2_32.lib"
+	}
+}
+
+$Project "GC (DotA)"
+{
+	$Folder "Schema Files"
+	{
+		$File "$SRCDIR\game\gc\base_gcschema.sch"
+		{
+			$Configuration 
+			{ 
+				$ExcludedFromBuild	"Yes" 
+			}
+		}
+		$File "$SRCDIR\game\gc\econ\econ_gcschema.sch"
+		{
+			$Configuration 
+			{ 
+				$ExcludedFromBuild	"Yes" 
+			}
+		}
+		$File "$SRCDIR\game\gc\dota\dota_gcschema.sch"
+		{
+			$Configuration
+			{
+				$CustomBuildStep
+				{
+					$Description	"Running SchemaCompiler..."
+					$CommandLine	"$SRCDIR\gcsdk\bin\schemacompiler.exe $SRCDIR\game\gc\dota\dota_gcschema.sch $GENERATED_PROTO_DIR\dota_gcschema.cpp $GENERATED_PROTO_DIR\dota_gcschema.h"
+					$Outputs		"$GENERATED_PROTO_DIR\dota_gcschema.cpp;$GENERATED_PROTO_DIR\dota_gcschema.h"
+					$AdditionalDependencies	"$SRCDIR\gcsdk\bin\schemacompiler.exe;$SRCDIR\game\gc\base_gcschema.sch;$SRCDIR\game\gc\econ\econ_gcschema.sch"
+				}
+			}
+		}
+		$File	"$GENERATED_PROTO_DIR\dota_gcschema.cpp"
+		$File	"$GENERATED_PROTO_DIR\dota_gcschema.h"
+	}
+	$Folder	"Source Files"
+	{
+		$Folder	"Dota"
+		{
+			$File	"dota\dota_gc.cpp"
+			$File	"dota\dota_gc.h"
+			$File	"dota\dota_gs_session.cpp"
+			$File	"dota\dota_gs_session.h"
+			$File	"dota\dota_user_session.cpp"
+			$File	"dota\dota_user_session.h"
+			$File	"dota\gc_chat.cpp"
+			$File	"dota\gc_chat.h"
+			$File	"dota\dota_lobbymanager.cpp"
+			$File	"dota\dota_lobbymanager.h"
+			$File	"dota\dota_matchmaker.cpp"
+			$File	"dota\dota_matchmaker.h"
+			$File	"dota\dota_partymanager.cpp"
+			$File	"dota\dota_partymanager.h"
+			
+			$Folder "Jobs"
+			{
+				$File	"dota\dota_gcjob_elo_test.cpp" 
+				$File	"dota\dota_gcjob_elo_test.h" 
+				$File	"dota\dota_gcjob_match.cpp"
+				$File	"dota\dota_gcjob_match.h" 
+				$File	"dota\dota_gcjob_match_history.cpp" 
+				$File	"dota\dota_gcjob_news.cpp" 
+				$File	"dota\dota_gcjob_news.h" 
+				$File	"dota\dota_gcjob_persona.cpp"	
+				$File	"dota\dota_gcjob_playersummary.cpp"	
+				$File	"dota\dota_gcjob_status.cpp"	
+			}
+			$Folder "Web"
+			{
+				$File	"dota\web\dota_wg_abilities.cpp"
+				$File	"dota\web\dota_wg_heroes.cpp"
+				$File	"dota\web\dota_wg_items.cpp"
+				$File	"dota\web\dota_wg_matches.cpp"
+				$File	"dota\web\dota_wg_persona.cpp"
+			}
+		}
+
+		$Folder	"Economy"
+		{
+			$File	"econ\econ_assetapi.cpp"
+			$File	"econ\econ_autogrants.cpp"
+			$File	"econ\econ_community_handlers.cpp"
+			$File	"econ\econ_gc.cpp"
+			$File	"econ\econ_gs_session.cpp"
+			$File	"econ\econ_manager.cpp"
+			$File	"$SRCDIR\game\shared\motd.cpp"
+			$File	"econ\econ_packageitems.cpp"
+			$File	"econ\econ_promos.cpp"
+			$File	"econ\econ_sharedobjectcache.cpp"
+			$File	"econ\econ_user_session.cpp"
+			$File	"econ\econ_webapi.cpp"
+			$File	"econ\econ_wg_handlers.cpp"
+			
+			$Folder "Jobs"
+			{
+				$File	"econ\econ_jobs.cpp"
+				$File	"econ\econ_jobs_consumables.cpp"
+				$File	"econ\econ_jobs_crafting.cpp"
+				$File	"econ\econ_jobs_crates.cpp"
+				$File	"econ\econ_jobs_customization.cpp"
+				$File	"econ\econ_jobs_gifting.cpp"
+				$File	"econ\econ_jobs_items.cpp"
+				$File	"econ\econ_jobs_item_value.cpp"
+				$File	"econ\econ_jobs_sockets.cpp"
+				$File	"econ\econ_jobs_store.cpp"
+				$File	"econ\econ_jobs_tools.cpp"
+				$File	"econ\econ_jobs_trading.cpp"
+			}
+		}
+	}
+	
+	$Folder	"Header Files"
+	{
+
+		$Folder	"Economy"
+		{
+			$File	"econ\econ_autogrants.h"
+			$File	"econ\econ_gc.h"
+			$File	"econ\econ_gs_session.h"
+			$File	"econ\econ_manager.h"
+			$File	"$SRCDIR\game\shared\motd.h"			
+			$File	"econ\econ_packageitems.h"
+			$File	"econ\econ_promos.h"
+			$File	"econ\econ_sharedobjectcache.h"
+			$File	"econ\econ_user_session.h"
+			
+			$Folder "Jobs"
+			{
+				$File	"econ\econ_jobs.h"
+				$File	"econ\econ_jobs_store.h"
+			}
+		}
+	}
+
+	$Folder	"Shared Files"
+	{
+		$File	"$SRCDIR\game\shared\generic_gcmessages.h"
+		$Folder	"Dota"
+		{
+			$File	"$SRCDIR\game\shared\dota\dota_game_herodata.h"
+			$File	"$SRCDIR\game\shared\dota\dota_game_herodata.cpp"
+			$File	"$SRCDIR\game\shared\dota\dota_gcschema.h"
+			$File	"$SRCDIR\game\shared\dota\dota_gcschema.cpp"
+			
+			$File	"$SRCDIR\game\shared\dota\dota_party.cpp"
+			$File	"$SRCDIR\game\shared\dota\dota_party.h"
+			$File	"$SRCDIR\game\shared\dota\dota_lobby.cpp"
+			$File	"$SRCDIR\game\shared\dota\dota_lobby.h"
+		}
+
+		$Folder	"Economy"
+		{
+			$File	"$SRCDIR\game\shared\econ\econ_claimcode.cpp"
+			$File	"$SRCDIR\game\shared\econ\econ_claimcode.h"
+			$File	"$SRCDIR\game\shared\econ\econ_crafting_recipe.cpp"
+			$File	"$SRCDIR\game\shared\econ\econ_crafting_recipe.h"
+			$File	"$SRCDIR\game\shared\econ\econ_experiment.cpp"
+			$File	"$SRCDIR\game\shared\econ\econ_experiment.h"
+			$File	"$SRCDIR\game\shared\econ\econ_game_account.h"
+			$File	"$SRCDIR\game\shared\econ\econ_game_account.cpp"
+			$File	"$SRCDIR\game\shared\econ\econ_game_account_client.h"
+			$File	"$SRCDIR\game\shared\econ\econ_game_account_client.cpp"
+			$File	"$SRCDIR\game\shared\econ\econ_gcmessages.cpp"
+			$File	"$SRCDIR\game\shared\econ\econ_gcmessages.h"
+			$File	"$SRCDIR\game\shared\econ\econ_item.cpp"
+			$File	"$SRCDIR\game\shared\econ\econ_item.h"
+			$File	"$SRCDIR\game\shared\econ\econ_item_constants.cpp"
+			$File	"$SRCDIR\game\shared\econ\econ_item_constants.h"
+			$File	"$SRCDIR\game\shared\econ\econ_item_factory.cpp"
+			$File	"$SRCDIR\game\shared\econ\econ_item_factory.h"
+			$File	"$SRCDIR\game\shared\econ\econ_item_schema.cpp"
+			$File	"$SRCDIR\game\shared\econ\econ_item_schema.h"
+			$File	"$SRCDIR\game\shared\econ\item_selection_criteria.cpp"
+			$File	"$SRCDIR\game\shared\econ\item_selection_criteria.h"
+			$File	"$SRCDIR\game\shared\econ\econ_store.cpp"
+			$File	"$SRCDIR\game\shared\econ\econ_store.h"
+			$File	"$SRCDIR\game\shared\econ\econ_trading_session.cpp"
+			$File	"$SRCDIR\game\shared\econ\econ_trading_session.h"
+		}
+	}
+	
+}

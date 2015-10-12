@@ -1,0 +1,10 @@
+//--------------------------------------------------------------------------------
+//	PARTICLES.VPC
+//
+//  full particles.lib for the client.
+//-----------------------------------------------------------------------------
+
+$Macro PROJNAME "particles"
+$Macro EXTRADEFINES USE_BLOBULATOR
+$include "particles_inc.vpc"
+

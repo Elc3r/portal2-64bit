@@ -1,0 +1,32 @@
+//-----------------------------------------------------------------------------
+//	gcsdk_include.vpc
+//
+//	Project Script
+//-----------------------------------------------------------------------------
+
+$MacroRequired "PLATFORM"
+$MacroRequired GENERATED_PROTO_DIR
+
+$include "$SRCDIR\gcsdk\steammessages_include.vpc"
+
+$Configuration
+{
+	$Compiler
+	{
+		$AdditionalIncludeDirectories	"$BASE;$SRCDIR\gcsdk\steamextra"
+	}
+	
+	$General
+	{
+		$AdditionalProjectDependencies	"gcsdk"
+	}
+}
+
+$Project
+{
+	$Folder	"Link Libraries"
+	{
+		$Lib	gcsdk
+		$Lib	libprotobuf
+	}
+}

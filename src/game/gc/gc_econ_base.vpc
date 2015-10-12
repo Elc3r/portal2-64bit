@@ -1,0 +1,127 @@
+//-----------------------------------------------------------------------------
+//	GC_ECON_BASE.VPC
+//
+//	Project Script
+//-----------------------------------------------------------------------------
+
+$Project
+{
+	$Folder "Source Files"
+	{
+		$Folder	"Economy"
+		{
+			$File	"econ\econ_assetapi.cpp"
+			$File	"econ\econ_assetapi_context.cpp"
+			$File	"econ\econ_autogrants.cpp"
+			$File	"econ\econ_gc.cpp"
+			$File	"econ\econ_gs_session.cpp"
+			$File	"econ\econ_manager.cpp"
+			$File	"$SRCDIR\game\shared\motd.cpp"
+			$File	"econ\econ_packageitems.cpp"
+			$File	"econ\econ_promos.cpp"
+			$File	"econ\econ_sharedobjectcache.cpp"
+			$File	"econ\econ_user_session.cpp"
+			$File	"econ\econ_webapi.cpp"
+			$File	"econ\econ_wg_handlers.cpp"
+			
+			$Folder "Jobs"
+			{
+				$File	"econ\econ_jobs.cpp"
+				$File	"econ\econ_jobs_collections.cpp"
+				$File	"econ\econ_jobs_consumables.cpp"
+				$File	"econ\econ_jobs_crafting.cpp"
+				$File	"econ\econ_jobs_crates.cpp"
+				$File	"econ\econ_jobs_customization.cpp"
+				$File	"econ\econ_jobs_gifting.cpp"
+				$File	"econ\econ_jobs_items.cpp"
+				$File	"econ\econ_jobs_rentals.cpp"
+				$File	"econ\econ_jobs_store.cpp"
+				$File	"econ\econ_jobs_tools.cpp"
+				$File	"econ\econ_jobs_trading.cpp"
+			}
+		}
+		
+	}
+
+	$Folder "Header Files"
+	{
+		$Folder	"Economy"
+		{
+			$File	"econ\econ_assetapi_context.h"
+			$File	"econ\econ_autogrants.h"
+			$File	"econ\econ_gc.h"
+			$File	"econ\econ_gs_session.h"
+			$File	"econ\econ_manager.h"
+			$File	"$SRCDIR\game\shared\motd.h"
+			$File	"econ\econ_packageitems.h"
+			$File	"econ\econ_promos.h"
+			$File	"econ\econ_sharedobjectcache.h"
+			$File	"econ\econ_user_session.h"
+			
+			$Folder "Jobs"
+			{
+				$File	"econ\econ_jobs.h"
+				$File	"econ\econ_jobs_consumables.h"
+				$File	"econ\econ_jobs_store.h"
+			}
+		}
+	}
+
+	$Folder "Shared Files"
+	{
+		$Folder	"Item Generation"
+		{
+			$File	"$SRCDIR\game\shared\econ\econ_item.cpp"
+			$File	"$SRCDIR\game\shared\econ\econ_item.h"
+			$File	"$SRCDIR\game\shared\econ\econ_holidays.cpp"
+			$File	"$SRCDIR\game\shared\econ\econ_holidays.h"
+			$File	"$SRCDIR\game\shared\econ\econ_item_interface.cpp"
+			$File	"$SRCDIR\game\shared\econ\econ_item_interface.h"
+			$File	"$SRCDIR\game\shared\econ\econ_item_description.cpp"
+			$File	"$SRCDIR\game\shared\econ\econ_item_description.h"
+			$File	"$SRCDIR\game\shared\econ\econ_item_constants.cpp"
+			$File	"$SRCDIR\game\shared\econ\econ_item_constants.h"
+			$File	"$SRCDIR\game\shared\econ\econ_item_factory.cpp"
+			$File	"$SRCDIR\game\shared\econ\econ_item_factory.h"
+			$File	"$SRCDIR\game\shared\econ\econ_item_preset.cpp"
+			$File	"$SRCDIR\game\shared\econ\econ_item_preset.h"
+			$File	"$SRCDIR\game\shared\econ\econ_item_schema.cpp"
+			$File	"$SRCDIR\game\shared\econ\econ_item_schema.h"
+			$File	"$SRCDIR\game\shared\econ\econ_item_tools.cpp"
+			$File	"$SRCDIR\game\shared\econ\econ_item_tools.h"
+			$File	"$SRCDIR\game\shared\econ\item_selection_criteria.cpp"
+			$File	"$SRCDIR\game\shared\econ\item_selection_criteria.h"
+			$File	"$SRCDIR\game\shared\econ\econ_store.cpp"
+			$File	"$SRCDIR\game\shared\econ\econ_store.h"
+			
+		}
+		$Folder "Economy"
+		{
+			$File	"$SRCDIR\game\shared\econ\econ_claimcode.cpp"
+			$File	"$SRCDIR\game\shared\econ\econ_claimcode.h"
+			$File	"$SRCDIR\game\shared\econ\econ_crafting_recipe.cpp"
+			$File	"$SRCDIR\game\shared\econ\econ_crafting_recipe.h"
+			$File	"$SRCDIR\game\shared\econ\econ_experiment.cpp"
+			$File	"$SRCDIR\game\shared\econ\econ_experiment.h"
+			$File	"$SRCDIR\game\shared\econ\econ_game_account.h"
+			$File	"$SRCDIR\game\shared\econ\econ_game_account.cpp"
+			$File	"$SRCDIR\game\shared\econ\econ_game_account_client.h"
+			$File	"$SRCDIR\game\shared\econ\econ_game_account_client.cpp"
+			$File	"$SRCDIR\game\shared\econ\econ_gcmessages.cpp"
+			$File	"$SRCDIR\game\shared\econ\econ_gcmessages.h"
+			$File	"$SRCDIR\game\shared\econ\econ_trading_session.cpp"
+			$File	"$SRCDIR\game\shared\econ\econ_trading_session.h"
+			
+		}
+
+
+		$Folder "Misc"
+		{
+			$File	"$SRCDIR\game\shared\gamestringpool.h"
+			$File	"$SRCDIR\game\shared\gamestringpool.cpp"
+			$File	"$SRCDIR\game\shared\econ\localization_provider.h"
+			$File	"$SRCDIR\game\shared\econ\localization_provider.cpp"
+		}
+		
+	}
+}

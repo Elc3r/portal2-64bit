@@ -1,0 +1,58 @@
+//
+// DO NOT MODIFY!!! UNLESS YOU ARE AN XLSP ADMIN
+//
+
+
+"SqlConfig"
+{
+
+	//
+	// Defines SQL connection parameters
+	//
+
+	"db"
+	{
+		host   gamestats
+		port   3306
+		user   x360test
+		pwd    test
+		schema x360mastertest
+		table  p2_main_gamestat_action
+	}
+
+	//
+	// Defines what data will be written to the table
+	// from user stat packets and table fields
+	//
+	//  statfield	dbfield
+	//
+
+	"tabledef"
+	{
+		version		version
+		xuid		xuid
+		*mac		mac
+
+		game_action	game_action
+		game_mapid	game_mapid
+		game_flags	game_flags
+
+		******1		dcid
+		******2		timestamp
+	}
+
+	//
+	// Defines what data will be written to the table
+	// when user stat packet does not contain the field
+	// defaults to NULL if not specified below
+	//
+	//  dbfield		valuestring
+	//
+
+	"defaultvalues"
+	{
+		dcid		1
+		timestamp	"UTC_TIMESTAMP()"
+	}
+
+}

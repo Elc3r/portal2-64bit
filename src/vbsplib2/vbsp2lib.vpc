@@ -1,0 +1,71 @@
+//-----------------------------------------------------------------------------
+//	VBSP2LIB.VPC
+//
+//	Project Script
+//-----------------------------------------------------------------------------
+
+$Macro SRCDIR		".."
+$Macro OUTBINDIR	"$SRCDIR\..\game\bin"
+
+$Include "$SRCDIR\vpc_scripts\source_lib_base.vpc"
+
+$Configuration
+{
+	$Compiler
+	{
+		$AdditionalIncludeDirectories		"$BASE,$SRCDIR\utils\common,$SRCDIR\public\vbsp2lib"
+		$PreprocessorDefinitions		"$BASE;MACRO_MATHLIB;PROTECTED_THINGS_DISABLE"
+	}
+}
+
+$Project "vbsp2lib"
+{
+	$Folder	"Source Files"
+	{
+		$File	"bsp2gl.cpp"
+		$File	"lightmaptransfer.cpp"
+		$File	"physicsbuild.cpp"
+		$File	"serializesimplebspfile.cpp"
+		$File	"simplebspfile.cpp"
+		$File	"simplemapfile.cpp"	
+		$File	"vbspmathutil.cpp"		
+		
+		$Folder	"Common Files"
+		{
+			$File	"$SRCDIR\public\builddisp.cpp"
+			$File	"$SRCDIR\public\chunkfile.cpp"
+			$File	"$SRCDIR\public\collisionutils.cpp"
+			$File	"$SRCDIR\public\disp_common.cpp"
+			$File	"$SRCDIR\public\disp_powerinfo.cpp"
+			$File	"$SRCDIR\utils\common\physdll.cpp"
+			$File	"$SRCDIR\utils\common\utilmatlib.cpp"
+		}
+	}
+
+	$Folder	"Header Files"
+	{
+		$File	"physicsbuild.h"
+		
+		$Folder	"Common Header Files"
+		{
+			$File	"$SRCDIR\public\builddisp.h"
+			$File	"$SRCDIR\public\chunkfile.h"
+			$File	"$SRCDIR\public\disp_tesselate.h"
+			$File	"$SRCDIR\utils\common\cmdlib.h"
+			$File	"$SRCDIR\public\filesystem_helpers.h"
+			$File	"$SRCDIR\utils\common\filesystem_tools.h"
+			$File	"$SRCDIR\utils\common\instancing_helper.h"
+			$File	"$SRCDIR\utils\common\tools_minidump.h"
+			$File	"$SRCDIR\utils\common\utilmatlib.h"
+		}
+		
+		$Folder	"Public Header Files"
+		{
+			$File	"$SRCDIR\public\vbsp2lib\lightmaptransfer.h"
+			$File	"$SRCDIR\public\vbsp2lib\serializesimplebspfile.h"
+			$File	"$SRCDIR\public\vbsp2lib\simplebspfile.h"
+			$File	"$SRCDIR\public\vbsp2lib\simplemapfile.h"
+			$File	"$SRCDIR\public\vbsp2lib\vbspmathutil.h"
+		}
+	}
+}

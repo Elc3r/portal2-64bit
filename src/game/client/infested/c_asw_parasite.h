@@ -1,0 +1,32 @@
+#ifndef _INLCUDE_C_ASW_PARASITE_H
+#define _INLCUDE_C_ASW_PARASITE_H
+
+#include "c_asw_alien.h"
+
+class C_ASW_Parasite : public C_ASW_Alien
+{
+public:
+	DECLARE_CLASS( C_ASW_Parasite, C_ASW_Alien );
+	DECLARE_CLIENTCLASS();
+	DECLARE_PREDICTABLE();
+
+					C_ASW_Parasite();
+	virtual			~C_ASW_Parasite();
+
+	void OnRestore();
+	void UpdateOnRemove();
+	void SoundInit();
+	void SoundShutdown();
+	void OnDataChanged( DataUpdateType_t updateType );
+
+	virtual float GetRadius() { return 12; }
+
+	virtual Class_T	Classify() { return (Class_T) CLASS_ASW_PARASITE; }
+
+private:
+	C_ASW_Parasite( const C_ASW_Parasite & ); // not defined, not accessible
+	CSoundPatch		*m_pLoopingSound;
+	bool m_bStartIdleSound;
+};
+
+#endif /* _INLCUDE_C_ASW_PARASITE_H */

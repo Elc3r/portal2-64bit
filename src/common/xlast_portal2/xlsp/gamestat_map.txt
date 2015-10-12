@@ -1,0 +1,72 @@
+CREATE TABLE `p2_main_gamestat_map` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `timestamp` datetime NOT NULL,
+
+  `version` tinyint(3) unsigned DEFAULT NULL,
+  `xuid` bigint(20) unsigned DEFAULT NULL,
+  `mac` bigint(20) unsigned DEFAULT NULL,
+
+  `mapid` int(3) unsigned DEFAULT NULL,
+  `game_type` tinyint(3) unsigned DEFAULT NULL,
+  `game_time` float DEFAULT NULL,
+  `maps_completed` int(3) unsigned DEFAULT NULL,
+
+  `step_num` int(5) unsigned DEFAULT NULL,
+  `prtls_pl` int(5) unsigned DEFAULT NULL,
+  `prtls_tr` int(5) unsigned DEFAULT NULL,
+  `d_num` int(3) unsigned DEFAULT NULL,
+
+  `d_00_x` int(5) DEFAULT NULL,
+  `d_00_y` int(5) DEFAULT NULL,
+  `d_00_z` int(5) DEFAULT NULL,
+
+  `d_01_x` int(5) DEFAULT NULL,
+  `d_01_y` int(5) DEFAULT NULL,
+  `d_01_z` int(5) DEFAULT NULL,
+
+  `d_02_x` int(5) DEFAULT NULL,
+  `d_02_y` int(5) DEFAULT NULL,
+  `d_02_z` int(5) DEFAULT NULL,
+
+  `d_03_x` int(5) DEFAULT NULL,
+  `d_03_y` int(5) DEFAULT NULL,
+  `d_03_z` int(5) DEFAULT NULL,
+
+  `d_04_x` int(5) DEFAULT NULL,
+  `d_04_y` int(5) DEFAULT NULL,
+  `d_04_z` int(5) DEFAULT NULL,
+
+  `d_05_x` int(5) DEFAULT NULL,
+  `d_05_y` int(5) DEFAULT NULL,
+  `d_05_z` int(5) DEFAULT NULL,
+
+  `d_06_x` int(5) DEFAULT NULL,
+  `d_06_y` int(5) DEFAULT NULL,
+  `d_06_z` int(5) DEFAULT NULL,
+
+  `d_07_x` int(5) DEFAULT NULL,
+  `d_07_y` int(5) DEFAULT NULL,
+  `d_07_z` int(5) DEFAULT NULL,
+
+  `d_08_x` int(5) DEFAULT NULL,
+  `d_08_y` int(5) DEFAULT NULL,
+  `d_08_z` int(5) DEFAULT NULL,
+
+  `d_09_x` int(5) DEFAULT NULL,
+  `d_09_y` int(5) DEFAULT NULL,
+  `d_09_z` int(5) DEFAULT NULL,
+
+  `t_highfive` int(5) unsigned DEFAULT NULL,
+  `t_wave` int(5) unsigned DEFAULT NULL,
+  `t_rps` int(5) unsigned DEFAULT NULL,
+  `t_laugh` int(5) unsigned DEFAULT NULL,
+  `t_robotdance` int(5) unsigned DEFAULT NULL,
+  `t_coretease` int(5) unsigned DEFAULT NULL,
+  `t_hug` int(5) unsigned DEFAULT NULL,
+  `t_trickfire` int(5) unsigned DEFAULT NULL,
+
+  `time_complete` float DEFAULT NULL,
+
+  `dcid` tinyint(3) unsigned NOT NULL,
+  PRIMARY KEY (`id`)
+) ENGINE=MyISAM AUTO_INCREMENT=0 DEFAULT CHARSET=latin1;

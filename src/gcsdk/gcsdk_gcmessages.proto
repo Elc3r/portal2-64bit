@@ -1,0 +1,119 @@
+//====== Copyright 1996-2010, Valve Corporation, All rights reserved. =======
+//
+// Purpose: The file defines our Google Protocol Buffers which are used in over 
+// the wire messages between servers as well as between the TF GC and TF gameservers
+// and clients.
+//
+//=============================================================================
+
+// We care more about speed than code size
+option optimize_for = SPEED;
+
+// We don't use the service generation functionality
+option cc_generic_services = false;
+
+
+// 
+// STYLE NOTES:
+//
+// Use CamelCase CMsgMyMessageName style names for messages.
+// 
+// Use lowercase _ delimited names like my_steam_id for field names, this is non-standard for Steam,
+// but plays nice with the Google formatted code generation.  
+// 
+// Try not to use required fields ever. Only do so if you are really really sure you'll never want them removed. 
+// Optional should be preffered as it will make versioning easier and cleaner in the future if someone refactors
+// your message and wants to remove or rename fields.
+//
+// Use fixed64 for JobId_t, GID_t, or SteamID.  This is appropriate for any field that is normally
+// going to be larger than 2^56.  Otherwise use int64 for 64 bit values that are frequently smaller
+// than 2^56 as it will safe space on the wire in those cases.
+//
+// Similar to fixed64, use fixed32 for RTime32 or other 32 bit values that are frequently larger than
+// 2^28.  It will safe space in those cases, otherwise use int32 which will safe space for smaller values.
+// An exception to this rule for RTime32 is if the value will frequently be zero rather than set to an actual 
+// time.
+//
+
+//
+// k_ESOMsg_Create
+// k_ESOMsg_Update
+// k_ESOMsg_Destroy
+//
+message CMsgSOSingleObject
+{
+	optional	fixed64		owner = 1;			// the steam ID of the owner of this object
+	optional	int32		type_id = 2;		// the shared object type ID of this object
+	optional	bytes		object_data = 3;	// the actual data for the object
+	optional	fixed64		version = 4;		// version of the cache
+};
+
+
+//
+// k_ESOMsg_UpdateMultiple
+//
+message CMsgSOMultipleObjects
+{
+	message SingleObject
+	{
+		optional int32		type_id = 1;		// the shared object type ID of this object
+		optional bytes		object_data = 2;	// the actual data for the object
+	};
+	optional	fixed64			owner = 1;		// the steam ID of the owner of the objects
+	repeated	SingleObject	objects = 2;	// a list of types
+	optional	fixed64			version = 3;	// version of the cache
+};
+
+
+//
+// k_ESOMsg_CacheSubscribed
+//
+message CMsgSOCacheSubscribed
+{
+	message SubscribedType
+	{
+		optional int32		type_id = 1;		// ID of the type for these objects
+		repeated	bytes	object_data = 2;	// the data for all the objects of this type
+	};
+	
+	optional	fixed64			owner = 1;		// the owner of this cache
+	repeated	SubscribedType	objects = 2;	// a list of types
+	optional	fixed64			version = 3;	// version of the cache
+};
+
+
+//
+// k_ESOMsg_CacheUnsubscribed
+//
+message CMsgSOCacheUnsubscribed
+{
+	optional	fixed64		owner = 1;			// the owner of this cache
+};
+
+
+//
+// k_ESOMsg_CacheSubscriptionCheck
+//
+message CMsgSOCacheSubscriptionCheck
+{
+	optional fixed64	owner = 1;			// the owner of the cache
+	optional fixed64	version = 2;			// version of the cache
+};
+
+
+//
+// k_ESOMsg_CacheSubscriptionRefresh
+//
+message CMsgSOCacheSubscriptionRefresh
+{
+	optional fixed64	owner = 1;			// the owner of the cache
+};
+
+//
+// Stored in memcached for each SO Cache
+//
+message CMsgSOCacheVersion
+{
+	optional fixed64	version = 1;			// version of the cache
+};
+

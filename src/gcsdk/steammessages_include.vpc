@@ -1,0 +1,10 @@
+$include "$SRCDIR\vpc_scripts\protobuf_builder.vpc"
+
+$Project
+{
+	$Folder "Protobuf Files"
+	{
+		$File "$SRCDIR\gcsdk\steammessages.proto"
+		$DynamicFile "$GENERATED_PROTO_DIR\steammessages.pb.h"
+	}
+}
