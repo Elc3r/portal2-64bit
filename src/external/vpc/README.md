@@ -131,6 +131,44 @@ The process integration test also exposed a bug in `CUtlString::Append`, which
 now modifies its receiver instead of a temporary copy. These remain component tests; they do
 not establish that the full engine can build or launch.
 
+## Verified Intel mathlib build
+
+Generate the static mathlib library with tier0, tier1, and interfaces:
+
+```sh
+./devtools/bin/vpc /osx64 +tier0 +tier1 +interfaces +mathlib /mksln mathlib_osx64 /nop4add
+xcodebuild -project mathlib_osx64.xcodeproj -scheme All \
+  -configuration Release -derivedDataPath build/xcode-intel \
+  -destination 'generic/platform=macOS' CODE_SIGNING_ALLOWED=NO build
+python3 devtools/test_mathlib_macos.py --configuration Release
+```
+
+Both Debug and Release are verified under Rosetta on this Apple Silicon Mac.
+Replace `Release` with `Debug` to build and test that configuration. The product
+is `build/xcode-intel/Build/Products/Release/libmathlib.a`, also published as
+`lib/public/osx64/mathlib.a`. Both output locations are ignored by Git.
+
+The optimized Release test and unoptimized Debug test cover vector normalization,
+rigid and general matrix inversion, transform composition, Euler/quaternion
+agreement and interpolation, polyhedron allocation, SSE trigonometry and masks,
+four-lane transforms, scalar/SIMD box buoyancy, Cholesky and simplex solvers,
+least-squares plane fitting, Halton and SIMD random sequences, Perlin noise,
+sRGB transfers, expressions, half floats, and ICE round trips. Use `--section`
+with `geometry`, `simd`, `solvers`, `sampling`, `utilities`, or `bounds` to isolate
+a group. The bounds group places a 12-byte Vector immediately before a protected
+page and checks that normalization, three-float SIMD loading, and FourVectors
+packing do not read a fourth float.
+
+Compatibility fixes preserve signed 32-bit SIMD mask bit patterns in C++11,
+retain full-width addresses in the Debug quaternion alignment check, and supply
+the missing POSIX `FastSinCos` entry point using the existing `SinCos` helper.
+POSIX SSE normalization uses intrinsics so the compiler tracks register usage;
+three-component loads and packing read only the three input floats. Tests also
+exposed two existing functional bugs: Halton random access ignored its element
+index, and the expression evaluator accepted a valid prefix of an incomplete
+expression. Both now follow their public API, with trailing whitespace accepted.
+The simplex test preserves the existing negated objective/tableau convention.
+
 An ARM64 engine target, engine platform fixes, and missing engine dependencies
 are separate work. Building an ARM64 VPC executable does not port the engine.
 Steam game data is installed separately in `../game`, matching the VPC output

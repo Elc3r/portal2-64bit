@@ -121,7 +121,8 @@ bool CExpressionCalculator::Evaluate( float &value )
 	m_stack.PopMultiple( m_stack.Count() );
 	const char *pExpr = m_expr.Get();
 	bool success = ParseExpr( pExpr );
-	if ( success && m_stack.Count() == 1 )
+	while ( *pExpr && isspace( static_cast<unsigned char>(*pExpr) ) ) ++pExpr;
+	if ( success && *pExpr == 0 && m_stack.Count() == 1 )
 	{
 		value = m_stack.Top();
 		return true;
@@ -141,8 +142,9 @@ bool CExpressionCalculator::BuildVariableListFromExpression( )
 	m_stack.PopMultiple( m_stack.Count() );
 	const char *pExpr = m_expr.Get();
 	bool bSuccess = ParseExpr( pExpr );
+	while ( *pExpr && isspace( static_cast<unsigned char>(*pExpr) ) ) ++pExpr;
 	m_bIsBuildingArgumentList = false;
-	if ( !bSuccess || m_stack.Count() != 1 )
+	if ( !bSuccess || *pExpr != 0 || m_stack.Count() != 1 )
 	{
 		m_varNames.RemoveAll();
 		return false;

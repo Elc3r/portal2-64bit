@@ -20,7 +20,7 @@ HaltonSequenceGenerator_t::HaltonSequenceGenerator_t(int b)
 
 float HaltonSequenceGenerator_t::GetElement(int elem)
 {
-	int tmpseed=seed;
+	int tmpseed=elem;
 	float ret=0.0;
 	float base_inv=1.0/fbase;
 	while(tmpseed)

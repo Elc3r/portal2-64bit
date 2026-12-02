@@ -411,7 +411,7 @@ inline Quaternion48S& Quaternion48S::operator=(const Quaternion &vOther)
 // decode onto a SIMD register
 inline Quaternion48S::operator fltx4 ()	const RESTRICT
 {
-	AssertMsg1( (((unsigned int) this) & 1) == 0, "Quaternion48S is unaligned at %x\n", this );
+	AssertMsg1( ((reinterpret_cast<uintp>(this)) & 1) == 0, "Quaternion48S is unaligned at %p\n", this );
 #ifdef PLATFORM_PPC // this algorithm depends heavily on the Altivec permute op, for which there is no analogue in SSE. This function should not be used on PC.
 	// define some vector constants. the shift-scale will be done as a fused multiply-add,
 	// with the scale already distributed onto the shift (the part subtracted)

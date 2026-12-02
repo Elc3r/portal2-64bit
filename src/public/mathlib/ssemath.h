@@ -3575,7 +3575,9 @@ FORCEINLINE fltx4 LoadUnalignedSIMD( const void *pSIMD )
 
 FORCEINLINE fltx4 LoadUnaligned3SIMD( const void *pSIMD )
 {
-	return _mm_loadu_ps( reinterpret_cast<const float *>( pSIMD ) );
+	// The input may end at a page boundary; it contains exactly three floats.
+	const float *p = reinterpret_cast<const float *>( pSIMD );
+	return _mm_set_ps( 0.0f, p[2], p[1], p[0] );
 }
 
 // load a single unaligned float into the x component of a SIMD word
@@ -4665,10 +4667,10 @@ public:
 		// TransposeSIMD has large sub-expressions that the compiler can't eliminate on x360
 		// use an unfolded implementation here
 #if defined( _X360 ) || defined(_PS3)
-		fltx4 tx = LoadUnalignedSIMD( &a.x );
-		fltx4 ty = LoadUnalignedSIMD( &b.x );
-		fltx4 tz = LoadUnalignedSIMD( &c.x );
-		fltx4 tw = LoadUnalignedSIMD( &d.x );
+		fltx4 tx = LoadUnaligned3SIMD( &a.x );
+		fltx4 ty = LoadUnaligned3SIMD( &b.x );
+		fltx4 tz = LoadUnaligned3SIMD( &c.x );
+		fltx4 tw = LoadUnaligned3SIMD( &d.x );
 		fltx4 r0 = VectorMergeHighSIMD(tx, tz);
 		fltx4 r1 = VectorMergeHighSIMD(ty, tw);
 		fltx4 r2 = VectorMergeLowSIMD(tx, tz);
@@ -4678,10 +4680,10 @@ public:
 		y = VectorMergeLowSIMD(r0, r1);
 		z = VectorMergeHighSIMD(r2, r3);
 #else
-		x		= LoadUnalignedSIMD( &( a.x ));
-		y		= LoadUnalignedSIMD( &( b.x ));
-		z		= LoadUnalignedSIMD( &( c.x ));
-		fltx4 w = LoadUnalignedSIMD( &( d.x ));
+		x		= LoadUnaligned3SIMD( &( a.x ));
+		y		= LoadUnaligned3SIMD( &( b.x ));
+		z		= LoadUnaligned3SIMD( &( c.x ));
+		fltx4 w = LoadUnaligned3SIMD( &( d.x ));
 		// now, matrix is:
 		// x y z ?
 		// x y z ?

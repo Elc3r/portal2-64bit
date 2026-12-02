@@ -57,16 +57,16 @@ const fltx4 g_QuatMultRowSign[4] =
 };
 
 const int32 ALIGN16 g_SIMD_clear_signmask[4] ALIGN16_POST = {0x7fffffff,0x7fffffff,0x7fffffff,0x7fffffff};
-const int32 ALIGN16 g_SIMD_signmask[4] ALIGN16_POST = { 0x80000000, 0x80000000, 0x80000000, 0x80000000 };
-const int32 ALIGN16 g_SIMD_lsbmask[4] ALIGN16_POST = { 0xfffffffe, 0xfffffffe, 0xfffffffe, 0xfffffffe };
-const int32 ALIGN16 g_SIMD_clear_wmask[4] ALIGN16_POST = { 0xffffffff, 0xffffffff, 0xffffffff, 0 };
-const int32 ALIGN16 g_SIMD_AllOnesMask[4] ALIGN16_POST = { 0xffffffff, 0xffffffff, 0xffffffff, 0xffffffff }; // ~0,~0,~0,~0
+const int32 ALIGN16 g_SIMD_signmask[4] ALIGN16_POST = { int32(0x80000000u), int32(0x80000000u), int32(0x80000000u), int32(0x80000000u) };
+const int32 ALIGN16 g_SIMD_lsbmask[4] ALIGN16_POST = { int32(0xfffffffeu), int32(0xfffffffeu), int32(0xfffffffeu), int32(0xfffffffeu) };
+const int32 ALIGN16 g_SIMD_clear_wmask[4] ALIGN16_POST = { int32(0xffffffffu), int32(0xffffffffu), int32(0xffffffffu), 0 };
+const int32 ALIGN16 g_SIMD_AllOnesMask[4] ALIGN16_POST = { int32(0xffffffffu), int32(0xffffffffu), int32(0xffffffffu), int32(0xffffffffu) }; // ~0,~0,~0,~0
 const int32 ALIGN16 g_SIMD_Low16BitsMask[4] ALIGN16_POST = { 0xffff, 0xffff, 0xffff, 0xffff }; // 0xffff x 4
 
 
 const int32 ALIGN16 g_SIMD_ComponentMask[4][4] ALIGN16_POST =
 {
-	{ 0xFFFFFFFF, 0, 0, 0 }, { 0, 0xFFFFFFFF, 0, 0 }, { 0, 0, 0xFFFFFFFF, 0 }, { 0, 0, 0, 0xFFFFFFFF }
+	{ int32(0xffffffffu), 0, 0, 0 }, { 0, int32(0xffffffffu), 0, 0 }, { 0, 0, int32(0xffffffffu), 0 }, { 0, 0, 0, int32(0xffffffffu) }
 };
 
 const fltx4 g_SIMD_Identity[4] =
@@ -76,10 +76,10 @@ const fltx4 g_SIMD_Identity[4] =
 
 const int32 ALIGN16 g_SIMD_SkipTailMask[4][4] ALIGN16_POST =
 {
-	{ 0xffffffff, 0xffffffff, 0xffffffff, 0xffffffff },
-	{ 0xffffffff, 0x00000000, 0x00000000, 0x00000000 },
-	{ 0xffffffff, 0xffffffff, 0x00000000, 0x00000000 },
-	{ 0xffffffff, 0xffffffff, 0xffffffff, 0x00000000 },
+	{ int32(0xffffffffu), int32(0xffffffffu), int32(0xffffffffu), int32(0xffffffffu) },
+	{ int32(0xffffffffu), 0x00000000, 0x00000000, 0x00000000 },
+	{ int32(0xffffffffu), int32(0xffffffffu), 0x00000000, 0x00000000 },
+	{ int32(0xffffffffu), int32(0xffffffffu), int32(0xffffffffu), 0x00000000 },
 };
 
 const int32 ALIGN16 g_SIMD_EveryOtherMask[4] = { 0, ~0, 0, ~0 };

@@ -58,7 +58,7 @@ _PS_EXTERN_CONST(am_pi_o_2, (float)(M_PI / 2.0));
 _PS_EXTERN_CONST(am_2_o_pi, (float)(2.0 / M_PI));
 _PS_EXTERN_CONST(am_pi_o_4, (float)(M_PI / 4.0));
 _PS_EXTERN_CONST(am_4_o_pi, (float)(4.0 / M_PI));
-_PS_EXTERN_CONST_TYPE(am_sign_mask, int32, 0x80000000);
+_PS_EXTERN_CONST_TYPE(am_sign_mask, int32, int32(0x80000000u));
 _PS_EXTERN_CONST_TYPE(am_inv_sign_mask, int32, ~0x80000000);
 _PS_EXTERN_CONST_TYPE(am_min_norm_pos,int32, 0x00800000);
 _PS_EXTERN_CONST_TYPE(am_mant_mask, int32, 0x7f800000);
@@ -95,7 +95,9 @@ float FASTCALL _SSE_VectorNormalize (Vector& vec)
 #endif
 
 	float *v = &vec[0];
+#ifdef _WIN32
 	float *r = &result[0];
+#endif
 
 	float	radius = 0.f;
 	// Blah, get rid of these comparisons ... in reality, if you have all 3 as zero, it shouldn't 
@@ -128,29 +130,17 @@ float FASTCALL _SSE_VectorNormalize (Vector& vec)
 			movaps		[edx], xmm4			// v = vx * 1/radius, vy * 1/radius, vz * 1/radius, X
 		}
 #elif POSIX
-		__asm__ __volatile__(
-#ifdef ALIGNED_VECTOR
-            "movaps          %2, %%xmm4 \n\t"
-            "movaps          %%xmm4, %%xmm1 \n\t"
-#else
-            "movups          %2, %%xmm4 \n\t"
-            "movaps          %%xmm4, %%xmm1 \n\t"
-#endif
-            "mulps           %%xmm4, %%xmm1 \n\t"
-            "movhlps         %%xmm1, %%xmm3 \n\t"
-            "movaps          %%xmm1, %%xmm2 \n\t"
-            "shufps          $1, %%xmm2, %%xmm2 \n\t"
-            "addss           %%xmm2, %%xmm1 \n\t"
-            "addss           %%xmm3, %%xmm1 \n\t"
-            "sqrtss          %%xmm1, %%xmm1 \n\t"
-            "movss           %%xmm1, %0 \n\t"
-            "rcpss           %%xmm1, %%xmm1 \n\t"
-            "shufps          $0, %%xmm1, %%xmm1 \n\t"
-            "mulps           %%xmm1, %%xmm4 \n\t"
-            "movaps          %%xmm4, %1 \n\t"
-            : "=m" (radius), "=m" (result)
-            : "m" (*v)
- 		);
+		// Vector has only three floats. Build the register without reading a
+		// fourth element, and let the compiler track every SIMD register.
+		__m128 vector = _mm_set_ps( 0.0f, v[2], v[1], v[0] );
+		__m128 squared = _mm_mul_ps( vector, vector );
+		__m128 sum = _mm_add_ss( squared, _mm_shuffle_ps( squared, squared, _MM_SHUFFLE(1,1,1,1) ) );
+		sum = _mm_add_ss( sum, _mm_movehl_ps( squared, squared ) );
+		__m128 length = _mm_sqrt_ss( sum );
+		radius = _mm_cvtss_f32( length );
+		__m128 inverse = _mm_rcp_ss( length );
+		inverse = _mm_shuffle_ps( inverse, inverse, _MM_SHUFFLE(0,0,0,0) );
+		_mm_store_ps( result, _mm_mul_ps( vector, inverse ) );
 #else
 	#error "Not Implemented"
 #endif
@@ -339,10 +329,15 @@ void FastSinCos( float x, float* s, float* c )  // any x
 
 
 #ifdef POSIX
+void FastSinCos( float x, float *s, float *c )
+{
+	SinCos( x, s, c );
+}
+
 //#define _PS_CONST(Name, Val) static const ALIGN16 float _ps_##Name[4] ALIGN16_POST = { Val, Val, Val, Val }
 #define _PS_CONST_TYPE(Name, Type, Val) static const ALIGN16 Type _ps_##Name[4] ALIGN16_POST = { Val, Val, Val, Val }
 
-_PS_CONST_TYPE(sign_mask, int, 0x80000000);
+_PS_CONST_TYPE(sign_mask, int, int(0x80000000u));
 _PS_CONST_TYPE(inv_sign_mask, int, ~0x80000000);
 
 
