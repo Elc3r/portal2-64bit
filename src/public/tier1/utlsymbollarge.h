@@ -428,8 +428,8 @@ inline CUtlSymbolLarge CUtlSymbolTableLargeBase<TreeType, CASEINSENSITIVE, POOL_
 
 	int lenString = Q_strlen(pString) + 1; // length of just the string
 	int lenDecorated = lenString + sizeof(LargeSymbolTableHashDecoration_t); // and with its hash decoration
-	// make sure that all strings are aligned on 2-byte boundaries so the hashes will read correctly
-	COMPILE_TIME_ASSERT(sizeof(LargeSymbolTableHashDecoration_t) == sizeof(intp));
+	// The 32-bit hash must immediately precede the string on every pointer width.
+	COMPILE_TIME_ASSERT(offsetof(CUtlSymbolTableLargeBaseTreeEntry_t, m_String) == sizeof(LargeSymbolTableHashDecoration_t));
 	lenDecorated = ALIGN_VALUE(lenDecorated, sizeof( intp ) );
 
 	// Find a pool with space for this string, or allocate a new one.

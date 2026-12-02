@@ -145,7 +145,8 @@ bool KVPacker::WriteAsBinary( KeyValues *pNode, CUtlBuffer &buffer )
 			}
 		case KeyValues::TYPE_PTR:
 			{
-				buffer.PutUnsignedInt( (int)dat->GetPtr() );
+				// Preserve the legacy 32-bit TYPE_PTR field in this binary format.
+				buffer.PutUnsignedInt( (uint32)(uintp)dat->GetPtr() );
 				break;
 			}
 

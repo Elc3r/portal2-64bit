@@ -58,6 +58,39 @@ Silicon does. The test exercises memory allocation, full-width pointer atomics,
 CThread lifecycle and IDs, and timer calibration against elapsed wall time.
 These are component tests, not a running Portal 2 engine.
 
+## Verified Intel tier1 build
+
+Generate a combined project containing tier0, the static tier1 library, and its
+interfaces provider:
+
+```sh
+./devtools/bin/vpc /osx64 +tier0 +tier1 +interfaces /mksln tier1_osx64 /nop4add
+xcodebuild -project tier1_osx64.xcodeproj -scheme All \
+  -configuration Release -derivedDataPath build/xcode-intel \
+  -destination 'generic/platform=macOS' CODE_SIGNING_ALLOWED=NO build
+python3 devtools/test_tier1_macos.py --configuration Release
+python3 devtools/test_tier0_macos.py --configuration Release
+```
+
+Both Debug and Release are verified; replace `Release` with `Debug` to build and
+test that configuration. Xcode products are `libtier1.a`, `libinterfaces.a`, and
+`libtier0.dylib`. The static archives are also published as `tier1.a` and
+`interfaces.a` in `lib/public/osx64`, which is ignored by Git.
+
+The tier1 test covers vector/map growth and lookup, fixed-memory and linked-list
+handles, aligned external buffers, pointer-backed hash handles, large symbol
+tables across memory pools, binary pointer buffering, Unicode conversion,
+CRC32/MD5 reference values, console variables and queued commands, old/new bit
+readers, LZSS round trips, CPU feature detection, and contended pointer arithmetic.
+It uses the real interfaces library for the console code. KeyValues runtime
+integration still needs vstdlib; this test does not provide a replacement for it.
+
+CRC fields remain 32 bits on LP64, while platforms whose `unsigned long` was
+already 32 bits retain their original CRC typedef. Existing KeyValues/KVPacker
+binary `TYPE_PTR` fields retain their legacy 32-bit wire format; they are not a
+portable way to serialize arbitrary 64-bit addresses. CUtlBuffer's native binary
+pointer read/write operations do preserve the full pointer width.
+
 An ARM64 engine target, engine platform fixes, and missing engine dependencies
 are separate work. Building an ARM64 VPC executable does not port the engine.
 Steam game data is installed separately in `../game`, matching the VPC output

@@ -1087,7 +1087,7 @@ PLATFORM_INTERFACE void Plat_MessageBox( const char *pTitle, const tchar *pMessa
 #define _wtoi64(arg) wcstoll(arg, NULL, 10)
 
 #ifndef _PS3
-typedef uint32 HMODULE;
+typedef uintp HMODULE;
 #endif
 typedef void *HANDLE;
 #define __cdecl

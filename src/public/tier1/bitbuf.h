@@ -1100,7 +1100,7 @@ FORCEINLINE int CBitRead::GetNumBitsRead( void ) const
 	if ( ! m_pData )									   // pesky null ptr bitbufs. these happen.
 		return 0;
 
-	int nCurOfs = ((int(m_pDataIn) - int(m_pData))/4) - 1;
+	int nCurOfs = static_cast<int>(m_pDataIn - m_pData) - 1;
 	nCurOfs  *= 32;
 	nCurOfs += ( 32 - m_nBitsAvail );
 	int nAdjust = 8 * ( m_nDataBytes & 3 );
@@ -1125,7 +1125,7 @@ FORCEINLINE void CBitRead::GrabNextDWord( bool bOverFlowImmediately )
 		}
 		else
 		{
-			Assert( reinterpret_cast<int>(m_pDataIn) + 3 < reinterpret_cast<int>(m_pBufferEnd));
+			Assert( reinterpret_cast<uintp>(m_pDataIn) + 3 < reinterpret_cast<uintp>(m_pBufferEnd));
 			m_nInBufWord = LittleDWord( *( m_pDataIn++ ) );
 		}
 }

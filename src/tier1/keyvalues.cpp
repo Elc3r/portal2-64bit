@@ -2552,7 +2552,8 @@ bool KeyValues::WriteAsBinary( CUtlBuffer &buffer ) const
 			}
 		case TYPE_PTR:
 			{
-				buffer.PutUnsignedInt( (int)dat->m_pValue );
+				// Preserve the legacy 32-bit TYPE_PTR field in this binary format.
+				buffer.PutUnsignedInt( (uint32)(uintp)dat->m_pValue );
 				break;
 			}
 

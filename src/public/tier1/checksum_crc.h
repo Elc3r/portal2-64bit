@@ -10,7 +10,15 @@
 #pragma once
 #endif
 
+#include <stdint.h>
+#include <limits.h>
+
+// Keep the legacy type where long is 32 bits, and the wire width on LP64.
+#if ULONG_MAX == 0xffffffffUL
 typedef unsigned long CRC32_t;
+#else
+typedef uint32_t CRC32_t;
+#endif
 
 void CRC32_Init( CRC32_t *pulCRC );
 void CRC32_ProcessBuffer( CRC32_t *pulCRC, const void *p, int len );
