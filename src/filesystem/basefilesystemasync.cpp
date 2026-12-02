@@ -153,7 +153,7 @@ public:
 		Q_strncpy( szFixedName, pszFilename, sizeof( szFixedName ) );
 		Q_FixSlashes( szFixedName );
 
-		Assert( (int)FS_INVALID_ASYNC_FILE == m_map.InvalidIndex() );
+		Assert( reinterpret_cast<intp>(FS_INVALID_ASYNC_FILE) == m_map.InvalidIndex() );
 
 		AUTO_LOCK_FM( m_mutex );
 
@@ -166,7 +166,7 @@ public:
 		{
 			m_map[iEntry]->AddRef();
 		}
-		return (FSAsyncFile_t)iEntry;
+		return reinterpret_cast<FSAsyncFile_t>(static_cast<uintp>(iEntry));
 	}
 
 	FSAsyncFile_t Find( const char *pszFilename )
@@ -183,7 +183,7 @@ public:
 			m_map[iEntry]->AddRef();
 		}
 
-		return (FSAsyncFile_t)iEntry;
+		return reinterpret_cast<FSAsyncFile_t>(static_cast<uintp>(iEntry));
 	}
 
 	AsyncOpenedFile_t *Get( FSAsyncFile_t item )
@@ -195,7 +195,7 @@ public:
 
 		AUTO_LOCK_FM( m_mutex );
 
-		int iEntry = (CUtlMap<CUtlString, AsyncOpenedFile_t>::IndexType_t)(int)item;
+		int iEntry = (CUtlMap<CUtlString, AsyncOpenedFile_t>::IndexType_t)reinterpret_cast<uintp>(item);
 		Assert( m_map.IsValidIndex( iEntry ) );
 		m_map[iEntry]->AddRef();
 		return m_map[iEntry];
@@ -210,7 +210,7 @@ public:
 
 		AUTO_LOCK_FM( m_mutex );
 
-		int iEntry = (CUtlMap<CUtlString, AsyncOpenedFile_t>::IndexType_t)(int)item;
+		int iEntry = (CUtlMap<CUtlString, AsyncOpenedFile_t>::IndexType_t)reinterpret_cast<uintp>(item);
 		Assert( m_map.IsValidIndex( iEntry ) );
 		m_map[iEntry]->AddRef();
 	}
@@ -224,7 +224,7 @@ public:
 
 		AUTO_LOCK_FM( m_mutex );
 
-		int iEntry = (CUtlMap<CUtlString, AsyncOpenedFile_t>::IndexType_t)(int)item;
+		int iEntry = (CUtlMap<CUtlString, AsyncOpenedFile_t>::IndexType_t)reinterpret_cast<uintp>(item);
 		Assert( m_map.IsValidIndex( iEntry ) );
 		if ( m_map[iEntry]->Release() == 0 )
 		{

@@ -1316,11 +1316,14 @@ bool CBaseFileSystem::AddPackFileFromPath( const char *pPath, const char *pakfil
 
 	// Add this pack file to the search path:
 	CSearchPath *sp = &m_SearchPaths[ m_SearchPaths.AddToTail() ];
-	pf->SetPath( sp->GetPath() );
-	pf->m_lPackFileTime = GetFileTime( pakfile );
+	pf->m_lPackFileTime = buf.st_mtime;
 
 	sp->SetPath( pPath );
-	sp->m_pPathIDInfo->SetPathID( pathID );
+	sp->m_pPathIDInfo = FindOrAddPathIDInfo( g_PathIDTable.AddString( pathID ), -1 );
+	sp->m_storeId = g_iNextSearchPathID++;
+	pf->SetPath( sp->GetPath() );
+	pf->m_ZipName = fullpath;
+	m_ZipFiles.AddToTail( pf );
 	sp->SetPackFile( pf );
 
 	return true;
@@ -3654,6 +3657,11 @@ void CBaseFileSystem::RemoveAllSearchPaths( void )
 	{
 		m_SearchPaths.Remove( m_SearchPaths.Count() - 1 );
 	}
+	// VPK stores own cached archive handles and must go before leak reporting.
+#ifdef SUPPORT_VPK
+	m_VPKFiles.PurgeAndDeleteElements();
+	m_VPKDirectories.Purge();
+#endif
 	//m_PackFileHandles.Purge();
 }
 

@@ -24,29 +24,29 @@
 class StdIOReadBinary : public IFileReadBinary
 {
 public:
-	int open( const char *pFileName )
+	FileBinaryHandle_t open( const char *pFileName )
 	{
-		return (int)fopen( pFileName, "rb" );
+		return (FileBinaryHandle_t)fopen( pFileName, "rb" );
 	}
 
-	int read( void *pOutput, int size, int file )
+	int read( void *pOutput, int size, FileBinaryHandle_t file )
 	{
 		FILE *fp = (FILE *)file;
 
 		return fread( pOutput, size, 1, fp );
 	}
 
-	void seek( int file, int pos )
+	void seek( FileBinaryHandle_t file, int pos )
 	{
 		fseek( (FILE *)file, pos, SEEK_SET );
 	}
 
-	unsigned int tell( int file )
+	unsigned int tell( FileBinaryHandle_t file )
 	{
 		return ftell( (FILE *)file );
 	}
 
-	unsigned int size( int file )
+	unsigned int size( FileBinaryHandle_t file )
 	{
 		FILE *fp = (FILE *)file;
 		if ( !fp )
@@ -60,7 +60,7 @@ public:
 		return size;
 	}
 
-	void close( int file )
+	void close( FileBinaryHandle_t file )
 	{
 		FILE *fp = (FILE *)file;
 

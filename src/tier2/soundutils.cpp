@@ -33,22 +33,22 @@ class CFSIOReadBinary : public IFileReadBinary
 {
 public:
 	// inherited from IFileReadBinary
-	virtual int open( const char *pFileName );
-	virtual int read( void *pOutput, int size, int file );
-	virtual void seek( int file, int pos );
-	virtual unsigned int tell( int file );
-	virtual unsigned int size( int file );
-	virtual void close( int file );
+	virtual FileBinaryHandle_t open( const char *pFileName );
+	virtual int read( void *pOutput, int size, FileBinaryHandle_t file );
+	virtual void seek( FileBinaryHandle_t file, int pos );
+	virtual unsigned int tell( FileBinaryHandle_t file );
+	virtual unsigned int size( FileBinaryHandle_t file );
+	virtual void close( FileBinaryHandle_t file );
 };
 
 class CFSIOWriteBinary : public IFileWriteBinary
 {
 public:
-	virtual int create( const char *pFileName );
-	virtual int write( void *pData, int size, int file );
-	virtual void close( int file );
-	virtual void seek( int file, int pos );
-	virtual unsigned int tell( int file );
+	virtual FileBinaryHandle_t create( const char *pFileName );
+	virtual int write( void *pData, int size, FileBinaryHandle_t file );
+	virtual void close( FileBinaryHandle_t file );
+	virtual void seek( FileBinaryHandle_t file, int pos );
+	virtual unsigned int tell( FileBinaryHandle_t file );
 };
 
 
@@ -65,12 +65,12 @@ IFileWriteBinary *g_pFSIOWriteBinary = &s_FSIoOut;
 //-----------------------------------------------------------------------------
 // RIFF reader that use the file system
 //-----------------------------------------------------------------------------
-int CFSIOReadBinary::open( const char *pFileName )
+FileBinaryHandle_t CFSIOReadBinary::open( const char *pFileName )
 {
-	return (int)g_pFullFileSystem->Open( pFileName, "rb" );
+	return (FileBinaryHandle_t)g_pFullFileSystem->Open( pFileName, "rb" );
 }
 
-int CFSIOReadBinary::read( void *pOutput, int size, int file )
+int CFSIOReadBinary::read( void *pOutput, int size, FileBinaryHandle_t file )
 {
 	if ( !file )
 		return 0;
@@ -78,7 +78,7 @@ int CFSIOReadBinary::read( void *pOutput, int size, int file )
 	return g_pFullFileSystem->Read( pOutput, size, (FileHandle_t)file );
 }
 
-void CFSIOReadBinary::seek( int file, int pos )
+void CFSIOReadBinary::seek( FileBinaryHandle_t file, int pos )
 {
 	if ( !file )
 		return;
@@ -86,7 +86,7 @@ void CFSIOReadBinary::seek( int file, int pos )
 	g_pFullFileSystem->Seek( (FileHandle_t)file, pos, FILESYSTEM_SEEK_HEAD );
 }
 
-unsigned int CFSIOReadBinary::tell( int file )
+unsigned int CFSIOReadBinary::tell( FileBinaryHandle_t file )
 {
 	if ( !file )
 		return 0;
@@ -94,7 +94,7 @@ unsigned int CFSIOReadBinary::tell( int file )
 	return g_pFullFileSystem->Tell( (FileHandle_t)file );
 }
 
-unsigned int CFSIOReadBinary::size( int file )
+unsigned int CFSIOReadBinary::size( FileBinaryHandle_t file )
 {
 	if ( !file )
 		return 0;
@@ -102,7 +102,7 @@ unsigned int CFSIOReadBinary::size( int file )
 	return g_pFullFileSystem->Size( (FileHandle_t)file );
 }
 
-void CFSIOReadBinary::close( int file )
+void CFSIOReadBinary::close( FileBinaryHandle_t file )
 {
 	if ( !file )
 		return;
@@ -114,28 +114,28 @@ void CFSIOReadBinary::close( int file )
 //-----------------------------------------------------------------------------
 // RIFF writer that use the file system
 //-----------------------------------------------------------------------------
-int CFSIOWriteBinary::create( const char *pFileName )
+FileBinaryHandle_t CFSIOWriteBinary::create( const char *pFileName )
 {
 	g_pFullFileSystem->SetFileWritable( pFileName, true );
-	return (int)g_pFullFileSystem->Open( pFileName, "wb" );
+	return (FileBinaryHandle_t)g_pFullFileSystem->Open( pFileName, "wb" );
 }
 
-int CFSIOWriteBinary::write( void *pData, int size, int file )
+int CFSIOWriteBinary::write( void *pData, int size, FileBinaryHandle_t file )
 {
 	return g_pFullFileSystem->Write( pData, size, (FileHandle_t)file );
 }
 
-void CFSIOWriteBinary::close( int file )
+void CFSIOWriteBinary::close( FileBinaryHandle_t file )
 {
 	g_pFullFileSystem->Close( (FileHandle_t)file );
 }
 
-void CFSIOWriteBinary::seek( int file, int pos )
+void CFSIOWriteBinary::seek( FileBinaryHandle_t file, int pos )
 {
 	g_pFullFileSystem->Seek( (FileHandle_t)file, pos, FILESYSTEM_SEEK_HEAD );
 }
 
-unsigned int CFSIOWriteBinary::tell( int file )
+unsigned int CFSIOWriteBinary::tell( FileBinaryHandle_t file )
 {
 	return g_pFullFileSystem->Tell( (FileHandle_t)file );
 }

@@ -52,17 +52,14 @@ public:
 
 	int Seek( int nOffset, int nWhence )
 	{
-		switch( nWhence )
+		int64 position = nOffset;
+		switch ( nWhence )
 		{
-			case SEEK_CUR:
-				nOffset = m_nFileOffset + nOffset ;
-				break;
-
-			case SEEK_END:
-				nOffset = m_nFileSize - 1 + nOffset;
-				break;
+			case SEEK_CUR: position += m_nCurrentFileOffset; break;
+			case SEEK_END: position += m_nFileSize; break;
 		}
-		m_nCurrentFileOffset = MAX( 0, MIN( m_nFileSize - 1, nOffset ) );
+		// EOF is a valid cursor position, including for empty files.
+		m_nCurrentFileOffset = int( MAX( int64(0), MIN( int64(m_nFileSize), position ) ) );
 		return m_nCurrentFileOffset;
 	}
 

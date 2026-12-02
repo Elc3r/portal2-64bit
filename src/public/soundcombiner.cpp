@@ -276,12 +276,12 @@ bool CSoundCombiner::VerifyFilesExist( IFileSystem *filesystem, CUtlVector< Comb
 class StdIOReadBinary : public IFileReadBinary
 {
 public:
-	int open( const char *pFileName )
+	FileBinaryHandle_t open( const char *pFileName )
 	{
-		return (int)filesystem->Open( pFileName, "rb" );
+		return (FileBinaryHandle_t)filesystem->Open( pFileName, "rb" );
 	}
 
-	int read( void *pOutput, int size, int file )
+	int read( void *pOutput, int size, FileBinaryHandle_t file )
 	{
 		if ( !file )
 			return 0;
@@ -289,7 +289,7 @@ public:
 		return filesystem->Read( pOutput, size, (FileHandle_t)file );
 	}
 
-	void seek( int file, int pos )
+	void seek( FileBinaryHandle_t file, int pos )
 	{
 		if ( !file )
 			return;
@@ -297,7 +297,7 @@ public:
 		filesystem->Seek( (FileHandle_t)file, pos, FILESYSTEM_SEEK_HEAD );
 	}
 
-	unsigned int tell( int file )
+	unsigned int tell( FileBinaryHandle_t file )
 	{
 		if ( !file )
 			return 0;
@@ -305,7 +305,7 @@ public:
 		return filesystem->Tell( (FileHandle_t)file );
 	}
 
-	unsigned int size( int file )
+	unsigned int size( FileBinaryHandle_t file )
 	{
 		if ( !file )
 			return 0;
@@ -313,7 +313,7 @@ public:
 		return filesystem->Size( (FileHandle_t)file );
 	}
 
-	void close( int file )
+	void close( FileBinaryHandle_t file )
 	{
 		if ( !file )
 			return;
@@ -325,27 +325,27 @@ public:
 class StdIOWriteBinary : public IFileWriteBinary
 {
 public:
-	int create( const char *pFileName )
+	FileBinaryHandle_t create( const char *pFileName )
 	{
-		return (int)filesystem->Open( pFileName, "wb" );
+		return (FileBinaryHandle_t)filesystem->Open( pFileName, "wb" );
 	}
 
-	int write( void *pData, int size, int file )
+	int write( void *pData, int size, FileBinaryHandle_t file )
 	{
 		return filesystem->Write( pData, size, (FileHandle_t)file );
 	}
 
-	void close( int file )
+	void close( FileBinaryHandle_t file )
 	{
 		filesystem->Close( (FileHandle_t)file );
 	}
 
-	void seek( int file, int pos )
+	void seek( FileBinaryHandle_t file, int pos )
 	{
 		filesystem->Seek( (FileHandle_t)file, pos, FILESYSTEM_SEEK_HEAD );
 	}
 
-	unsigned int tell( int file )
+	unsigned int tell( FileBinaryHandle_t file )
 	{
 		return filesystem->Tell( (FileHandle_t)file );
 	}

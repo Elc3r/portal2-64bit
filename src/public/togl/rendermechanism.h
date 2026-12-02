@@ -5,8 +5,13 @@
 
 #undef PROTECTED_THINGS_ENABLE
 
+#if defined(OSX)
+#include <OpenGL/gl.h>
+#include <OpenGL/glext.h>
+#else
 #include <GL/gl.h>
 #include <GL/glext.h>
+#endif
 #include "tier0/basetypes.h"
 #include "tier0/platform.h"
 

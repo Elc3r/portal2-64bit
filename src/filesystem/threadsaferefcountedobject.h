@@ -77,7 +77,7 @@ public:
 	}
 
 private:	
-	CInterlockedIntT<long>	m_RefCount;
+	CInterlockedIntT<int32>	m_RefCount;
 	T						m_pObject;
 };
 

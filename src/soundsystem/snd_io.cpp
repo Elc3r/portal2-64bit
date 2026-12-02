@@ -20,17 +20,17 @@
 class COM_IOReadBinary : public IFileReadBinary
 {
 public:
-	int open( const char *pFileName );
-	int read( void *pOutput, int size, int file );
-	void seek( int file, int pos );
-	unsigned int tell( int file );
-	unsigned int size( int file );
-	void close( int file );
+	FileBinaryHandle_t open( const char *pFileName );
+	int read( void *pOutput, int size, FileBinaryHandle_t file );
+	void seek( FileBinaryHandle_t file, int pos );
+	unsigned int tell( FileBinaryHandle_t file );
+	unsigned int size( FileBinaryHandle_t file );
+	void close( FileBinaryHandle_t file );
 };
 
 
 // prepend sound/ to the filename -- all sounds are loaded from the sound/ directory
-int COM_IOReadBinary::open( const char *pFileName )
+FileBinaryHandle_t COM_IOReadBinary::open( const char *pFileName )
 {
 	char namebuffer[512];
 	FileHandle_t hFile;
@@ -47,10 +47,10 @@ int COM_IOReadBinary::open( const char *pFileName )
 
 	hFile = g_pFullFileSystem->Open( namebuffer, "rb", "GAME" );
 
-	return (int)hFile;
+	return (FileBinaryHandle_t)hFile;
 }
 
-int COM_IOReadBinary::read( void *pOutput, int size, int file )
+int COM_IOReadBinary::read( void *pOutput, int size, FileBinaryHandle_t file )
 {
 	if ( !file )
 		return 0;
@@ -58,7 +58,7 @@ int COM_IOReadBinary::read( void *pOutput, int size, int file )
 	return g_pFullFileSystem->Read( pOutput, size, (FileHandle_t)file );
 }
 
-void COM_IOReadBinary::seek( int file, int pos )
+void COM_IOReadBinary::seek( FileBinaryHandle_t file, int pos )
 {
 	if ( !file )
 		return;
@@ -66,21 +66,21 @@ void COM_IOReadBinary::seek( int file, int pos )
 	g_pFullFileSystem->Seek( (FileHandle_t)file, pos, FILESYSTEM_SEEK_HEAD );
 }
 
-unsigned int COM_IOReadBinary::tell( int file )
+unsigned int COM_IOReadBinary::tell( FileBinaryHandle_t file )
 {
 	if ( !file )
 		return 0;
 	return g_pFullFileSystem->Tell( (FileHandle_t)file );
 }
 
-unsigned int COM_IOReadBinary::size( int file )
+unsigned int COM_IOReadBinary::size( FileBinaryHandle_t file )
 {
 	if (!file)
 		return 0;
 	return g_pFullFileSystem->Size( (FileHandle_t)file );
 }
 
-void COM_IOReadBinary::close( int file )
+void COM_IOReadBinary::close( FileBinaryHandle_t file )
 {
 	if (!file)
 		return;

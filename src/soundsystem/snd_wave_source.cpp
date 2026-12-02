@@ -30,12 +30,12 @@
 class StdIOReadBinary : public IFileReadBinary
 {
 public:
-	int open( const char *pFileName )
+	FileBinaryHandle_t open( const char *pFileName )
 	{
-		return (int)g_pFullFileSystem->Open( pFileName, "rb", "GAME" );
+		return (FileBinaryHandle_t)g_pFullFileSystem->Open( pFileName, "rb", "GAME" );
 	}
 
-	int read( void *pOutput, int size, int file )
+	int read( void *pOutput, int size, FileBinaryHandle_t file )
 	{
 		if ( !file )
 			return 0;
@@ -43,7 +43,7 @@ public:
 		return g_pFullFileSystem->Read( pOutput, size, (FileHandle_t)file );
 	}
 
-	void seek( int file, int pos )
+	void seek( FileBinaryHandle_t file, int pos )
 	{
 		if ( !file )
 			return;
@@ -51,7 +51,7 @@ public:
 		g_pFullFileSystem->Seek( (FileHandle_t)file, pos, FILESYSTEM_SEEK_HEAD );
 	}
 
-	unsigned int tell( int file )
+	unsigned int tell( FileBinaryHandle_t file )
 	{
 		if ( !file )
 			return 0;
@@ -59,7 +59,7 @@ public:
 		return g_pFullFileSystem->Tell( (FileHandle_t)file );
 	}
 
-	unsigned int size( int file )
+	unsigned int size( FileBinaryHandle_t file )
 	{
 		if ( !file )
 			return 0;
@@ -67,7 +67,7 @@ public:
 		return g_pFullFileSystem->Size( (FileHandle_t)file );
 	}
 
-	void close( int file )
+	void close( FileBinaryHandle_t file )
 	{
 		if ( !file )
 			return;

@@ -169,6 +169,54 @@ index, and the expression evaluator accepted a valid prefix of an incomplete
 expression. Both now follow their public API, with trailing whitespace accepted.
 The simplex test preserves the existing negated objective/tableau convention.
 
+## Verified Intel filesystem and base libraries
+
+Generate filesystem_stdio together with tier2, vpklib, and the previous libraries:
+
+```sh
+./devtools/bin/vpc /osx64 +tier0 +tier1 +interfaces +vstdlib +mathlib +tier2 +vpklib +filesystem_stdio /mksln filesystem_osx64 /nop4add
+xcodebuild -project filesystem_osx64.xcodeproj -scheme All \
+  -configuration Release -derivedDataPath build/xcode-intel \
+  -destination 'generic/platform=macOS' CODE_SIGNING_ALLOWED=NO build
+python3 devtools/test_filesystem_macos.py --configuration Release
+```
+
+Both Debug and Release are verified under Rosetta on this Apple Silicon Mac.
+Replace `Release` with `Debug` to build and test that configuration. Products
+include `filesystem_stdio.dylib`, `libtier2.a`, and `libvpklib.a` in
+`build/xcode-intel/Build/Products/{Debug,Release}`. The DLL is also published to
+`../game/bin/filesystem_stdio.dylib`; static archives go to
+`lib/public/osx64/{tier2,vpklib}.a`. Run the Release build last to leave Release
+products in the shared output directories. All build output locations are ignored.
+
+The integration test requires the copied Portal 2 data at `../game/portal2`;
+`--game '/path/to/Portal 2/portal2'` selects another installation. It independently
+parses the original VPK v1 directory, reconstructs selected files from preload
+bytes and archive chunks, checks their CRC32, and compares the engine's reads
+byte for byte. Generated test archives live in a temporary directory, never in
+the game installation. Tests cover loose files, chunked and directory-embedded
+VPK content, empty files, partial reads, relative/end seeks and EOF, wildcard and
+directory lookup, cached async handles and a worker-thread callback, archive
+unmount/remount, ZIP_STORED pack mounting, and RIFF read/write adapters. They also
+read the base game's gameinfo.txt and the VBSP/version header of sp_a1_intro1.bsp.
+Gameinfo is compared by absolute path because normal game search paths also
+mount DLC overrides. These tests read game assets without modifying them.
+
+RIFF I/O uses `FileBinaryHandle_t` (`intp`) so pointer-valued file handles survive
+on 64-bit platforms. The matching engine/soundsystem/soundcombiner implementations
+are updated to that signature; the full engine and audio modules are not yet built.
+This changes the RIFF C++ ABI on 64-bit platforms, so consumers must be rebuilt.
+Other fixes keep async index-to-handle conversions full-width, use a 32-bit atomic
+reference count on LP64, preserve the existing 32-bit datamap offset/size fields
+with explicit conversions, and select Apple's OpenGL headers for OSX.
+
+VPK seek now uses the current cursor for SEEK_CUR and permits the EOF position
+for SEEK_END, including empty files. Removing all search paths destroys VPK stores
+and clears cached directory names, closing retained archive handles. Explicit ZIP
+mounting now initializes its path-ID record before using it. VPK wire layouts and
+legacy file-size/offset limits are unchanged; VPK v2, compressed ZIP variants,
+and complete engine startup are outside this component validation.
+
 An ARM64 engine target, engine platform fixes, and missing engine dependencies
 are separate work. Building an ARM64 VPC executable does not port the engine.
 Steam game data is installed separately in `../game`, matching the VPC output
