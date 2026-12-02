@@ -1840,7 +1840,7 @@ bool ThreadInterlockedAssignIf( long volatile *pDest, long value, long comperand
 	return __sync_bool_compare_and_swap( pDest, comperand, value );
 }
 
-#if !defined( USE_INTRINSIC_INTERLOCKED ) 
+#if !defined( USE_INTRINSIC_INTERLOCKED ) || defined( PLATFORM_64BITS )
 void *ThreadInterlockedExchangePointer( void * volatile *pDest, void *value )
 {
 	return __sync_lock_test_and_set( pDest, value );

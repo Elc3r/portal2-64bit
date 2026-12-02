@@ -2552,7 +2552,7 @@ bool KeyValues::WriteAsBinary( CUtlBuffer &buffer ) const
 			}
 		case TYPE_PTR:
 			{
-				buffer.PutUnsignedInt( (int)dat->m_pValue );
+				buffer.PutUnsignedInt( (uint32)(uintp)dat->m_pValue );
 				break;
 			}
 

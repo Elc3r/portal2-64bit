@@ -1,49 +1,20 @@
 #!/bin/bash
+set -euo pipefail
 
-OS=`uname`
-SCRIPTPATH=`dirname $0`
-FORCEARG=""
+script_dir="$(cd "$(dirname "$0")" && pwd)"
+build_dir="$script_dir/../../external/vpc/utils/vpc"
 
-case $OS in
-"Darwin")
-	BINNAME=vpc_osx
-	;;
-"Linux")
-	BINNAME=vpc_linux
-	;;
-*)
-	echo "Couldn't find appropriate VPC binary, fix the script."
-	exit -1
-	;;
+case "$(uname -s)" in
+    Darwin) binary=vpc_osx ;;
+    Linux) binary=vpc_linux ;;
+    *) echo "Unsupported VPC host: $(uname -s)" >&2; exit 1 ;;
 esac
 
-CWD=`pwd`
-cd $SCRIPTPATH/../../external/vpc/utils/vpc 
-# ask make if we need to do any work, returns 0 if we don't,
-# non zero if we do.  
-make -q
-RC=$?
-if [ $RC -eq 1 ]; then
-  FORCEARG="/f"
-elif [ $RC -eq 2 ]; then
-  FORCEARG="/f"
-  make clean
-fi
-make -j4 
-if [ $? -ne 0 ]; then
-   exit -1
-fi
-if [ $RC -ne 0 ]; then
-   cp -vf ../../devtools/bin/$BINNAME $CWD/$SCRIPTPATH
+make -C "$build_dir" -j"${VPC_JOBS:-4}"
+built_binary="$build_dir/../../devtools/bin/$binary"
+if ! cmp -s "$built_binary" "$script_dir/$binary"; then
+    cp "$built_binary" "$script_dir/$binary"
+    set -- /f "$@"
 fi
 
-cd $CWD
-
-if [ $OS == "Darwin" ]; then
-	$SCRIPTPATH/$BINNAME $FORCEARG $@
-elif [ $OS == "Linux" ]; then
-	$SCRIPTPATH/$BINNAME $FORCEARG $@
-else
-	echo "Couldn't find appropriate VPC binary, fix the script."
-	exit -1
-fi
+exec "$script_dir/$binary" "$@"

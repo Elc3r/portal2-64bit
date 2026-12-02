@@ -23,8 +23,9 @@ CXX:=g++
 
 ifeq ($(OS),Darwin)
 SDKROOT:=$(shell xcodebuild -sdk macosx -version Path)
-CC:=clang -m32
-CXX:=clang++ -m32
+HOST_ARCH:=$(shell uname -m)
+CC:=clang
+CXX:=clang++
 EXE_POSTFIX:=_osx
 endif
 
@@ -158,6 +159,10 @@ else
 endif
 
 
+ifeq ($(HOST_ARCH),arm64)
+TIER0_SRC:=$(filter-out ../../tier0/cpu.cpp ../../tier0/cpu_posix.cpp,$(TIER0_SRC)) ../../tier0/cpu_arm64.cpp
+endif
+
 SRC:=$(VPC_SRC) $(TIER0_SRC) $(TIER1_SRC) $(VSTDLIB_SRC) $(INTERFACES_SRC) $(BINLAUNCH_SRC)
 
 
@@ -176,12 +181,12 @@ endif
 #
 ifeq "$(CFG)" "Debug"
 
-OUTDIR:=obj/$(OS)/debug
+OUTDIR:=obj/$(OS)/$(HOST_ARCH)/debug
 CONFIG_DEPENDENT_FLAGS:=-O0 -g3 -ggdb
 
 else
 
-OUTDIR:=obj/$(OS)/release
+OUTDIR:=obj/$(OS)/$(HOST_ARCH)/release
 CONFIG_DEPENDENT_FLAGS:=-O3 -g1 -ggdb
 
 endif
@@ -194,7 +199,10 @@ CFG_INC:=-I../../public -I../../common -I../../public/tier0 \
 	-I../../public/tier1 -I../../public/tier2 -I../../public/vstdlib
 
 
-CFLAGS=-D_POSIX -DPOSIX -DGNUC -DNDEBUG $(CONFIG_DEPENDENT_FLAGS) -msse -mmmx -pipe -w -fpermissive -fPIC $(CFG_INC)
+CFLAGS=-D_POSIX -DPOSIX -DGNUC -DNDEBUG $(CONFIG_DEPENDENT_FLAGS) -pipe -w -fPIC $(CFG_INC)
+ifneq "$(OS)" "Darwin"
+CFLAGS+= -msse -mmmx -fpermissive
+endif
 ifeq "$(STEAM_BRANCH)" "1"
 CFLAGS+= -DSTEAM
 endif
@@ -202,8 +210,14 @@ endif
 
 ifeq "$(OS)" "Darwin"
 CFLAGS+=-I$(SDKROOT)/usr/include/malloc
-CFLAGS+= -DOSX -D_OSX
-CFLAGS+= -arch i386 -fasm-blocks
+CFLAGS+= -DOSX -D_OSX -D_DLL_EXT=.dylib
+CFLAGS+= -arch $(HOST_ARCH) -isysroot $(SDKROOT) -std=gnu++11 -Wno-c++11-narrowing
+ifneq ($(filter arm64 x86_64,$(HOST_ARCH)),)
+CFLAGS+= -DPLATFORM_64BITS
+endif
+ifeq ($(HOST_ARCH),x86_64)
+CFLAGS+= -fasm-blocks
+endif
 endif
 
 ifeq "$(OS)" "Linux"
@@ -227,7 +241,7 @@ LINK+=-liconv -framework Foundation
 endif
 
 ifeq "$(OS)" "Darwin"
-LINK+= -arch i386
+LINK+= -arch $(HOST_ARCH) -isysroot $(SDKROOT)
 endif
 
 
@@ -236,6 +250,8 @@ all: $(OUTFILE) ../../devtools/bin/vpc$(EXE_POSTFIX)
 
 ../../devtools/bin/vpc$(EXE_POSTFIX) : $(OUTFILE)
 	cp "$(OUTFILE)" ../../devtools/bin/vpc$(EXE_POSTFIX)
+
+$(OBJS): Makefile
 
 $(OUTFILE): Makefile $(OBJS)
 	$(LINK)

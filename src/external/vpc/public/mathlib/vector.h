@@ -28,7 +28,11 @@
 
 #ifndef PLATFORM_PPC // we want our linux with xmm support
 // For MMX intrinsics
+#if defined(__aarch64__)
+#include "sse2neon.h"
+#else
 #include <xmmintrin.h>
+#endif
 #endif
 
 #ifndef ALIGN16_POST

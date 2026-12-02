@@ -1,0 +1,75 @@
+# VPC on macOS
+
+Run the bootstrap wrapper from the source repository root:
+
+```sh
+./devtools/bin/vpc /help
+```
+
+It builds the standalone VPC executable using the installed Xcode macOS SDK,
+then runs it with the supplied arguments. On Apple Silicon the generator is a
+native ARM64 executable; it does not require Rosetta. Intermediate files live
+under `external/vpc/utils/vpc/obj`. Set `VPC_JOBS` to control build parallelism.
+
+## Xcode generation
+
+The existing `/osx64` target describes **x86-64 engine projects**, regardless of
+the architecture of the machine running VPC. For example:
+
+```sh
+./devtools/bin/vpc /osx64 +tier0 /mksln tier0_osx64 /nop4add
+xcodebuild -list -project tier0_osx64.xcodeproj
+xcodebuild -showBuildSettings -project tier0_osx64.xcodeproj -target tier0
+```
+
+This creates `tier0_osx64.xcodeproj` with Debug and Release configurations.
+Shared defaults are in `devtools/{base,debug,release}.xcconfig`; they use the
+installed macOS SDK and Apple's Clang directly. Generated projects and bootstrap
+binaries are ignored by Git.
+
+`unitlib/unitlib.cpp` has been restored from the local `source-engine` checkout
+(HEAD `158e32ae`), using the existing Portal 2 unitlib header. Generation now
+passes source-file validation without `/nocheckfiles`. Optional Perforce library
+lookup messages do not prevent generation; automatic Perforce checkout during
+Xcode builds is disabled by the shared configuration.
+
+## Verified Intel tier0 build
+
+On this Apple Silicon Mac with Xcode 27, both configurations build for x86-64:
+
+```sh
+mkdir -p lib/public/osx64
+./devtools/bin/vpc /osx64 +tier0 /mksln tier0_osx64 /nop4add
+xcodebuild -project tier0_osx64.xcodeproj -scheme tier0 \
+  -configuration Release -derivedDataPath build/xcode-intel \
+  -destination 'generic/platform=macOS' CODE_SIGNING_ALLOWED=NO build
+python3 devtools/test_tier0_macos.py --configuration Release
+```
+
+Use `Debug` instead of `Release` in both commands for the debug build. Products
+remain in `build/xcode-intel/Build/Products/{Debug,Release}`. The post-build step
+also copies the selected configuration to `../game/bin/libtier0.dylib`. It runs
+when switching configurations as well as when sources change.
+
+The minimum deployment target is macOS 12, supported by the installed Xcode SDK.
+Compiling for Intel does not require Rosetta; running the smoke test on Apple
+Silicon does. The test exercises memory allocation, full-width pointer atomics,
+64-bit CAS return values, recursive mutex contention, reader/writer locks,
+CThread lifecycle and IDs, and timer calibration against elapsed wall time.
+These are component tests, not a running Portal 2 engine.
+
+An ARM64 engine target, engine platform fixes, and missing engine dependencies
+are separate work. Building an ARM64 VPC executable does not port the engine.
+Steam game data is installed separately in `../game`, matching the VPC output
+paths; it is not needed to build or run the generator.
+
+## Bootstrap implementation
+
+Compatibility changes in this directory affect VPC's private copies of tier0,
+tier1, and vstdlib, not the engine's corresponding libraries. ARM64 profiling
+uses monotonic nanoseconds with a matching 1 GHz timer scale. Pointer-based
+handles retain their full width on 64-bit hosts.
+
+`common/sse2neon.h` was copied unchanged from the local `source-engine` checkout
+(HEAD `158e32ae`), retaining its original license and contributor notices.
+It supplies the intrinsics referenced by the shared headers used by VPC.

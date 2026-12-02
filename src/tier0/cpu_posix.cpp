@@ -13,8 +13,7 @@
 #include <tier0/platform.h>
 #include <errno.h>
 
-#define rdtsc(x) \
-	__asm__ __volatile__ ("rdtsc" : "=A" (x))
+#define rdtsc(x) ((x) = Plat_Rdtsc())
 
 class TimeVal
 {
@@ -25,8 +24,8 @@ public:
 	{
 	  uint64 left_us = (uint64) left.m_TimeVal.tv_sec * 1000000 + left.m_TimeVal.tv_usec;
 	  uint64 right_us = (uint64) m_TimeVal.tv_sec * 1000000 + m_TimeVal.tv_usec;
-	  uint64 diff_us = left_us - right_us;
-	  return diff_us/1000000;
+	  int64 diff_us = int64(right_us) - int64(left_us);
+	  return double(diff_us)/1000000.0;
 	}
 
 	timeval m_TimeVal;
@@ -35,8 +34,7 @@ public:
 // Compute the positive difference between two 64 bit numbers.
 static inline uint64 diff(uint64 v1, uint64 v2)
 {
-  uint64 d = v1 - v2;
-  if (d >= 0) return d; else return -d;
+  return v1 >= v2 ? v1 - v2 : v2 - v1;
 }
 
 #ifdef OSX

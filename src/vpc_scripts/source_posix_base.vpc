@@ -40,7 +40,8 @@ $Configuration
 	$Compiler
 	{
 		$AdditionalIncludeDirectories		"$SRCDIR\common;$SRCDIR\public;$SRCDIR\public\tier0;$SRCDIR\public\tier1"
-		$AdditionalLibraryDirectories		"$SRCDIR\lib\public\osx32;$SRCDIR\lib\osx32\release" [$OSXALL]
+		$AdditionalLibraryDirectories		"$SRCDIR\lib\public\osx32;$SRCDIR\lib\osx32\release" [$OSX32]
+		$AdditionalLibraryDirectories		"$LIBPUBLIC" [$OSX64]
 		$PreprocessorDefinitions		"$BASE;GNUC;POSIX;COMPILER_GCC;MEMOVERRIDE_MODULE=$PROJECTNAME;_DLL_EXT=$_DLL_EXT"
 		$PreprocessorDefinitions		"$BASE;DEDICATED" [$DEDICATED]
 		// the 10240 in the following line is the output of `sysctl -n kern.maxfilesperproc`

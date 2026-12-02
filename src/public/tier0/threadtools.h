@@ -126,7 +126,7 @@ extern bool gbCheckNotMultithreaded;
 
 const unsigned TT_INFINITE = 0xffffffff;
 
-#ifdef PLATFORM_64BITS
+#if defined(PLATFORM_64BITS) && !defined(OSX)
 typedef uint64 ThreadId_t;
 #else
 typedef uint32 ThreadId_t;
@@ -1692,7 +1692,14 @@ protected:
 
 	// Allow for custom start waiting
 	virtual bool WaitForCreateComplete( CThreadEvent *pEvent );
-	const ThreadId_t GetThreadID() const { return (ThreadId_t)m_threadId; }
+	const ThreadId_t GetThreadID() const
+	{
+#ifdef OSX
+		return m_threadId ? pthread_mach_thread_np(m_threadId) : 0;
+#else
+		return (ThreadId_t)m_threadId;
+#endif
+	}
 
 #ifdef PLATFORM_WINDOWS
 	const ThreadHandle_t GetThreadHandle() const { return (ThreadHandle_t)m_hThread; }

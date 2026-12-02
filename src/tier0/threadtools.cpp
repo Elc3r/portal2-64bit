@@ -503,6 +503,9 @@ ThreadId_t ThreadGetCurrentId()
 	sys_ppu_thread_t th = 0;
 	sys_ppu_thread_get_id( &th );
 	return th;
+#elif defined(OSX)
+	// Mach thread names fit the 32-bit owner fields used by the locks.
+	return pthread_mach_thread_np( pthread_self() );
 #elif defined(POSIX)
 	return (ThreadId_t)pthread_self();
 #else
@@ -1841,7 +1844,7 @@ bool ThreadInterlockedAssignIf( long volatile *pDest, long value, long comperand
 	return __sync_bool_compare_and_swap( pDest, comperand, value );
 }
 
-#if !defined( USE_INTRINSIC_INTERLOCKED ) 
+#if !defined( USE_INTRINSIC_INTERLOCKED ) || defined( PLATFORM_64BITS )
 void *ThreadInterlockedExchangePointer( void * volatile *pDest, void *value )
 {
 	return __sync_lock_test_and_set( pDest, value );
@@ -1860,15 +1863,7 @@ bool ThreadInterlockedAssignPointerIf( void * volatile *pDest, void *value, void
 
 int64 ThreadInterlockedCompareExchange64( int64 volatile *pDest, int64 value, int64 comperand )
 {
-#if defined(OSX)
-	int64 retVal = *pDest;
-	if ( OSAtomicCompareAndSwap64( comperand, value, pDest ) )
-		retVal = *pDest;
-	
-	return retVal;
-#else
-	return __sync_val_compare_and_swap( pDest, comperand, value  );
-#endif
+	return __sync_val_compare_and_swap( pDest, comperand, value );
 }
 
 bool ThreadInterlockedAssignIf64( int64 volatile * pDest, int64 value, int64 comperand ) 
@@ -2657,9 +2652,9 @@ int CWorkerThread::BoostPriority()
 	if (iNewPriority > iInitialPriority)
 		ThreadSetPriority( GetThreadHandle(), iNewPriority);
 #elif !defined( _PS3 )
-	const int iNewPriority = ThreadGetPriority( (ThreadHandle_t)GetThreadID() );
+	const int iNewPriority = ThreadGetPriority( GetThreadHandle() );
 	if (iNewPriority > iInitialPriority)
-		ThreadSetPriority( (ThreadHandle_t)GetThreadID(), iNewPriority);
+		ThreadSetPriority( GetThreadHandle(), iNewPriority);
 #endif
 
 	return iInitialPriority;

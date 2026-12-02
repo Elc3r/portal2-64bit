@@ -313,7 +313,11 @@ inline void CCycleCount::Init( uint64 cycles )
 
 inline void CCycleCount::Sample()
 {
-#ifdef COMPILER_MSVC64
+#if defined(__aarch64__)
+	struct timespec now;
+	clock_gettime( CLOCK_MONOTONIC, &now );
+	m_Int64 = uint64(now.tv_sec) * 1000000000ULL + now.tv_nsec;
+#elif defined(COMPILER_MSVC64)
 	unsigned __int64* pSample = (unsigned __int64*)&m_Int64;
 	*pSample = __rdtsc(); 
 	//		Msg( "Sample = %I64x", pSample ); 

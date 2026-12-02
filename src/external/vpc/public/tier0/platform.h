@@ -90,6 +90,7 @@
 	#include <string.h>
 #ifdef OSX
 	#include <signal.h>
+	#include <time.h>
 #endif
 
 #endif
@@ -928,7 +929,9 @@ typedef void * HINSTANCE;
 //-----------------------------------------------------------------------------
 // Used to break into the debugger
 //-----------------------------------------------------------------------------
-#ifdef COMPILER_MSVC64
+#if defined(__aarch64__)
+	#define DebuggerBreak() __builtin_trap()
+#elif defined(COMPILER_MSVC64)
 	#define DebuggerBreak()		__debugbreak()
 #elif COMPILER_MSVC32
 	#define DebuggerBreak()		__asm { int 3 }
@@ -1058,7 +1061,7 @@ PLATFORM_INTERFACE void Plat_MessageBox( const char *pTitle, const tchar *pMessa
 #define _wtoi64(arg) wcstoll(arg, NULL, 10)
 
 #ifndef _PS3
-typedef uint32 HMODULE;
+typedef uintp HMODULE;
 #endif
 typedef void *HANDLE;
 #define __cdecl
@@ -1161,7 +1164,7 @@ typedef int socklen_t;
 // Works for PS3 
 	inline void SetupFPUControlWord()
 	{
-#ifdef _PS3
+#if defined(_PS3) || defined(__aarch64__)
 // TODO: PS3 compiler spits out the following errors:
 // C:/tmp/ccIN0aaa.s: Assembler messages:
 // C:/tmp/ccIN0aaa.s(80): Error: Unrecognized opcode: `fnstcw'

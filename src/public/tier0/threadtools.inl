@@ -75,7 +75,7 @@ INLINE_ON_PS3 const char *CThread::GetName()
 #elif defined( _PS3 )
 		snprintf( m_szName, sizeof(m_szName) - 1, "Thread(%p)", this );
 #elif defined( POSIX )
-		_snprintf( m_szName, sizeof(m_szName) - 1, "Thread(%p/0x%x)", this, (uint)m_threadId );
+		_snprintf( m_szName, sizeof(m_szName) - 1, "Thread(%p/0x%llx)", this, (unsigned long long)(uintp)m_threadId );
 #endif
 		m_szName[sizeof(m_szName) - 1] = 0;
 	}
@@ -361,9 +361,9 @@ INLINE_ON_PS3 bool CThread::SetPriority(int priority)
 // Suspend a thread
 INLINE_ON_PS3 unsigned CThread::Suspend()
 {
-	AssertMsg( ThreadGetCurrentId() == (ThreadId_t)m_threadId, "Cannot call CThread::Suspend from outside thread" );
+	AssertMsg( ThreadGetCurrentId() == GetThreadID(), "Cannot call CThread::Suspend from outside thread" );
 
-	if ( ThreadGetCurrentId() != (ThreadId_t)m_threadId )
+	if ( ThreadGetCurrentId() != GetThreadID() )
 	{
 		DebuggerBreakIfDebugging();
 	}

@@ -381,8 +381,9 @@ void CSolutionGenerator_Xcode::EmitBuildSettings( const char *pszProjectName, co
 	Write( "ARCHS = (\n" );
 	{
 		++m_nIndent;
-		Write( "i386,\n" );
-		if ( Q_strlen( pKV->GetString( g_pOption_BuildMultiArch, "" ) ) )
+		const bool bOSX64 = g_pVPC->IsPlatformDefined( "OSX64" );
+		Write( bOSX64 ? "x86_64,\n" : "i386,\n" );
+		if ( !bOSX64 && Q_strlen( pKV->GetString( g_pOption_BuildMultiArch, "" ) ) )
 		{
 			Write( "x86_64,\n" );
 		}
@@ -478,8 +479,9 @@ void CSolutionGenerator_Xcode::EmitBuildSettings( const char *pszProjectName, co
         Q_StripPrecedingAndTrailingWhitespace( sIncludeDir );
 #endif
 
-        Write( "USER_HEADER_SEARCH_PATHS = (\n" );
+        Write( "HEADER_SEARCH_PATHS = (\n" );
         ++m_nIndent;
+        Write( "\"$(inherited)\",\n" );
 #ifdef STEAM
         Write( "\"%s\",\n", sIncludeDir );
 #endif
@@ -1430,6 +1432,7 @@ void CSolutionGenerator_Xcode::GenerateSolutionFile( const char *pSolutionFilena
                             --m_nIndent;
                             Write( ");\n" );
 							Write( "name = \"Post-Build Step\";\n" );
+							Write( "alwaysOutOfDate = 1;\n" );
                             Write( "outputPaths = (\n" );
                             ++m_nIndent;
                             {
@@ -1464,19 +1467,18 @@ void CSolutionGenerator_Xcode::GenerateSolutionFile( const char *pSolutionFilena
 								  "fi\\n"
                                   "OUTPUTFILE=%s\\n"
                                   "POST_BUILD_COMMAND=%s\\n"
+                                  "mkdir -p \\\"$(dirname \\\"$OUTPUTFILE\\\")\\\"\\n"
                                   "if [ \\\"$POST_BUILD_COMMAND\\\" != \\\"\\\" ]; then\\n"
                                   "  ${POST_BUILD_COMMAND}\\n"
                                   "fi\\n"
-                                  "if [ \\\"${TARGET_BUILD_DIR}/${FULL_PRODUCT_NAME}\\\" -ot \\\"$OUTPUTFILE\\\" ]; then\\n"
-				  "  echo \\\"${TARGET_BUILD_DIR}/${FULL_PRODUCT_NAME} is older than $OUTPUTFILE, skipping publish...\\\"\\n"
-				  "  exit 0\\n"
-				  "fi\\n"
+				  "if [ -z \\\"$VALVE_NO_AUTO_P4\\\" ]; then\\n"
 				  "P4_EDIT_CHANGELIST_CMD=\\\"p4 changes -c $(p4 client -o | grep ^Client | cut -f 2) -s pending | fgrep 'POSIX Auto Checkout' | cut -d' ' -f 2 | tail -n 1\\\"\\n"
 				  "P4_EDIT_CHANGELIST=$(eval \\\"$P4_EDIT_CHANGELIST_CMD\\\")\\n"
 				  "if [ -z \\\"$P4_EDIT_CHANGELIST\\\" ]; then\\n"
 				  "  P4_EDIT_CHANGELIST=$(echo -e \\\"Change: new\\\\nDescription: POSIX Auto Checkout\\\" | p4 change -i | cut -f 2 -d ' ')\\n"
                                   "fi\\n"
 
+				  "fi\\n"
 				  "if [ -f \\\"$OUTPUTFILE\\\" -o -d \\\"$OUTPUTFILE.dSYM\\\" ]; then\\n"
 				  "  if [ -z \\\"$VALVE_NO_AUTO_P4\\\" ]; then\\n"
                                   "    p4 edit -c \\\"$P4_EDIT_CHANGELIST\\\" \\\"$OUTPUTFILE...\\\" | grep -v \\\"also opened\\\"\\n"

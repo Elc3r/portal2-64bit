@@ -366,7 +366,7 @@ inline vec_t BitsToFloat( uint32 i )
 	union Convertor_t
 	{
 		vec_t f;
-		unsigned long ul;
+		uint32 ul;
 	}tmp;
 	switch( false ) { case false: ; case (sizeof( tmp ) == 4 && sizeof( tmp.f ) == 4 && sizeof( tmp.ul ) == 4 ):; };
 	tmp.ul = i;
