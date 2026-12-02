@@ -549,6 +549,5 @@ CUtlString CUtlString::operator+( const char *pOther ) const
 //-----------------------------------------------------------------------------
 void CUtlString::Append( const char *pchAddition )
 {
-	CUtlString s = *this;
-	s += pchAddition;
+	*this += pchAddition;
 }

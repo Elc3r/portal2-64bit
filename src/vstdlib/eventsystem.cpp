@@ -415,7 +415,7 @@ void CEventSystem::DestroyEventQueue( EventQueue_t hQueue )
 	if ( pEventQueue->RefCount() != 0 )
 	{
 		// This means it's still sitting in a listener list
-		Warning( "Perf warning: Forgot to unregister listeners on event queue %X\n", (int)hQueue );
+		Warning( "Perf warning: Forgot to unregister listeners on event queue %p\n", (void *)hQueue );
 
 		int nCount = m_EventIds.Count();
 		UtlTSHashHandle_t *pHandles = (UtlTSHashHandle_t*)stackalloc( nCount * sizeof(UtlTSHashHandle_t) );

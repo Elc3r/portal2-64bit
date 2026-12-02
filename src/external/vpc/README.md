@@ -83,13 +83,53 @@ tables across memory pools, binary pointer buffering, Unicode conversion,
 CRC32/MD5 reference values, console variables and queued commands, old/new bit
 readers, LZSS round trips, CPU feature detection, and contended pointer arithmetic.
 It uses the real interfaces library for the console code. KeyValues runtime
-integration still needs vstdlib; this test does not provide a replacement for it.
+integration with the real vstdlib provider is covered by the vstdlib test below.
 
 CRC fields remain 32 bits on LP64, while platforms whose `unsigned long` was
 already 32 bits retain their original CRC typedef. Existing KeyValues/KVPacker
 binary `TYPE_PTR` fields retain their legacy 32-bit wire format; they are not a
 portable way to serialize arbitrary 64-bit addresses. CUtlBuffer's native binary
 pointer read/write operations do preserve the full pointer width.
+
+## Verified Intel vstdlib build
+
+Generate the shared vstdlib library with its dependencies:
+
+```sh
+./devtools/bin/vpc /osx64 +tier0 +tier1 +interfaces +vstdlib /mksln vstdlib_osx64 /nop4add
+xcodebuild -project vstdlib_osx64.xcodeproj -scheme All \
+  -configuration Release -derivedDataPath build/xcode-intel \
+  -destination 'generic/platform=macOS' CODE_SIGNING_ALLOWED=NO build
+python3 devtools/test_vstdlib_macos.py --configuration Release
+python3 devtools/test_tier1_macos.py --configuration Release
+python3 devtools/test_tier0_macos.py --configuration Release
+```
+
+Both Debug and Release are verified under Rosetta on this Apple Silicon Mac.
+Replace `Release` with `Debug` in the build and test commands for that configuration.
+The Xcode product is `build/xcode-intel/Build/Products/Release/libvstdlib.dylib`;
+the post-build step also publishes it to `../game/bin/libvstdlib.dylib` alongside
+tier0. Run the Release build last to leave Release libraries in that directory.
+
+The integration test loads the real vstdlib factory and tests KeyValues allocation,
+copying, text parsing, binary/KVPacker round trips, 64-bit in-memory pointers and
+integers, and concurrent symbol allocation. It also exercises deterministic random
+numbers, all six Unicode conversion directions (including bounded and invalid
+input), console registration and lookup, worker-thread jobs, queued event callbacks,
+child-process output and exit status, and nested coroutines with overlapping stack
+restoration, cancellation, and repeated thread-local cleanup. Use `--section` with
+`keyvalues`, `random`, `cvar`, `jobs`, `events`, `processes`, or `coroutines` to isolate
+a group. The test executable uses optimization in Release and debug symbols in Debug.
+
+The port fixes pointer-sized registry handles, function-pointer callback casts,
+POSIX iconv lengths/results, and coroutine stack capture and padding on x86-64.
+Coroutine restoration and longjmp share a separate stack frame so Debug builds
+can retain stack-protector checks while switching overlapping stacks.
+Process utilities now wait for their own child PIDs without installing a global
+SIGCHLD handler that consumes `popen` statuses, and return decoded exit codes.
+The process integration test also exposed a bug in `CUtlString::Append`, which
+now modifies its receiver instead of a temporary copy. These remain component tests; they do
+not establish that the full engine can build or launch.
 
 An ARM64 engine target, engine platform fixes, and missing engine dependencies
 are separate work. Building an ARM64 VPC executable does not port the engine.

@@ -617,7 +617,7 @@ FUNC_GENERATE_ALL_BUT0( DEFINE_FUNCTOR_DATA_TEMPLATE );
 		virtual bool IsEqual( CFunctorCallback *pSrc ) const { return !Q_stricmp( GetImplClassName(), pSrc->GetImplClassName() ) && ( m_pfnProxied == static_cast< CFunctorCallback##N * >( pSrc )->m_pfnProxied ); } \
 		virtual void ComputeValidationString( char *pString, size_t nBufLen ) const { FUNC_VALIDATION_STRING_##N } \
 		virtual const char *GetImplClassName() const { return "CFunctorCallback" #N; } \
-		virtual const void *GetTarget() const { return m_pfnProxied; } \
+		virtual const void *GetTarget() const { return reinterpret_cast<const void *>(m_pfnProxied); } \
 	private: \
 		Callback_t m_pfnProxied; \
 	}

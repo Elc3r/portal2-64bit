@@ -31,13 +31,62 @@ public:
 }s_dummyInitL10N;
 #endif
 
+#if defined(POSIX) && !defined(_PS3)
+// Convert bounded input, report output code units (including the terminator),
+// and leave an empty destination on failure. iconv reports substitutions, not
+// the length written, and its size arguments are remaining byte counts.
+static int ConvertText(const char *toEncoding, const char *fromEncoding,
+    const void *input, size_t inputBytes, void *output, int outputBytes, size_t unitBytes)
+{
+    if (!input || !output || outputBytes < int(unitBytes) || inputBytes == 0)
+        return 0;
+    memset(output, 0, unitBytes);
+    iconv_t converter = iconv_open(toEncoding, fromEncoding);
+    if (converter == (iconv_t)-1)
+        return 0;
+    char *source = const_cast<char *>(static_cast<const char *>(input));
+    char *destination = static_cast<char *>(output);
+    size_t inputRemaining = inputBytes, outputRemaining = size_t(outputBytes);
+    size_t result = iconv(converter, &source, &inputRemaining, &destination, &outputRemaining);
+    iconv_close(converter);
+    size_t written = size_t(outputBytes) - outputRemaining;
+    if (result == size_t(-1) || inputRemaining != 0 || written % unitBytes != 0)
+    {
+        memset(output, 0, unitBytes);
+        return 0;
+    }
+    bool terminated = written >= unitBytes;
+    for (size_t i = 0; terminated && i < unitBytes; ++i)
+        terminated = destination[-int(unitBytes) + int(i)] == 0;
+    if (!terminated)
+    {
+        if (outputRemaining < unitBytes)
+        {
+            memset(output, 0, unitBytes);
+            return 0;
+        }
+        memset(destination, 0, unitBytes);
+        written += unitBytes;
+    }
+    return int(written / unitBytes);
+}
+
+static size_t UCS2StringBytes(const ucs2 *text)
+{
+    const ucs2 *end = text;
+    while (*end) ++end;
+    return size_t(end - text + 1) * sizeof(ucs2);
+}
+#endif
+
 //-----------------------------------------------------------------------------
 // Purpose: Converts a UTF8 string into a unicode string
 //-----------------------------------------------------------------------------
 int V_UTF8ToUnicode( const char *pUTF8, wchar_t *pwchDest, int cubDestSizeInBytes )
 {
-	if ( !pUTF8 )
+	if (!pUTF8 || !pwchDest || cubDestSizeInBytes < int(sizeof(wchar_t)))
 		return 0;
+
 
 	AssertValidStringPtr(pUTF8);
 	AssertValidWritePtr(pwchDest);
@@ -51,22 +100,7 @@ int V_UTF8ToUnicode( const char *pUTF8, wchar_t *pwchDest, int cubDestSizeInByte
 	Assert( result == ConversionOK );
 	cchResult *= sizeof( uint16 );
 #elif POSIX
-	iconv_t conv_t = iconv_open( "UTF-32LE", "UTF-8" );
-	int cchResult = -1;
-	size_t nLenUnicde = cubDestSizeInBytes;
-	size_t nMaxUTF8 = strlen(pUTF8) + 1;
-	char *pIn = (char *)pUTF8;
-	char *pOut = (char *)pwchDest;
-	if ( conv_t > 0 )
-	{
-		cchResult = 0;
-		cchResult = iconv( conv_t, &pIn, &nMaxUTF8, &pOut, &nLenUnicde );
-		iconv_close( conv_t );
-		if ( (int)cchResult < 0 )
-			cchResult = 0;
-		else
-			cchResult = nMaxUTF8;
-	}
+	int cchResult = ConvertText("UTF-32LE", "UTF-8", pUTF8, strlen(pUTF8) + 1, pwchDest, cubDestSizeInBytes, sizeof(wchar_t));
 #endif
 	pwchDest[(cubDestSizeInBytes / sizeof(wchar_t)) - 1] = 0;
 	return cchResult;
@@ -77,6 +111,9 @@ int V_UTF8ToUnicode( const char *pUTF8, wchar_t *pwchDest, int cubDestSizeInByte
 //-----------------------------------------------------------------------------
 int V_UnicodeToUTF8( const wchar_t *pUnicode, char *pUTF8, int cubDestSizeInBytes )
 {
+	if (!pUnicode || !pUTF8 || cubDestSizeInBytes < int(1))
+		return 0;
+
 	AssertValidStringPtr(pUTF8, cubDestSizeInBytes);
 	AssertValidReadPtr(pUnicode);
 
@@ -92,26 +129,7 @@ int V_UnicodeToUTF8( const wchar_t *pUnicode, char *pUTF8, int cubDestSizeInByte
 	L10nResult result = UCS2stoUTF8s( ( const uint16 *) pUnicode, &cchSrc, ( uint8 * ) pUTF8, &cchResult );
 	Assert( result == ConversionOK );
 #elif POSIX
-	int cchResult = 0;
-	if ( pUnicode && pUTF8 )
-	{
-		iconv_t conv_t = iconv_open( "UTF-8", "UTF-32LE" );
-		int cchResult = -1;
-		size_t nLenUnicde = ( wcslen(pUnicode) + 1 ) * sizeof(wchar_t); // 4 bytes per wchar vs. 1 byte for utf8 for simple english
-		size_t nMaxUTF8 = cubDestSizeInBytes;
-		char *pIn = (char *)pUnicode;
-		char *pOut = (char *)pUTF8;
-		if ( conv_t > 0 )
-		{
-			cchResult = 0;
-			cchResult = iconv( conv_t, &pIn, &nLenUnicde, &pOut, &nMaxUTF8 );
-			iconv_close( conv_t );
-			if ( (int)cchResult < 0 )
-				cchResult = 0;
-			else
-				cchResult = nMaxUTF8;
-		}
-	}
+	int cchResult = ConvertText("UTF-8", "UTF-32LE", pUnicode, (wcslen(pUnicode) + 1) * sizeof(wchar_t), pUTF8, cubDestSizeInBytes, 1);
 #endif
 
 	if ( cubDestSizeInBytes > 0 )
@@ -128,6 +146,9 @@ int V_UnicodeToUTF8( const wchar_t *pUnicode, char *pUTF8, int cubDestSizeInByte
 //-----------------------------------------------------------------------------
 int V_UCS2ToUnicode( const ucs2 *pUCS2, wchar_t *pUnicode, int cubDestSizeInBytes )
 {
+	if (!pUCS2 || !pUnicode || cubDestSizeInBytes < int(sizeof(wchar_t)))
+		return 0;
+
 	AssertValidWritePtr(pUnicode);
 	AssertValidReadPtr(pUCS2);
 	
@@ -137,22 +158,7 @@ int V_UCS2ToUnicode( const ucs2 *pUCS2, wchar_t *pUnicode, int cubDestSizeInByte
 	int cchResult = MIN( (lenUCS2+1)*( int )sizeof(ucs2), cubDestSizeInBytes );
 	V_wcsncpy( (wchar_t*)pUCS2, pUnicode, cchResult );
 #else
-	iconv_t conv_t = iconv_open( "UCS-4LE", "UCS-2LE" );
-	int cchResult = -1;
-	size_t nLenUnicde = cubDestSizeInBytes;
-	size_t nMaxUTF8 = cubDestSizeInBytes;
-	char *pIn = (char *)pUCS2;
-	char *pOut = (char *)pUnicode;
-	if ( conv_t > 0 )
-	{
-		cchResult = 0;
-		cchResult = iconv( conv_t, &pIn, &nLenUnicde, &pOut, &nMaxUTF8 );
-		iconv_close( conv_t );
-		if ( (int)cchResult < 0 )
-			cchResult = 0;
-		else
-			cchResult = nMaxUTF8;
-	}
+	int cchResult = ConvertText("UTF-32LE", "UCS-2LE", pUCS2, UCS2StringBytes(pUCS2), pUnicode, cubDestSizeInBytes, sizeof(wchar_t));
 #endif
 	pUnicode[(cubDestSizeInBytes / sizeof(wchar_t)) - 1] = 0;
 	return cchResult;	
@@ -165,27 +171,15 @@ int V_UCS2ToUnicode( const ucs2 *pUCS2, wchar_t *pUnicode, int cubDestSizeInByte
 //-----------------------------------------------------------------------------
 int V_UnicodeToUCS2( const wchar_t *pUnicode, int cubSrcInBytes, char *pUCS2, int cubDestSizeInBytes )
 {
+	if (!pUnicode || !pUCS2 || cubDestSizeInBytes < int(sizeof(ucs2)))
+		return 0;
+
 	 // TODO: MACMERGE: Figure out how to convert from 2-byte Win32 wchars to platform wchar_t type that can be 4 bytes
 #if defined( _WIN32 ) || defined( _PS3 )
 	int cchResult = MIN( cubSrcInBytes, cubDestSizeInBytes );
 	V_wcsncpy( (wchar_t*)pUCS2, pUnicode, cchResult );
 #elif defined (POSIX)
-	iconv_t conv_t = iconv_open( "UCS-2LE", "UTF-32LE" );
-	size_t cchResult = -1;
-	size_t nLenUnicde = cubSrcInBytes;
-	size_t nMaxUCS2 = cubDestSizeInBytes;
-	char *pIn = (char*)pUnicode;
-	char *pOut = pUCS2;
-	if ( conv_t > 0 )
-	{
-		cchResult = 0;
-		cchResult = iconv( conv_t, &pIn, &nLenUnicde, &pOut, &nMaxUCS2 );
-		iconv_close( conv_t );
-		if ( (int)cchResult < 0 )
-			cchResult = 0;
-		else
-			cchResult = cubSrcInBytes / sizeof( wchar_t );
-	}
+	int cchResult = ConvertText("UCS-2LE", "UTF-32LE", pUnicode, cubSrcInBytes > 0 ? size_t(cubSrcInBytes) : 0, pUCS2, cubDestSizeInBytes, sizeof(ucs2));
 #endif
 	return cchResult;	
 }
@@ -201,6 +195,9 @@ int V_UnicodeToUCS2( const wchar_t *pUnicode, int cubSrcInBytes, char *pUCS2, in
 //-----------------------------------------------------------------------------
 VSTRTOOLS_INTERFACE int V_UCS2ToUTF8( const ucs2 *pUCS2, char *pUTF8, int cubDestSizeInBytes )
 {
+	if (!pUCS2 || !pUTF8 || cubDestSizeInBytes < int(1))
+		return 0;
+
 	AssertValidStringPtr(pUTF8, cubDestSizeInBytes);
 	AssertValidReadPtr(pUCS2);
 	Assert( cubDestSizeInBytes >= 1 ); // must have at least 1 byte to write the terminator character
@@ -214,22 +211,7 @@ VSTRTOOLS_INTERFACE int V_UCS2ToUTF8( const ucs2 *pUCS2, char *pUTF8, int cubDes
 	L10nResult result = UCS2stoUTF8s( ( const uint16 *) pUCS2, &cchSrc, ( uint8 * ) pUTF8, &cchResult );
 	Assert( result == ConversionOK );
 #elif defined(POSIX)
-	iconv_t conv_t = iconv_open( "UTF-8", "UCS-2LE" );
-	size_t cchResult = -1;
-	size_t nLenUnicde = cubDestSizeInBytes;
-	size_t nMaxUTF8 = cubDestSizeInBytes;
-	char *pIn = (char *)pUCS2;
-	char *pOut = (char *)pUTF8;
-	if ( conv_t > 0 )
-	{
-		cchResult = 0;
-		cchResult = iconv( conv_t, &pIn, &nLenUnicde, &pOut, &nMaxUTF8 );
-		iconv_close( conv_t );
-		if ( (int)cchResult < 0 )
-			cchResult = 0;
-		else
-			cchResult = nMaxUTF8;
-	}
+	int cchResult = ConvertText("UTF-8", "UCS-2LE", pUCS2, UCS2StringBytes(pUCS2), pUTF8, cubDestSizeInBytes, 1);
 #endif
 	pUTF8[cubDestSizeInBytes - 1] = '\0';
 	return cchResult;	
@@ -241,6 +223,9 @@ VSTRTOOLS_INTERFACE int V_UCS2ToUTF8( const ucs2 *pUCS2, char *pUTF8, int cubDes
 //-----------------------------------------------------------------------------
 VSTRTOOLS_INTERFACE int V_UTF8ToUCS2( const char *pUTF8, int cubSrcInBytes, ucs2 *pUCS2, int cubDestSizeInBytes )
 {
+	if (!pUTF8 || !pUCS2 || cubDestSizeInBytes < int(sizeof(ucs2)))
+		return 0;
+
 	AssertValidStringPtr(pUTF8, cubDestSizeInBytes);
 	AssertValidReadPtr(pUCS2);
 
@@ -254,23 +239,7 @@ VSTRTOOLS_INTERFACE int V_UTF8ToUCS2( const char *pUTF8, int cubSrcInBytes, ucs2
 	Assert( result == ConversionOK );
 	cchResult *= sizeof( uint16 );
 #elif defined(POSIX)
-	iconv_t conv_t = iconv_open( "UCS-2LE", "UTF-8" );
-	size_t cchResult = -1;
-	size_t nLenUnicde = cubSrcInBytes;
-	size_t nMaxUTF8 = cubDestSizeInBytes;
-	char *pIn = (char *)pUTF8;
-	char *pOut = (char *)pUCS2;
-	if ( conv_t > 0 )
-	{
-		cchResult = 0;
-		cchResult = iconv( conv_t, &pIn, &nLenUnicde, &pOut, &nMaxUTF8 );
-		iconv_close( conv_t );
-		if ( (int)cchResult < 0 )
-			cchResult = 0;
-		else
-			cchResult = cubSrcInBytes;
-
-	}
+	int cchResult = ConvertText("UCS-2LE", "UTF-8", pUTF8, cubSrcInBytes > 0 ? size_t(cubSrcInBytes) : 0, pUCS2, cubDestSizeInBytes, sizeof(ucs2));
 #endif
 	pUCS2[ (cubDestSizeInBytes/sizeof(ucs2)) - 1] = 0;
 	return cchResult;	

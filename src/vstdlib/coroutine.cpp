@@ -81,7 +81,14 @@ extern "C" byte *GetStackPtr64();
 #ifdef WIN32
 #define GetStackPtr( pStackPtr )	byte *pStackPtr;	__asm mov pStackPtr, esp	
 #elif GNUC
-#define GetStackPtr( pStackPtr )	register byte *pStackPtr __asm__( "esp" )
+// Capture the actual stack pointer; a frame address omits live local variables.
+#if defined(__x86_64__)
+#define GetStackPtr( pStackPtr ) byte *pStackPtr; __asm__ __volatile__( "movq %%rsp, %0" : "=r"(pStackPtr) )
+#elif defined(__i386__)
+#define GetStackPtr( pStackPtr ) byte *pStackPtr; __asm__ __volatile__( "movl %%esp, %0" : "=r"(pStackPtr) )
+#else
+#define GetStackPtr( pStackPtr ) byte *pStackPtr = (byte *)__builtin_frame_address(0)
+#endif
 #else
 #error
 #endif
@@ -152,7 +159,10 @@ public:
 		}
 	}
 
-	FORCEINLINE void RestoreStack()
+	// Restore and jump from a fresh frame below the caller's padding. The
+	// caller's spills and stack canary may be overwritten, so control must
+	// never return to it after the copy (or check its canary before longjmp).
+	NOINLINE void RestoreStackAndJump( int iJumpCode )
 	{
 		if ( m_cubSavedStack )
 		{
@@ -195,6 +205,7 @@ public:
 #endif
 
 		}
+		longjmp( GetRegisters(), iJumpCode );
 	}
 
 	FORCEINLINE void SaveStack()
@@ -412,17 +423,19 @@ void Coroutine_ReleaseThreadMemory()
 {
 	AUTO_LOCK( g_ThreadMutexCoroutineMgr );
 
-	if ( g_ThreadLocalCoroutineMgr != NULL )
+	CCoroutineMgr *pCoroutineMgr = g_ThreadLocalCoroutineMgr;
+	if ( pCoroutineMgr )
 	{
-		int iCoroutineMgr = g_VecPCoroutineMgr.Find( g_ThreadLocalCoroutineMgr );
+		int iCoroutineMgr = g_VecPCoroutineMgr.Find( pCoroutineMgr );
 		delete g_VecPCoroutineMgr[iCoroutineMgr];
 		g_VecPCoroutineMgr.Remove( iCoroutineMgr );
+		g_ThreadLocalCoroutineMgr = NULL;
 	}
 }
 
 
 // predecs
-void Coroutine_Launch( CCoroutine &coroutine );
+void NOINLINE Coroutine_Launch( CCoroutine &coroutine );
 void Coroutine_Finish();
 
 
@@ -514,8 +527,8 @@ bool Internal_Coroutine_Continue( HCoroutine hCoroutine, const char *pchDebugMsg
 				{
 					// push ourselves down
 					int cubPush = pStackSavePoint - coroutine.m_pStackLow + 256;
-					void *pvStackGap =stackalloc( cubPush );
-					(void) (pvStackGap);
+					volatile byte *pvStackGap = (byte *)stackalloc( cubPush );
+					pvStackGap[cubPush - 1] = 0;
 				}
 			}
 
@@ -539,21 +552,17 @@ bool Internal_Coroutine_Continue( HCoroutine hCoroutine, const char *pchDebugMsg
 
 			// restore the coroutine stack
 			CoroutineDbgMsg( g_fmtstr.sprintf( "RestoreStack() %s#%x [%x - %x] (current %x)\n", coroutine.m_pchName, &coroutine, coroutine.m_pStackLow, coroutine.m_pStackHigh, pStackSavePoint ) );
-			coroutine.RestoreStack();
-			
-			// the new stack is in place, so no code here can reference local stack vars
-			// move the program counter
-			longjmp( GCoroutineMgr().GetActiveCoroutine().GetRegisters(), GCoroutineMgr().GetActiveCoroutine().m_iJumpCode );
+			coroutine.RestoreStackAndJump( coroutine.m_iJumpCode );
 		}
 		else
 		{
 
 			// set the stack pos for the new coroutine
 			// jump a long way forward on the stack
-			// this needs to be a stackalloc() instead of a static buffer, so it won't get optimized out in release build
+			// Touch the dynamic padding so the optimizer keeps the stack gap.
 			int cubGap = bInCoroutineAlready ? k_cubCoroutineStackGapSmall : k_cubCoroutineStackGap;
-			void *pvStackGap = stackalloc( cubGap );
-			(void) (pvStackGap);
+			volatile byte *pvStackGap = (byte *)stackalloc( cubGap );
+			pvStackGap[cubGap - 1] = 0;
 
 			// hasn't started yet, so launch
 			Coroutine_Launch( coroutine );
@@ -591,7 +600,7 @@ bool Coroutine_Continue( HCoroutine hCoroutine, const char *pchName )
 //-----------------------------------------------------------------------------
 // Purpose: launches a coroutine way ahead on the stack
 //-----------------------------------------------------------------------------
-void Coroutine_Launch( CCoroutine &coroutine )
+void NOINLINE Coroutine_Launch( CCoroutine &coroutine )
 {
 	// set our marker
 	GetStackPtr( pEsp );
@@ -711,18 +720,15 @@ void Coroutine_YieldToMain()
 		// restore the main thread stack
 		// allocate a bunch of stack padding so we don't kill ourselves while in stack restoration
 		GetStackPtr( pStackPtr );
-		if ( pStackPtr >= (coroutinePrev.m_pStackHigh - coroutinePrev.m_cubSavedStack) && pStackPtr <= coroutinePrev.m_pStackHigh )
+		if ( pStackPtr >= (coroutinePrev.m_pStackHigh - coroutinePrev.m_cubSavedStack) && (pStackPtr - 2048) <= coroutinePrev.m_pStackHigh )
 		{
-			void *pvStackGap = stackalloc( coroutinePrev.m_cubSavedStack );
-			(void) (pvStackGap);
+			int cubPush = coroutinePrev.m_cubSavedStack + 512;
+			volatile byte *pvStackGap = (byte *)stackalloc( cubPush );
+			pvStackGap[cubPush - 1] = 0;
 		}
 
 		CoroutineDbgMsg( g_fmtstr.sprintf( "RestoreStack() %s#%x [%x - %x]\n", coroutinePrev.m_pchName, &coroutinePrev, coroutinePrev.m_pStackLow, coroutinePrev.m_pStackHigh ) );
-		coroutinePrev.RestoreStack();
-
-		// jump back to the main thread
-		// Our stack may have been mucked with, can't use local vars anymore!
-		longjmp( GCoroutineMgr().GetPreviouslyActiveCoroutine().GetRegisters(), k_iSetJmpContinue );
+		coroutinePrev.RestoreStackAndJump( k_iSetJmpContinue );
 	}
 	else
 	{
@@ -740,12 +746,10 @@ void Coroutine_Finish()
 	CoroutineDbgMsg( g_fmtstr.sprintf( "Coroutine_Finish() %s#%x -> %s#%x\n", GCoroutineMgr().GetActiveCoroutine().m_pchName, &GCoroutineMgr().GetActiveCoroutine(), GCoroutineMgr().GetPreviouslyActiveCoroutine().m_pchName, &GCoroutineMgr().GetPreviouslyActiveCoroutine() ) );
 
 	// allocate a bunch of stack padding so we don't kill ourselves while in stack restoration
-	void *pvStackGap = stackalloc( GCoroutineMgr().GetPreviouslyActiveCoroutine().m_cubSavedStack );
-	(void) (pvStackGap);
-	GCoroutineMgr().GetPreviouslyActiveCoroutine().RestoreStack();
-
-	// go back to the main thread, signaling that we're done
-	longjmp( GCoroutineMgr().GetPreviouslyActiveCoroutine().GetRegisters(), k_iSetJmpDone );
+	int cubPush = GCoroutineMgr().GetPreviouslyActiveCoroutine().m_cubSavedStack + 512;
+	volatile byte *pvStackGap = (byte *)stackalloc( cubPush );
+	pvStackGap[cubPush - 1] = 0;
+	GCoroutineMgr().GetPreviouslyActiveCoroutine().RestoreStackAndJump( k_iSetJmpDone );
 }
 
 #ifdef STEAM

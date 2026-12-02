@@ -60,6 +60,7 @@ struct ProcessInfo_t
 {
     pid_t m_pid;
     int m_nExitCode;
+    bool m_bComplete;
     int m_pipeStdin[2];
     int m_pipeStdout[2];
     int m_pipeStderr[2];
@@ -94,7 +95,7 @@ public:
 	CProcessPipeRead m_StderrRead;
     
 	CProcessUtils *m_pProcessUtils;
-	int m_nProcessesIndex;	// Index into CProcessUtils::m_Processes.
+	intp m_nProcessesIndex;	// Index into CProcessUtils::m_Processes.
 };
 
 
@@ -119,7 +120,6 @@ public:
     
 public:
 	void OnProcessDelete( CProcess *pProcess );
-    void OnSigChild( pid_t pid, int status );
     
 private:
     
@@ -136,25 +136,6 @@ private:
 //-----------------------------------------------------------------------------
 static CProcessUtils s_ProcessUtils;
 EXPOSE_SINGLE_INTERFACE_GLOBALVAR( CProcessUtils, IProcessUtils, PROCESS_UTILS_INTERFACE_VERSION, s_ProcessUtils );
-
-void SigChldHandler( int sig )
-{
-    int status;
-    pid_t pid = wait( &status );
-    s_ProcessUtils.OnSigChild( pid, status );
-}
-
-void CProcessUtils::OnSigChild( pid_t pid, int status )
-{
-    FOR_EACH_LL( m_Processes, iProcess )
-    {
-        if ( m_Processes[iProcess]->m_Info.m_pid == pid )
-        {
-            m_Processes[iProcess]->m_Info.m_nExitCode = status;
-            break;
-        }
-    }
-}
 
 //-----------------------------------------------------------------------------
 // Returns the last error that occurred
@@ -337,7 +318,7 @@ int CProcessPipeRead::GetActualProcessOutputSize()
 		return 0;
 	}
     
-	ssize_t nCount = 0;
+	int nCount = 0;
 	if ( -1 == ioctl( m_hRead, FIONREAD, &nCount ) )
 	{
 		char buf[ 512 ];
@@ -438,40 +419,46 @@ void CProcess::Release()
 
 void CProcess::Abort()
 {
-	if ( !IsComplete() )
-	{
-		kill( m_Info.m_pid, 3 );
-	}
-
-	waitpid( m_Info.m_pid,NULL,WNOHANG); //Clear the defunct process.
+    if ( !IsComplete() )
+        kill( m_Info.m_pid, SIGKILL );
+    WaitUntilComplete();
 }
 
 bool CProcess::IsComplete()
 {
-	int ret = kill( m_Info.m_pid, 0 );
-	return ( ret == -1 && errno == ESRCH );
+    if ( !m_Info.m_bComplete )
+    {
+        int status = 0;
+        pid_t result;
+        do { result = waitpid( m_Info.m_pid, &status, WNOHANG ); }
+        while ( result == -1 && errno == EINTR );
+        if ( result == m_Info.m_pid )
+        {
+            m_Info.m_nExitCode = WIFEXITED(status) ? WEXITSTATUS(status) : 128 + WTERMSIG(status);
+            m_Info.m_bComplete = true;
+        }
+        else if ( result == -1 )
+        {
+            m_Info.m_nExitCode = -1;
+            m_Info.m_bComplete = true;
+        }
+    }
+    return m_Info.m_bComplete;
 }
 
 int CProcess::WaitUntilComplete()
 {
-	ProcessInfo_t &info = m_Info;
-    
-	if ( info.m_pipeStdout[0] == -1 )
-	{
-		waitpid( info.m_pid, &info.m_nExitCode, 0 );
-	}
-	else
-	{
-		while ( 0 == kill( m_Info.m_pid, 0 ) )
-		{
-			m_StdoutRead.CacheOutput();
-			if ( m_StderrRead.IsValid() )
-				m_StderrRead.CacheOutput();
-		}
-		waitpid( m_Info.m_pid,NULL,WNOHANG); //Clear the defunct process.
-	}
-    
-	return info.m_nExitCode;
+    // Drain both pipes while waiting so a child cannot block on a full pipe.
+    do
+    {
+        if ( m_StdoutRead.IsValid() ) m_StdoutRead.CacheOutput();
+        if ( m_StderrRead.IsValid() ) m_StderrRead.CacheOutput();
+        if ( IsComplete() ) break;
+        ThreadSleep( 1 );
+    } while ( true );
+    if ( m_StdoutRead.IsValid() ) m_StdoutRead.CacheOutput();
+    if ( m_StderrRead.IsValid() ) m_StderrRead.CacheOutput();
+    return m_Info.m_nExitCode;
 }
 
 int CProcess::WriteStdin( char *pBuf, int nBufLen )
@@ -499,7 +486,7 @@ IPipeRead* CProcess::GetStderr()
 
 int CProcess::GetExitCode()
 {
-	if ( 0 == kill( m_Info.m_pid, 0 ) )
+	if ( !IsComplete() )
 		return -1;
 	
 	return m_Info.m_nExitCode;
@@ -515,18 +502,8 @@ InitReturnVal_t CProcessUtils::Init()
 	if ( nRetVal != INIT_OK )
 		return nRetVal;
     
-    struct sigaction sa;
-    // only signal us when a child has exited, not stopped
-    sa.sa_flags = SA_NOCLDSTOP;
-    sa.sa_handler = SigChldHandler;
-    sigaction( SIGCHLD, &sa, NULL );
-
-	// make sure that SIGCHLD is active, we need it so we don't zombie processes
-	sigset_t sigset;
-	sigemptyset( &sigset );
-	sigaddset( &sigset, SIGCHLD );
-	sigprocmask( SIG_UNBLOCK, &sigset, NULL );
-	
+    // Reap only children owned by IProcess in IsComplete/WaitUntilComplete.
+    // A global SIGCHLD handler would steal statuses from popen and other users.
 	m_bInitialized = true;
 	return INIT_OK;
 }
@@ -554,6 +531,10 @@ void CProcessUtils::OnProcessDelete( CProcess *pProcess )
 
 CProcess *CProcessUtils::CreateProcess( int argc, const char **argv, ProcessInfo_t &info, int fFlags, const char *pWorkingDir )
 {
+    CUtlVector<const char *> terminatedArgs;
+    for ( int i = 0; i < argc && argv[i]; ++i ) terminatedArgs.AddToTail( argv[i] );
+    terminatedArgs.AddToTail( NULL );
+    argv = terminatedArgs.Base();
     CUtlString sWorkingDir = pWorkingDir;
     V_FixSlashes( sWorkingDir.Get() );
     
@@ -565,7 +546,8 @@ CProcess *CProcessUtils::CreateProcess( int argc, const char **argv, ProcessInfo
     
     // put the current working directory first in the (dy)ld librarypath
     CFmtStr szDynamicLibPathVal;
-    szDynamicLibPathVal.sprintf( "%s:%s", sWorkingDir.Get(), getenv( k_szDynamicLibPathVar ) );
+    const char *pLibraryPath = getenv( k_szDynamicLibPathVar );
+    szDynamicLibPathVal.sprintf( "%s:%s", sWorkingDir.Get(), pLibraryPath ? pLibraryPath : "" );
 
     switch ( pid_t pid = fork() ) 
     {
@@ -613,6 +595,12 @@ CProcess *CProcessUtils::CreateProcess( int argc, const char **argv, ProcessInfo
         {
             /* parent */
             info.m_pid = pid;
+            // Keep only the parent ends; closed descriptors must not be closed
+            // again later after their numbers have been reused.
+            if ( info.m_pipeStdin[0] != -1 ) close( info.m_pipeStdin[0] );
+            if ( info.m_pipeStdout[1] != -1 ) close( info.m_pipeStdout[1] );
+            if ( info.m_pipeStderr[1] != -1 ) close( info.m_pipeStderr[1] );
+            info.m_pipeStdin[0] = info.m_pipeStdout[1] = info.m_pipeStderr[1] = -1;
             CProcess *pProcess = new CProcess( this, info );
             
             pProcess->m_nProcessesIndex = m_Processes.AddToTail( pProcess );
@@ -736,8 +724,11 @@ IProcess* CProcessUtils::StartProcess( int argc, const char **argv, int fFlags, 
     }
 
 	ProcessInfo_t info;
+    info.m_fFlags = fFlags;
+    info.m_nExitCode = -1;
+    info.m_bComplete = false;
     
-    for ( int i = 0; i < argc; ++i )
+    for ( int i = 0; i < argc && argv[i]; ++i )
 	{
 		info.m_CommandLine += argv[i];
 		if ( i != argc-1 )
@@ -821,11 +812,13 @@ int CProcessUtils::SimpleRunProcess( const char *pCommandLine, const char *pWork
             pStdout->Append( rgchBuf );
         }
             
-        return pclose( fOutput );
+        int status = pclose( fOutput );
+        return status == -1 ? -1 : ( WIFEXITED(status) ? WEXITSTATUS(status) : 128 + WTERMSIG(status) );
     }
     else 
     {
-        return system( pCommandLine );
+        int status = system( sCommandLine );
+        return status == -1 ? -1 : ( WIFEXITED(status) ? WEXITSTATUS(status) : 128 + WTERMSIG(status) );
     }
 }
 

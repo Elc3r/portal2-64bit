@@ -1160,7 +1160,7 @@ CConCommandHash::CCommandHashHandle_t CConCommandHash::Insert( ConCommandBase *c
 CConCommandHash::CCommandHashHandle_t CConCommandHash::FastInsert( ConCommandBase *cmd )
 {
 	// Get a new element from the pool.
-	int iHashData = m_aDataPool.Alloc( true );
+	CCommandHashHandle_t iHashData = m_aDataPool.Alloc( true );
 	HashEntry_t * RESTRICT pHashData = &m_aDataPool[iHashData];
 	if ( !pHashData )
 		return InvalidHandle();
