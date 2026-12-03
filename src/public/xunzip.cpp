@@ -122,8 +122,18 @@
 #if !defined( _T )
 #define _T( arg ) arg
 #endif
+// POSIX descriptor adapter updated for 64-bit builds. ZIP_HANDLE encodes an
+// integer file descriptor, while the actual ZIP and memory handles are pointers.
+static int ZipFileDescriptor( void *handle )
+{
+	return static_cast<int>( reinterpret_cast<intp>( handle ) );
+}
+static void *ZipFileHandle( int descriptor )
+{
+	return reinterpret_cast<void *>( static_cast<intp>( descriptor ) );
+}
 #define INVALID_HANDLE_VALUE (void*)-1
-#define CloseHandle( arg ) close( (int) arg )
+#define CloseHandle( arg ) close( ZipFileDescriptor( arg ) )
 #if !defined(_PS3) && !defined(POSIX)
 #define ZeroMemory( ptr, size ) memset( ptr, 0, size )
 #endif
@@ -135,15 +145,15 @@
 #define FILE_BEGIN SEEK_SET
 #define FILE_END SEEK_END
 #endif
-#define SetFilePointer( handle, pos, ign, dir ) lseek( (int) handle, pos, dir )
+#define SetFilePointer( handle, pos, ign, dir ) lseek( ZipFileDescriptor( handle ), pos, dir )
 bool ReadFile( void *handle, void *outbuf, unsigned int toread, DWORD *nread, void *ignored )
 {
-	*nread = read( (int) handle, outbuf, toread );
+	*nread = read( ZipFileDescriptor( handle ), outbuf, toread );
 	return *nread == toread;
 }
 bool WriteFile( void *handle, void *buf, unsigned int towrite, DWORD *written, void *ignored )
 {
-	*written = write( (int) handle, buf, towrite );
+	*written = write( ZipFileDescriptor( handle ), buf, towrite );
 	return *written == towrite;
 }
 
@@ -2801,8 +2811,9 @@ LUFILE *lufopen(void *z,unsigned int len,DWORD flags,ZRESULT *err)
 			*err=ZR_NODUPH;
 			return NULL;
 #else
-			h = (void*) dup( (int)hf );
-			res = (int) dup >= 0;
+			int descriptor = dup( ZipFileDescriptor( hf ) );
+			h = ZipFileHandle( descriptor );
+			res = descriptor >= 0;
 #endif
 			if (!res) 
 			{
@@ -2816,7 +2827,7 @@ LUFILE *lufopen(void *z,unsigned int len,DWORD flags,ZRESULT *err)
 			h = CreateFile((const TCHAR *)z, GENERIC_READ, FILE_SHARE_READ, 
 					NULL, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
 #else
-			h = (void*) open( (const TCHAR *)z, O_RDONLY );
+			h = ZipFileHandle( open( (const TCHAR *)z, O_RDONLY ) );
 #endif
 			if (h == INVALID_HANDLE_VALUE) 
 			{
@@ -2829,8 +2840,7 @@ LUFILE *lufopen(void *z,unsigned int len,DWORD flags,ZRESULT *err)
 		canseek = (type==FILE_TYPE_DISK);
 #else
 		struct stat buf;
-		fstat( (int)h, &buf );
-		canseek = buf.st_mode & S_IFREG;
+		canseek = fstat( ZipFileDescriptor( h ), &buf ) == 0 && S_ISREG( buf.st_mode );
 #endif
 	}
 	LUFILE *lf = new LUFILE;
@@ -3960,6 +3970,14 @@ ZRESULT TUnzip::Open(void *z,unsigned int len,DWORD flags)
 	return uf ? ZR_OK : ZR_CORRUPT;
 }
 
+// Extended ZIP timestamps are little-endian 32-bit seconds, including on LP64.
+static time_t ZipTimestamp( const char *data )
+{
+  const unsigned char *p = reinterpret_cast<const unsigned char *>(data);
+  return static_cast<time_t>(static_cast<uint32>(p[0]) | (static_cast<uint32>(p[1]) << 8) |
+    (static_cast<uint32>(p[2]) << 16) | (static_cast<uint32>(p[3]) << 24));
+}
+
 ZRESULT TUnzip::Get(int index,ZIPENTRY *ze)
 { if (index<-1 || index>=(int)uf->gi.number_entry) 
 	return ZR_ARGS;
@@ -4031,17 +4049,21 @@ ZRESULT TUnzip::Get(int index,ZIPENTRY *ze)
   // the zip will always have at least that dostime. But if it also has
   // an extra header, then we'll instead get the info from that.
   unsigned int epos=0;
-  while (epos+4<extralen)
+  while (epos+4<=extralen)
   { char etype[3]; etype[0]=extra[epos+0]; etype[1]=extra[epos+1]; etype[2]=0;
-    int size = extra[epos+2];
+    unsigned int size = static_cast<unsigned char>(extra[epos+2]) | (static_cast<unsigned char>(extra[epos+3]) << 8);
+    if (size > extralen - epos - 4) { delete[] extra; return ZR_CORRUPT; }
     if (strcmp(etype,"UT")!=0) {epos += 4+size; continue;}
+    if (size < 1) { delete[] extra; return ZR_CORRUPT; }
     int flags = extra[epos+4];
     bool hasmtime = (flags&1)!=0;
     bool hasatime = (flags&2)!=0;
     bool hasctime = (flags&4)!=0;
+    unsigned int timestampBytes = (hasmtime + hasatime + hasctime) * 4;
+    if (timestampBytes > size - 1) { delete[] extra; return ZR_CORRUPT; }
     epos+=5;
     if (hasmtime)
-    { time_t mtime = *(time_t*)(extra+epos); epos+=4;
+    { time_t mtime = ZipTimestamp(extra+epos); epos+=4;
 #ifdef _WIN32
       ze->mtime = timet2filetime(mtime);
 #elif defined( _PS3 )
@@ -4051,7 +4073,7 @@ ZRESULT TUnzip::Get(int index,ZIPENTRY *ze)
 #endif
     }
     if (hasatime)
-    { time_t atime = *(time_t*)(extra+epos); epos+=4;
+    { time_t atime = ZipTimestamp(extra+epos); epos+=4;
 #ifdef _WIN32
       ze->atime = timet2filetime(atime);
 #elif defined( _PS3 )
@@ -4061,7 +4083,7 @@ ZRESULT TUnzip::Get(int index,ZIPENTRY *ze)
 #endif
     }
     if (hasctime)
-    { time_t ctime = *(time_t*)(extra+epos); 
+    { time_t ctime = ZipTimestamp(extra+epos);
 #ifdef _WIN32
       ze->ctime = timet2filetime(ctime);
 #elif defined( _PS3 )
@@ -4214,7 +4236,7 @@ ZRESULT TUnzip::Unzip(int index,void *dst,unsigned int len,DWORD flags)
 		h = ::CreateFile((const TCHAR*)dst, GENERIC_WRITE, 0, NULL, CREATE_ALWAYS, 
 				ze.attr, NULL);
 #else
-		h = (void*) open( (const TCHAR*)dst, O_WRONLY | O_CREAT, S_IRWXU | S_IRWXG | S_IRWXO );
+		h = ZipFileHandle( open( (const TCHAR*)dst, O_WRONLY | O_CREAT | O_TRUNC, S_IRWXU | S_IRWXG | S_IRWXO ) );
 #endif
 	}
 
@@ -4251,8 +4273,7 @@ ZRESULT TUnzip::Unzip(int index,void *dst,unsigned int len,DWORD flags)
 		settime=true;
 #else
 	struct stat sbuf;
-	fstat( (int)h, &sbuf );
-	settime = ( sbuf.st_mode & S_IFREG );
+	settime = fstat( ZipFileDescriptor( h ), &sbuf ) == 0 && S_ISREG( sbuf.st_mode );
 #endif
 
 	if (settime) 
@@ -4267,7 +4288,7 @@ ZRESULT TUnzip::Unzip(int index,void *dst,unsigned int len,DWORD flags)
 		tv[0].tv_usec = 0;
 		tv[1].tv_sec = ze.mtime;
 		tv[1].tv_usec = 0;
-		futimes( (int)h, tv );
+		futimes( ZipFileDescriptor( h ), tv );
 #endif
 	}
 	if (flags!=ZIP_HANDLE) 

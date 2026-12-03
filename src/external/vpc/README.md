@@ -425,6 +425,31 @@ Engine startup, a game window, rendering, restart cycles and Steam services
 remain unverified. No engine implementation or game binaries are added here.
 The real-launcher test requires a logged-in macOS desktop session for Cocoa.
 
+## Verified Intel standalone ZIP reader
+
+`public/xunzip.cpp` now converts POSIX file descriptors through a pointer-sized
+integer and checks the result of `dup`, rather than the address of the function.
+Regular-file checks use the result of `fstat`, and extraction to a filename
+truncates previous contents. Extended ZIP timestamps are decoded as little-endian
+32-bit seconds, independently of the host's `time_t` size. Extra-field lengths
+use both bytes and timestamp reads reject incomplete fields.
+
+With tier0 built, run the standalone regression test:
+
+```sh
+python3 devtools/test_xunzip_macos.py --configuration Debug
+python3 devtools/test_xunzip_macos.py --configuration Release
+```
+
+Both configurations passed as x86-64 under Rosetta. The test compiles the actual
+ZIP reader and checks filename, caller-owned descriptor and memory input;
+byte-for-byte deflate output to memory, a filename and a caller-owned descriptor;
+input descriptor duplication and output descriptor ownership; overwriting and
+empty-file truncation; all three extended timestamps and extracted access/modify
+times; invalid/closed descriptors; and rejection of malformed timestamp fields.
+Fixtures and extracted files are temporary, and the test binary stays in the
+ignored Xcode products directory. No engine build or game assets are required.
+
 ## Bootstrap implementation
 
 Compatibility changes in this directory affect VPC's private copies of tier0,
