@@ -44,7 +44,7 @@ typedef unsigned short MDLHandle_t;
 
 inline MDLHandle_t VoidPtrToMDLHandle( void *ptr )
 {
-	return (MDLHandle_t)(int)ptr;
+	return static_cast<MDLHandle_t>(reinterpret_cast<uintp>(ptr));
 }
 
 enum

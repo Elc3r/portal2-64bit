@@ -293,6 +293,44 @@ The delivered scope is the standalone window/OpenGL application. Porting the
 Portal 2 engine, Steam integration, full input/device support and fullscreen
 behavior are separate work.
 
+## Verified Intel tier3 build
+
+```sh
+./devtools/bin/vpc /osx64 +tier0 +tier1 +interfaces +vstdlib +mathlib +tier2 +tier3 /mksln tier3_osx64 /nop4add
+xcodebuild -project tier3_osx64.xcodeproj -scheme All \
+  -configuration Release -derivedDataPath build/xcode-intel \
+  -destination 'generic/platform=macOS' CODE_SIGNING_ALLOWED=NO build
+python3 devtools/test_tier3_macos.py --configuration Release
+```
+
+Debug and Release are verified under Rosetta on this Apple Silicon Mac. Replace
+`Release` with `Debug` to build and test that configuration. The archive is
+`build/xcode-intel/Build/Products/Release/libtier3.a`, also published as
+`lib/public/osx64/tier3.a`. Projects, archives and test executables stay ignored.
+No Steam runtime, game data, engine or graphical session is needed for this test.
+
+The 64-bit build fix converts an encoded model handle through `uintp` rather
+than truncating a pointer to `int`. `MDLHandle_t` remains a 16-bit index. Scene
+token processing now reports EOF correctly, handles NULL and empty buffers,
+and avoids reading beyond an unterminated quoted string. Quoted and unquoted
+tokens are limited to 1023 bytes while the input advances past the entire token;
+this prevents overwriting the token buffer and preserves the next token.
+The existing behavior of ignoring `GetToken`'s `crossline` argument is unchanged.
+
+The test links the actual tier3 archive and the existing shared `public/studio.cpp`
+implementation, without replacement studio/model functions. It covers scene
+punctuation, comments, quoted strings, same-line token availability, repeated EOF,
+NULL/empty inputs, unterminated quotes, and 1023/1024/4096-byte tokens. It also
+checks encoded handles, unavailable-model bounding-box/radius/sphere fallbacks,
+default CMDL construction/destruction, and CTier3AppSystem startup, cvar
+registration, shutdown and disconnection using a real vstdlib module.
+
+`ConnectTier3Libraries` and `DisconnectTier3Libraries` are empty in this source
+version; CTier3AppSystem still connects the lower tiers. Full model rendering,
+bone setup and choreography event execution require model-cache, studio-render
+and animation/choreography implementations supplied by later consumers. Those
+paths are compiled into tier3 but are not claimed as runtime-verified here.
+
 ## Bootstrap implementation
 
 Compatibility changes in this directory affect VPC's private copies of tier0,

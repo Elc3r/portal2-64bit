@@ -40,6 +40,8 @@ private:
 
 CSceneTokenProcessor::CSceneTokenProcessor()
 {
+	m_pBuffer = NULL;
+	m_szToken[0] = 0;
 	CharacterSetBuild( &m_BreakSetIncludingColons, "{}()':" );
 }
 
@@ -90,14 +92,15 @@ skipwhite:
 		data++;
 		while (1)
 		{
-			c = *data++;
+			c = *data;
 			if (c=='\"' || !c)
 			{
 				m_szToken[len] = 0;
-				return data;
+				return c ? data + 1 : data;
 			}
-			m_szToken[len] = c;
-			len++;
+			if ( len < sizeof(m_szToken) - 1 )
+				m_szToken[len++] = c;
+			data++;
 		}
 	}
 
@@ -113,9 +116,9 @@ skipwhite:
 // parse a regular word
 	do
 	{
-		m_szToken[len] = c;
+		if ( len < sizeof(m_szToken) - 1 )
+			m_szToken[len++] = c;
 		data++;
-		len++;
 		c = *data;
 		if ( IN_CHARACTERSET( *breaks, c ) )
 			break;
@@ -134,9 +137,7 @@ bool CSceneTokenProcessor::GetToken( bool crossline )
 {
 	// NOTE: crossline is ignored here, may need to implement if needed
 	m_pBuffer = ParseNextToken( m_pBuffer );
-	if ( Q_strlen( m_szToken ) >= 0 )
-		return true;
-	return false;
+	return m_pBuffer != NULL;
 }
 
 //-----------------------------------------------------------------------------
@@ -146,6 +147,9 @@ bool CSceneTokenProcessor::GetToken( bool crossline )
 bool CSceneTokenProcessor::TokenAvailable( void )
 {
 	const char *search_p = m_pBuffer;
+
+	if ( !search_p || !*search_p )
+		return false;
 
 	while ( *search_p <= 32)
 	{
