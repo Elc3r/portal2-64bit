@@ -484,8 +484,65 @@ The load test copies the real engine and its tier0, vstdlib and Steam API
 dependencies to a temporary directory, loads with `RTLD_NOW`, resolves
 `VCvarQuery001` and `VENGINE_LAUNCHER_API_VERSION004`, checks an unknown interface,
 and exits through normal module destructors. It does not initialize the engine,
-Steam services, rendering or a map. The actual launcher with the built engine
-and inputsystem proceeds to the missing `vphysics.dylib` / `VPhysics031` request.
+Steam services, rendering or a map. Further launcher module integration is
+covered by the provisional vphysics checks below.
+
+## Provisional Intel vphysics with explicit Portal 2 stubs
+
+This module is a temporary build/startup aid, not a fully compatible Portal 2
+physics implementation. It uses the real legacy IVP solver, compiled against
+this checkout's public interfaces. It does not use the incompatible CS:GO DLLs.
+It prints `VPHYSICS BRINGUP` on load, and unsupported entry points report
+`VPHYSICS BRINGUP STUB` on first invocation.
+
+The source was imported from the local `source-engine` checkout at `158e32ae`
+and its IVP checkout at `4753347`. `devtools/vphysics_import.json` records full
+commit IDs and original SHA256 hashes. The donor IVP checkout's existing local
+`alloca.h` include is recorded there too. Original copyright notices are retained.
+The original IVP sources build unchanged; wrapper changes adapt the Portal 2
+headers, datamaps, utility APIs and missing interface methods.
+
+```sh
+./devtools/bin/vpc /osx64 +tier0 +tier1 +interfaces +vstdlib +mathlib +tier2 +havana_constraints +hk_base +hk_math +ivp_compactbuilder +ivp_physics +vphysics /mksln vphysics_osx64 /nop4add
+xcodebuild -project vphysics_osx64.xcodeproj -scheme All \
+  -configuration Release -derivedDataPath build/xcode-intel \
+  -destination 'generic/platform=macOS' CODE_SIGNING_ALLOWED=NO build
+python3 devtools/test_vphysics_macos.py --configuration Release
+```
+
+Replace `Release` with `Debug` for that configuration. Both build and pass the
+solver smoke test as x86-64 under Rosetta. The module is published to
+`../game/bin/vphysics.dylib`; static IVP/Havana/Havok libraries are published to
+the ignored `lib/common/osx64` directory. No Steam runtime is needed by this
+standalone physics test.
+
+The test checks module lifecycle and interfaces, Portal 2 material field layout,
+existing material-index save/restore operations, sphere free fall under gravity,
+collision with a static floor, cleanup, and deterministic stub results.
+With the previously built launcher/engine/inputsystem runtime available, add
+`--launcher` to verify startup in a temporary game-root layout. The real launcher
+loads vphysics and reaches the deliberately absent `materialsystem.dylib` /
+`VMaterialSystem080` request. No game assets are required for these checks.
+
+Known stubs are grouped beside their implementing classes and marked with the
+macro in `vphysics/bringup_stubs.h`:
+
+- Environment prediction/history, alternate gravity, delta-frame queries,
+  forcing objects to sleep, and deferred destruction of collision models.
+- Object prediction interfaces, synchronization, alternate-gravity selection,
+  collision hints, sphere-radius changes, optional welding and searching for
+  new contacts. Existing contact rechecking remains active.
+- Collision-radius queries, vcollide user-data allocation/free/checking and
+  `TraceBoxAA` (reports no hit and initializes the trace).
+- Player contact-state flags and Portal 2 ragdoll collision/friction metadata
+  parsing (the parser advances past unsupported blocks).
+
+Value stubs return zero/false/null; void stubs do nothing except initialize output
+parameters where applicable. These are not functional replacements. In
+particular, vcollide user-data allocation returns null and deferred collision
+destruction does not free the model. Ragdoll, prediction, portal-specific physics,
+savegame and full map/gameplay behavior are not validated and must not be inferred
+from successful loading or the basic solver test.
 
 ## Bootstrap implementation
 
