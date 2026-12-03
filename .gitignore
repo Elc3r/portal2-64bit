@@ -15,3 +15,6 @@
 /build/
 /lib/public/osx64/
 /lib/common/osx64/
+
+# Generated from init.nut by VPC
+/vscript/languages/squirrel/vsquirrel/init_nut.h

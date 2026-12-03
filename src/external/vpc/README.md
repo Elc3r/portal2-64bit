@@ -698,6 +698,57 @@ the sound-emitter interface and proceeds to the deliberately absent
 phase, complete Portal 2 manifests, sound operators and audio playback remain
 unverified by these checks.
 
+## Intel VScript runtime
+
+VScript builds as an x86-64 dylib with the existing Squirrel and Lua sources.
+No language was disabled and no new stubs were added. Squirrel callbacks and
+integer output arguments use `SQInteger`; values passed through the public
+`ScriptVariant_t` integer API remain 32-bit. Native class lookup uses a
+pointer-sized map key instead of truncating class descriptors into a 32-bit
+hash key. Public function-pointer conversion templates account for pointer-sized
+function addresses and member-function adjustment fields, retaining the existing
+restriction to zero adjustment. Debugger headers are included before private
+Squirrel macros can interfere with modern C++ headers.
+
+Lua registry references remain integer IDs encoded in opaque `HSCRIPT` handles;
+decoding now passes through `intp` before converting to the registry's `int`.
+These are not native object addresses.
+
+```sh
+./devtools/bin/vpc /osx64 +tier0 +tier1 +interfaces +vstdlib +mathlib +vscript /mksln vscript_osx64 /nop4add
+xcodebuild -project vscript_osx64.xcodeproj -scheme All \
+  -configuration Release -derivedDataPath build/xcode-intel \
+  -destination 'generic/platform=macOS' CODE_SIGNING_ALLOWED=NO build
+python3 devtools/test_vscript_macos.py --configuration Release
+```
+
+Replace `Release` with `Debug` for that configuration. Both build and pass the
+runtime tests under Rosetta. The product is
+`build/xcode-intel/Build/Products/{Debug,Release}/vscript.dylib`, also published
+to `../game/bin/vscript.dylib`. VPC generates `init_nut.h` from the existing
+`init.nut` script; the generated header is ignored by git.
+
+The test loads the real module with `RTLD_NOW`, checks `VScriptManager009` and
+unknown-interface rejection, connects to the real vstdlib cvar service, and
+initializes the manager. It creates and destroys both Squirrel and Lua VMs,
+compiles and runs scripts, calls native random/string functions, reads and
+releases numeric/string values, and calls script functions from C++. Squirrel
+also registers a native C++ instance, retrieves its original pointer, invokes
+its member function and removes the instance.
+
+Lua's existing text and two-argument `Run` overloads are unimplemented; tests use
+`CompileScript` and the supported three-argument `Run` path. Lua scopes and other
+unfinished upstream methods were not filled in. Full game bindings, remote
+debugging, VM serialization/savegames and nonzero member-pointer adjustments are
+not validated by these checks.
+
+With earlier launcher/runtime modules and the Steam API library available, add
+`--launcher`. The test confirms that the real launcher resolves VScript and
+reaches the deliberately absent `valve_avi.dylib` / `VBik001`. This build enables
+the video interface before VGUI even when launched with `-novid`; discovery
+still happens before the application's connection/init phase. No game assets
+are needed for the isolated tests.
+
 ## Bootstrap implementation
 
 Compatibility changes in this directory affect VPC's private copies of tier0,

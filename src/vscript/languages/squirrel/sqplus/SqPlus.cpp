@@ -210,7 +210,7 @@ static int getVar(StackHandler & sa,VarRef * vr,void * data) {
 
 // === Global Vars ===
 
-int setVarFunc(HSQUIRRELVM v) {
+SQInteger setVarFunc(HSQUIRRELVM v) {
   StackHandler sa(v);
   if (sa.GetType(1) == OT_TABLE) {
     VarRefPtr vr;
@@ -221,7 +221,7 @@ int setVarFunc(HSQUIRRELVM v) {
   return SQ_ERROR;
 } // setVarFunc
 
-int getVarFunc(HSQUIRRELVM v) {
+SQInteger getVarFunc(HSQUIRRELVM v) {
   StackHandler sa(v);
   if (sa.GetType(1) == OT_TABLE) {
     VarRefPtr vr;
@@ -234,7 +234,7 @@ int getVarFunc(HSQUIRRELVM v) {
 
 // === Instance Vars ===
 
-int setInstanceVarFunc(HSQUIRRELVM v) {
+SQInteger setInstanceVarFunc(HSQUIRRELVM v) {
   StackHandler sa(v);
   if (sa.GetType(1) == OT_INSTANCE) {
     VarRefPtr vr;
@@ -246,7 +246,7 @@ int setInstanceVarFunc(HSQUIRRELVM v) {
   return SQ_ERROR;
 } // setInstanceVarFunc
 
-int getInstanceVarFunc(HSQUIRRELVM v) {
+SQInteger getInstanceVarFunc(HSQUIRRELVM v) {
   StackHandler sa(v);
   if (sa.GetType(1) == OT_INSTANCE) {
     VarRefPtr vr;

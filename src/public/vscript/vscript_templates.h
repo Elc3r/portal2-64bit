@@ -76,9 +76,9 @@ template <typename FUNCPTR_TYPE>
 inline ScriptFunctionBindingStorageType_t ScriptConvertFreeFuncPtrToVoid( FUNCPTR_TYPE pFunc )
 {
 #if defined(_PS3) || defined(POSIX)
-	COMPILE_TIME_ASSERT( sizeof( FUNCPTR_TYPE ) == 4 + 4 || sizeof( FUNCPTR_TYPE ) == 4 );
+	COMPILE_TIME_ASSERT( sizeof( FUNCPTR_TYPE ) == 2 * sizeof( ScriptFunctionBindingStorageType_t ) || sizeof( FUNCPTR_TYPE ) == sizeof( ScriptFunctionBindingStorageType_t ) );
 	
-	if ( sizeof( FUNCPTR_TYPE ) == 4 )
+	if ( sizeof( FUNCPTR_TYPE ) == sizeof( ScriptFunctionBindingStorageType_t ) )
 	{
 		union FuncPtrConvertMI
 		{
@@ -98,7 +98,7 @@ inline ScriptFunctionBindingStorageType_t ScriptConvertFreeFuncPtrToVoid( FUNCPT
 			struct
 			{
 				ScriptFunctionBindingStorageType_t stype;
-				int32 iToc;
+				intp iToc;
 			} fn8;
 		};
 
@@ -121,9 +121,9 @@ template <typename FUNCPTR_TYPE>
 inline FUNCPTR_TYPE ScriptConvertFreeFuncPtrFromVoid( ScriptFunctionBindingStorageType_t p )
 {
 #if defined(_PS3) || defined(POSIX)
-	COMPILE_TIME_ASSERT( sizeof( FUNCPTR_TYPE ) == 4 + 4 || sizeof( FUNCPTR_TYPE ) == 4 );
+	COMPILE_TIME_ASSERT( sizeof( FUNCPTR_TYPE ) == 2 * sizeof( ScriptFunctionBindingStorageType_t ) || sizeof( FUNCPTR_TYPE ) == sizeof( ScriptFunctionBindingStorageType_t ) );
 
-	if ( sizeof( FUNCPTR_TYPE ) == 4 )
+	if ( sizeof( FUNCPTR_TYPE ) == sizeof( ScriptFunctionBindingStorageType_t ) )
 	{
 		union FuncPtrConvertMI
 		{
@@ -144,7 +144,7 @@ inline FUNCPTR_TYPE ScriptConvertFreeFuncPtrFromVoid( ScriptFunctionBindingStora
 			struct
 			{
 				ScriptFunctionBindingStorageType_t stype;
-				int32 iToc;
+				intp iToc;
 			} fn8;
 		};
 

@@ -276,7 +276,7 @@ public:
 				}
 				else
 				{
-					lua_rawgeti( pState, LUA_REGISTRYINDEX, ( int )value.m_hScript );
+					lua_rawgeti( pState, LUA_REGISTRYINDEX, static_cast<int>(reinterpret_cast<intp>(value.m_hScript)) );
 					Assert( lua_isnil( pState, -1 ) == false );
 				}
 				break;
@@ -339,7 +339,7 @@ public:
 	{
 		if ( value.m_type == FIELD_HSCRIPT )
 		{
-			luaL_unref( pState, LUA_REGISTRYINDEX, ( int )value.m_hScript );
+			luaL_unref( pState, LUA_REGISTRYINDEX, static_cast<int>(reinterpret_cast<intp>(value.m_hScript)) );
 		}
 		else
 		{
@@ -474,12 +474,12 @@ public:
 
 	virtual void ReleaseScript( HSCRIPT hScript)
 	{
-		luaL_unref( m_LuaState, LUA_REGISTRYINDEX, ( int )hScript );
+		luaL_unref( m_LuaState, LUA_REGISTRYINDEX, static_cast<int>(reinterpret_cast<intp>(hScript)) );
 	}
 
 	virtual ScriptStatus_t Run( HSCRIPT hScript, HSCRIPT hScope = NULL, bool bWait = true )
 	{
-		lua_rawgeti( m_LuaState, LUA_REGISTRYINDEX, ( int )hScript );
+		lua_rawgeti( m_LuaState, LUA_REGISTRYINDEX, static_cast<int>(reinterpret_cast<intp>(hScript)) );
 		int nResult = lua_pcall( m_LuaState, 0, LUA_MULTRET, 0 );
 
 		switch( nResult )
@@ -530,7 +530,7 @@ public:
 	{
 		if ( hScope )
 		{
-			lua_rawgeti( m_LuaState, LUA_REGISTRYINDEX, ( int )hScope );
+			lua_rawgeti( m_LuaState, LUA_REGISTRYINDEX, static_cast<int>(reinterpret_cast<intp>(hScope)) );
 			if ( lua_isnil( m_LuaState, -1 ) )
 			{
 				Assert( 0 );
@@ -568,7 +568,7 @@ public:
 	// stack good
 	virtual void ReleaseFunction( HSCRIPT hScript )
 	{
-		luaL_unref( m_LuaState, LUA_REGISTRYINDEX, ( int )hScript );
+		luaL_unref( m_LuaState, LUA_REGISTRYINDEX, static_cast<int>(reinterpret_cast<intp>(hScript)) );
 	}
 
 	// stack good
@@ -600,13 +600,13 @@ public:
 			{
 				int nStackSize = GetStackSize();
 
-				lua_rawgeti( m_LuaState, LUA_REGISTRYINDEX, ( int )hFunction );
+				lua_rawgeti( m_LuaState, LUA_REGISTRYINDEX, static_cast<int>(reinterpret_cast<intp>(hFunction)) );
 
 				int nTopStack = lua_gettop( m_LuaState );
 
 				if ( hScope )
 				{
-					lua_rawgeti( m_LuaState, LUA_REGISTRYINDEX, ( int )hScope );
+					lua_rawgeti( m_LuaState, LUA_REGISTRYINDEX, static_cast<int>(reinterpret_cast<intp>(hScope)) );
 				}
 
 				for ( int i = 0; i < nArgs; i++ )
@@ -793,7 +793,7 @@ public:
 		int		nStackIndex = LUA_GLOBALSINDEX;
 		if ( pOwningClass )
 		{
-			lua_rawgeti( m_LuaState, LUA_REGISTRYINDEX, ( int )pOwningClass );
+			lua_rawgeti( m_LuaState, LUA_REGISTRYINDEX, static_cast<int>(reinterpret_cast<intp>(pOwningClass)) );
 			if ( !lua_isnil( m_LuaState, -1 ) )
 			{
 				nStackIndex = lua_gettop( m_LuaState );
@@ -936,7 +936,7 @@ public:
 			RegisterClass( pClassDesc->m_pBaseDesc );
 		}
 
-		luaL_unref( m_LuaState, LUA_REGISTRYINDEX, ( int )ClassReference );
+		luaL_unref( m_LuaState, LUA_REGISTRYINDEX, static_cast<int>(reinterpret_cast<intp>(ClassReference)) );
 
 		return true;
 	}
@@ -1053,7 +1053,7 @@ public:
 		if ( hScope )
 		{
 //			Msg( "SetValue: SCOPE %s\n", pszKey );
-			lua_rawgeti( m_LuaState, LUA_REGISTRYINDEX, ( int )hScope );
+			lua_rawgeti( m_LuaState, LUA_REGISTRYINDEX, static_cast<int>(reinterpret_cast<intp>(hScope)) );
 			lua_pushstring( m_LuaState, pszKey );
 			PushVariant( m_LuaState, value );
 			lua_settable( m_LuaState, -3 );
@@ -1075,7 +1075,7 @@ public:
 	{
 		Assert( hScope );
 
-		lua_rawgeti( m_LuaState, LUA_REGISTRYINDEX, ( int )hScope );
+		lua_rawgeti( m_LuaState, LUA_REGISTRYINDEX, static_cast<int>(reinterpret_cast<intp>(hScope)) );
 		lua_pushinteger( m_LuaState, nIndex );
 		PushVariant( m_LuaState, value );
 		lua_settable( m_LuaState, -3 );
@@ -1098,7 +1098,7 @@ public:
 
 		int nCount = 0;
 
-		lua_rawgeti( m_LuaState, LUA_REGISTRYINDEX, ( int )hScope );
+		lua_rawgeti( m_LuaState, LUA_REGISTRYINDEX, static_cast<int>(reinterpret_cast<intp>(hScope)) );
 //		int count = lua_objlen( m_LuaState, -1 );
 
 		lua_pushnil( m_LuaState ); /* first key */
@@ -1121,7 +1121,7 @@ public:
 		int nCount = 0;
 		int nStackSize = GetStackSize();
 
-		lua_rawgeti( m_LuaState, LUA_REGISTRYINDEX, ( int )hScope );
+		lua_rawgeti( m_LuaState, LUA_REGISTRYINDEX, static_cast<int>(reinterpret_cast<intp>(hScope)) );
 		//		int count = lua_objlen( m_LuaState, -1 );
 
 		lua_pushnil( m_LuaState ); /* first key */
@@ -1149,7 +1149,7 @@ public:
 
 		if ( hScope )
 		{
-			lua_rawgeti( m_LuaState, LUA_REGISTRYINDEX, ( int )hScope );
+			lua_rawgeti( m_LuaState, LUA_REGISTRYINDEX, static_cast<int>(reinterpret_cast<intp>(hScope)) );
 			lua_getfield( m_LuaState, -1, pszKey );
 			if ( lua_isnil( m_LuaState, -1 ) )
 			{
@@ -1179,7 +1179,7 @@ public:
 		{
 			int nStackSize = GetStackSize();
 
-			lua_rawgeti( m_LuaState, LUA_REGISTRYINDEX, ( int )hScope );
+			lua_rawgeti( m_LuaState, LUA_REGISTRYINDEX, static_cast<int>(reinterpret_cast<intp>(hScope)) );
 			lua_rawgeti( m_LuaState, -1, nIndex );
 			if ( lua_isnil( m_LuaState, -1 ) )
 			{
