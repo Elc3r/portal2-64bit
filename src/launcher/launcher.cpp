@@ -1728,6 +1728,7 @@ extern "C" DLL_EXPORT int LauncherMain( int argc, char **argv )
 
 	g_LeakDump.m_bCheckLeaks = CommandLine()->CheckParm( "-leakcheck" ) ? true : false;
 
+	int nReturnValue = 0;
 	bool bRestart = true;
 	while ( bRestart )
 	{
@@ -1756,6 +1757,8 @@ extern "C" DLL_EXPORT int LauncherMain( int argc, char **argv )
 		{
 			bRestart = true;
 		}
+
+		nReturnValue = nRetval;
 
 		bool bReslistCycle = false;
 		if ( !bRestart )
@@ -1845,5 +1848,5 @@ extern "C" DLL_EXPORT int LauncherMain( int argc, char **argv )
 
 #endif
 
-	return 0;
+	return nReturnValue;
 }

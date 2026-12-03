@@ -707,14 +707,14 @@ int main( int argc, char *argv[] )
 	if ( !launcher )
 	{
 		fprintf( stderr, "Failed to load the launcher (%s)\n", dlerror() );
-		return 0;
+		return 1;
 	}
 	
 	LauncherMain_t main = (LauncherMain_t)dlsym( launcher, "LauncherMain" );
 	if ( !main )
 	{
 		fprintf( stderr, "Failed to load the launcher entry proc\n" );
-		return 0;
+		return 1;
 	}
 
 	return main( argc, argv );

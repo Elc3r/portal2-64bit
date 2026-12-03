@@ -383,8 +383,47 @@ dimension. The renderer-dependent viewport scaling path is not runtime-tested.
 Physical mouse-button devices, HID/ForceFeedback gamepads, Steam login/overlay
 and Steam controllers are not hardware-verified. The existing macOS inputsystem
 cursor-icon and mouse-capture methods remain unimplemented; this change does not
-port those Windows-only implementations. Fullscreen behavior and the game
-launcher remain separate work.
+port those Windows-only implementations. Fullscreen behavior remains separate work.
+
+## Verified Intel launcher and launcher_main build
+
+Both targets build as x86-64 through VPC and Xcode, using the previously ported
+base libraries and the compatible Steam API runtime described above:
+
+```sh
+./devtools/bin/vpc /osx64 +tier0 +tier1 +interfaces +vstdlib +mathlib +tier2 +tier3 +vpklib +filesystem_stdio +togl +appframework +inputsystem +launcher +launcher_main /mksln launcher_osx64 /nop4add
+xcodebuild -project launcher_osx64.xcodeproj -scheme All \
+  -configuration Release -derivedDataPath build/xcode-intel \
+  -destination 'generic/platform=macOS' CODE_SIGNING_ALLOWED=NO build
+python3 devtools/test_launcher_macos.py --configuration Release
+```
+
+Replace `Release` with `Debug` to build and test that configuration. Both have
+been verified under Rosetta on this Apple Silicon Mac. Xcode products are in
+`build/xcode-intel/Build/Products/{Debug,Release}`. VPC also publishes the
+bootstrap as `../game/portal2_osx` and the launcher as `../game/bin/launcher.dylib`.
+The bootstrap expects `bin/launcher.dylib` relative to its working directory;
+launch the published executable from the game root:
+
+```sh
+cd ../game
+./portal2_osx -game portal2 -windowed -novid -nojoy -dev -textmode
+```
+
+The bootstrap reports failure when the library or `LauncherMain` symbol cannot
+be loaded. `LauncherMain` now propagates the final application return value,
+including startup errors. The test first uses a small ABI fixture to check
+missing/invalid libraries, a missing entry point, argument preservation (spaces,
+an empty argument and UTF-8), and return codes 0 and 37. It then replaces the
+fixture with the real launcher, tier0, vstdlib, TOGL, filesystem and Steam API
+libraries in a temporary game-root layout. This actual startup reaches the
+request for `engine.dylib` / `VCvarQuery001` and returns status 255 when the
+engine is absent. No game assets are needed for this early failure test.
+
+This verifies the bootstrap and the launcher's initial module-loading path.
+Engine startup, a game window, rendering, restart cycles and Steam services
+remain unverified. No engine implementation or game binaries are added here.
+The real-launcher test requires a logged-in macOS desktop session for Cocoa.
 
 ## Bootstrap implementation
 
