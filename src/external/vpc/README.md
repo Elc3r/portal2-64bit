@@ -217,10 +217,81 @@ mounting now initializes its path-ID record before using it. VPK wire layouts an
 legacy file-size/offset limits are unchanged; VPK v2, compressed ZIP variants,
 and complete engine startup are outside this component validation.
 
-An ARM64 engine target, engine platform fixes, and missing engine dependencies
-are separate work. Building an ARM64 VPC executable does not port the engine.
-Steam game data is installed separately in `../game`, matching the VPC output
-paths; it is not needed to build or run the generator.
+## Intel appframework application (Cocoa/OpenGL)
+
+`appframework_demo` is a standalone macOS x86-64 application. It runs the real
+`ValveCocoaMain` and `CAppSystemGroup`, creates a native 800x600 Cocoa window,
+and renders an animated colored triangle through OpenGL. Close the window,
+press Escape, or use Cmd+Q to exit. It runs without engine, inputsystem, Steam API
+or game assets. The VPC build includes the already-ported filesystem libraries
+for the optional lifecycle integration test below.
+
+```sh
+./devtools/bin/vpc /osx64 +tier0 +tier1 +interfaces +vstdlib +mathlib +tier2 +togl +appframework +appframework_demo +vpklib +filesystem_stdio /mksln appframework_osx64 /nop4add
+xcodebuild -project appframework_osx64.xcodeproj -scheme All \
+  -configuration Release -derivedDataPath build/xcode-intel \
+  -destination 'generic/platform=macOS' CODE_SIGNING_ALLOWED=NO build
+../game/bin/appframework_demo
+```
+
+Open `appframework_osx64.xcodeproj` in Xcode and choose the `appframework_demo`
+scheme to run it there. VPC publishes the executable into `../game/bin` beside
+its runtime libraries (`libtier0.dylib`, `libvstdlib.dylib`, `libtogl.dylib`). The
+executable also lives in `build/xcode-intel/Build/Products/Release`. It resolves
+its libraries relative to itself and can be started from any working directory.
+Generated projects, build outputs and published binaries remain ignored.
+
+Debug and Release are verified under Rosetta on this Apple M1 Max. Replace
+`Release` with `Debug` to build and test that configuration. Running requires a
+logged-in macOS desktop session; the engine target remains x86-64, not ARM64.
+
+```sh
+python3 devtools/test_appframework_window_macos.py --configuration Release
+```
+
+This runs the actual VPC-built application twice with `-smoke`, once quitting
+through the native window close action and once through the native application
+quit action. It checks that the window is visible, reads framebuffer pixels to
+verify both the background and triangle, processes the quit event, then checks
+that appframework shutdown released the window and OpenGL context. It has a
+bounded timeout and needs neither Steam nor Portal 2 data. Without `-smoke` the
+application keeps rendering until the user quits; `-help` describes the options.
+The second run copies only the executable and its three runtime libraries into
+a temporary directory, verifying that game assets and other modules are absent.
+
+## Appframework lifecycle regression test
+
+```sh
+python3 devtools/test_appframework_macos.py --configuration Release
+```
+
+The optimized Release test and unoptimized Debug test cover `AppMain`, command
+line initialization, dependency sorting, forward Connect/Init and reverse
+Shutdown/Disconnect ordering, exit-code propagation, failed Create/Connect/PreInit/
+Init/PostInit cleanup, the separate Startup/Shutdown API, and restoration of the
+parent factory after a nested group exits. It also loads actual vstdlib and
+filesystem modules, reads gameinfo.txt and a Portal 2 VPK member, then unloads the
+modules. This part requires the previously prepared `../game/portal2` assets;
+`--game '/path/to/Portal 2/portal2'` overrides that location. Startup/shutdown is
+repeated to exercise cleanup. The two expected startup failure messages cover
+deliberate Connect and Init failures.
+
+The Cocoa port uses SDK-compatible mouse delta and OS-version types, an opaque
+NSWindow handle on 64-bit builds, an explicitly attached OpenGL drawable,
+working context activation and shared-context creation, and balanced ownership
+of windows, views, delegates and pixel formats. Native close requests become
+application quit events; shutdown closes the window and releases its context.
+Display queries preserve the default-display convention and avoid LP64 writes
+into 32-bit outputs. TOGL keeps COM integers 32-bit and preserves pointer width
+for shader handles, pseudo index buffers and the CGL context cookie.
+
+AppSystemGroup accepts the documented NULL-terminated AddSystems list, unwinds
+already-connected systems if a later Connect fails, restores the parent factory
+after Shutdown, and safely answers factory requests when no group is active.
+
+The delivered scope is the standalone window/OpenGL application. Porting the
+Portal 2 engine, Steam integration, full input/device support and fullscreen
+behavior are separate work.
 
 ## Bootstrap implementation
 

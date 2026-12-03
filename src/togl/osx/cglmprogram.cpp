@@ -95,7 +95,7 @@ CGLMProgram::~CGLMProgram( )
 	GLMShaderDesc *glslDesc = &m_descs[kGLMGLSL];
 	if (glslDesc->m_object.glsl)
 	{
-		gGL->glDeleteShader( (uint)glslDesc->m_object.glsl );	// why do I need a cast here again ?
+		gGL->glDeleteObjectARB( glslDesc->m_object.glsl );	// why do I need a cast here again ?
 		GLMCheckError();
 		glslDesc->m_object.glsl = 0;
 	}
@@ -687,11 +687,11 @@ void	CGLMProgram::LogSlow( EGLMProgramLang lang )
 	if (!desc->m_slowMark)
 	{
 		// log it
-		printf(	"\n-------------- Slow %s ( CGLMProgram @ %p, lang %s, name %d ) : \n%s \n",
+		printf(	"\n-------------- Slow %s ( CGLMProgram @ %p, lang %s, name %llx ) : \n%s \n",
 				m_type==kGLMVertexProgram ? "VS" : "FS",
 			        this,
 				lang==kGLMGLSL ? "GLSL" : "ARB",
-				(int)(lang==kGLMGLSL ? (int)desc->m_object.glsl : (int)desc->m_object.arb),
+				static_cast<unsigned long long>(lang==kGLMGLSL ? reinterpret_cast<uintp>(desc->m_object.glsl) : desc->m_object.arb),
 				m_text
 		);
 	}
@@ -700,11 +700,11 @@ void	CGLMProgram::LogSlow( EGLMProgramLang lang )
 		if ( (desc->m_slowMark & (desc->m_slowMark-1)) == 0 )
 		{
 			// short blurb
-			printf(	"\n               Slow %s ( CGLMProgram @ %p, lang %s, name %d ) (%d times)",
+			printf(	"\n               Slow %s ( CGLMProgram @ %p, lang %s, name %llx ) (%d times)",
 					m_type==kGLMVertexProgram ? "VS" : "FS",
 					this,
 					lang==kGLMGLSL ? "GLSL" : "ARB",
-					(int)(lang==kGLMGLSL ? (int)desc->m_object.glsl : (int)desc->m_object.arb),
+					static_cast<unsigned long long>(lang==kGLMGLSL ? reinterpret_cast<uintp>(desc->m_object.glsl) : desc->m_object.arb),
 					desc->m_slowMark+1
 			);
 		}
@@ -746,7 +746,7 @@ void	CGLMProgram::GetLabelIndexCombo		( char *labelOut, int labelOutMaxChars, in
 
 		if ( (strlen(temp1)!=0) )
 		{
-			strncpy( labelOut, temp1, labelOutMaxChars );
+			V_strncpy( labelOut, temp1, labelOutMaxChars );
 			*indexOut = temp2;
 			*comboOut = temp3;
 		}

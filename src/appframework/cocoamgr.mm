@@ -388,7 +388,7 @@ public:
 	void PostEvent( const CCocoaEvent &theEvent, bool debugEvent=false );
 	// ask if an event is debug flavor or not.
 	bool IsDebugEvent( CCocoaEvent& event );
-	void AccumlateMouseDelta( CGMouseDelta &x, CGMouseDelta &y );
+	void AccumlateMouseDelta( int32_t &x, int32_t &y );
 	
 	void ShowMainWindow();
 // ICocoaMgr overrides.
@@ -484,7 +484,7 @@ private:
 	int						m_lastKnownSwapInterval;	//-1 if unknown, 0/1 otherwise
 	int						m_lastKnownSwapLimit;		//-1 if unknown, 0/1 otherwise
 	
-	CGMouseDelta			m_MouseDeltaX, m_MouseDeltaY;
+	int32_t			m_MouseDeltaX, m_MouseDeltaY;
 	bool					m_bIgnoreNextMouseDelta;
 	
 	char					*m_windowTitle;
@@ -759,14 +759,18 @@ public:
 
 @interface CocoaViewDelegate : NSObject
 {
+@public
+	CCocoaMgr *m_pCocoaMgr;
 }
 @end
 @implementation CocoaViewDelegate
-- (void)windowDidDeminiaturize:(NSNotification *)notification
+- (BOOL)windowShouldClose:(id)sender
 {
-	//HideCursor();
-
-  CGDisplayHideCursor(kCGDirectMainDisplay);
+	CCocoaEvent event = {};
+	event.m_EventType = CocoaEvent_AppQuit;
+	m_pCocoaMgr->PostEvent( event );
+	// The application shuts down the window after processing its quit event.
+	return NO;
 }
 @end
 // ------------------------------------------------------------------------------------ //
@@ -868,7 +872,7 @@ public:
 //	printf( "MouseMove: %0.1f,%0.1f %0.1f,%0.1f\n", pt.x, pt.y, orig.x, orig.y );
 	m_pCocoaMgr->PostEvent( theEvent );
 		
-	CGMouseDelta deltaX, deltaY;
+	int32_t deltaX, deltaY;
 	CGGetLastMouseDelta( &deltaX, &deltaY );
 	m_pCocoaMgr->AccumlateMouseDelta( deltaX, deltaY );
 }
@@ -876,7 +880,7 @@ public:
 - (void)mouseDragged:(NSEvent*)pEvent
 {	
 	NSPoint pt = m_pCocoaMgr->ScreenCoordsToSourceWindowCoords( self, [NSEvent mouseLocation] );
-	CGMouseDelta deltaX, deltaY;
+	int32_t deltaX, deltaY;
 	CGGetLastMouseDelta( &deltaX, &deltaY );
 	m_pCocoaMgr->AccumlateMouseDelta( deltaX, deltaY );	
 	if ( !CGCursorIsVisible() )
@@ -897,7 +901,7 @@ public:
 {
 	NSPoint pt = m_pCocoaMgr->ScreenCoordsToSourceWindowCoords( self, [NSEvent mouseLocation] );
 	
-	CGMouseDelta deltaX, deltaY;
+	int32_t deltaX, deltaY;
 	CGGetLastMouseDelta( &deltaX, &deltaY );
 	m_pCocoaMgr->AccumlateMouseDelta( deltaX, deltaY );
 	if ( !CGCursorIsVisible() )
@@ -917,7 +921,7 @@ public:
 {
 	NSPoint pt = m_pCocoaMgr->ScreenCoordsToSourceWindowCoords( self, [NSEvent mouseLocation] );
 	
-	CGMouseDelta deltaX, deltaY;
+	int32_t deltaX, deltaY;
 	CGGetLastMouseDelta( &deltaX, &deltaY );
 	m_pCocoaMgr->AccumlateMouseDelta( deltaX, deltaY );
 	if ( !CGCursorIsVisible() )
@@ -1153,7 +1157,7 @@ CCocoaMgr::CCocoaMgr()
 
 	m_flPrevGLSwapWindowTime = 0.0f;
 	
-	CGMouseDelta deltaX, deltaY;
+	int32_t deltaX, deltaY;
 	CGGetLastMouseDelta( &deltaX, &deltaY );
 	memset( &m_lastShownPixels, 0, sizeof(m_lastShownPixels) );
 	
@@ -1170,9 +1174,9 @@ CCocoaMgr::CCocoaMgr()
 	m_lastKnownSwapLimit = -1;
 	m_frontPushCounter = 3;
 	
-	m_windowTitle = "";
+	m_windowTitle = NULL;
 }
-void CCocoaMgr::AccumlateMouseDelta( CGMouseDelta &x, CGMouseDelta &y )
+void CCocoaMgr::AccumlateMouseDelta( int32_t &x, int32_t &y )
 {
 	if ( !m_bIgnoreNextMouseDelta )
 	{
@@ -1325,14 +1329,25 @@ bool CCocoaMgr::CreateApplicationObject()	// return false if this is already don
 }
 void CCocoaMgr::DestroyGameWindow()
 {
-	/*
-	NOP baby - you get one window and like it.
-	[[m_window delegate] release];
+	Assert( ThreadGetCurrentId() == m_nRunLoopThreadID );
+	if ( !m_window )
+		return;
+	if ( [NSOpenGLContext currentContext] == [m_view openGLContext] )
+		[NSOpenGLContext clearCurrentContext];
+	[[m_view openGLContext] clearDrawable];
+	id delegate = [m_window delegate];
+	[m_window setDelegate:nil];
+	[delegate release];
 	[m_window close];
-	
+	[m_window release];
+	[m_view release];
 	m_window = NULL;
 	m_view = NULL;
-	*/
+	m_showPixelsCtx = NULL;
+	m_pixelFormatAttribCount = 0;
+	m_fsEnable = false;
+	free( m_windowTitle );
+	m_windowTitle = NULL;
 }
 bool CCocoaMgr::CreateGameWindow( const char *pTitle, bool bWindowed, int width, int height )
 {
@@ -1347,13 +1362,14 @@ bool CCocoaMgr::CreateGameWindow( const char *pTitle, bool bWindowed, int width,
 		pMessage->m_nHeight = height;
 		SendMessageToCocoaThread( pMessage, true );
 	}
-	return true;
+	return m_window != NULL;
 }
 bool CCocoaMgr::InternalCreateWindow( const char *pTitle, bool bWindowed, NSRect *frame )
 {
 	//stash the window title..
 	if (pTitle)
 	{
+		free( m_windowTitle );
 		m_windowTitle = strdup( pTitle );
 	}
 	
@@ -1413,9 +1429,9 @@ bool CCocoaMgr::InternalCreateWindow( const char *pTitle, bool bWindowed, NSRect
 	// Create the window.
 	int style = bWindowed ? s_windowedStyleMask : s_fullscreenStyleMask; 
 	AppWindow *newWin = [[AppWindow alloc] initWithContentRect:*frame  styleMask:style  backing:NSBackingStoreBuffered  defer:YES];
-	[newWin retain];	
+	[newWin setReleasedWhenClosed:NO];
 	CocoaViewDelegate *delegate = [[CocoaViewDelegate alloc] init];
-	[delegate retain];
+	delegate->m_pCocoaMgr = this;
 	[newWin setDelegate: delegate ];
 	// Set the title.
 	// if pTitle is NULL, use previously stashed title..
@@ -1439,7 +1455,7 @@ bool CCocoaMgr::InternalCreateWindow( const char *pTitle, bool bWindowed, NSRect
 		
 		NSOpenGLPixelFormat* nsglFormat = [[NSOpenGLPixelFormat alloc] initWithAttributes:(NSOpenGLPixelFormatAttribute*)selAttribs];
 		CocoaViewBridge *newView = [[CocoaViewBridge alloc] initWithFrame:[newWin frame] pixelFormat:nsglFormat ];
-		[ newView retain ];
+		[nsglFormat release];
 		newView->m_pCocoaMgr = this;
 		
 		m_view = newView;		
@@ -1455,6 +1471,10 @@ bool CCocoaMgr::InternalCreateWindow( const char *pTitle, bool bWindowed, NSRect
 	}
 	
 	[newWin setContentView:m_view];
+	// drawRect intentionally skips NSOpenGLView drawing; attach its drawable
+	// explicitly before the first clear or swap.
+	[[m_view openGLContext] setView:m_view];
+	[[m_view openGLContext] update];
 	[newWin makeFirstResponder:m_view];
 	[newWin setAcceptsMouseMovedEvents:YES];
 	[newWin makeKeyAndOrderFront:nil];			// -drawRect gets invoked here.
@@ -1486,6 +1506,9 @@ bool CCocoaMgr::InternalCreateWindow( const char *pTitle, bool bWindowed, NSRect
 	
 	if (m_window)
 	{
+		id oldDelegate = [m_window delegate];
+		[m_window setDelegate:nil];
+		[oldDelegate release];
 		[ m_window close ];
 		[ m_window release ];
 		m_window = NULL;
@@ -1506,9 +1529,7 @@ bool CCocoaMgr::InternalCreateWindow( const char *pTitle, bool bWindowed, NSRect
 
 PseudoNSGLContextPtr CCocoaMgr::GetNSGLContextForWindow( void* windowref )
 {
-	WindowRef win = (WindowRef)windowref;
-	
-	if (win==[m_window windowRef])
+	if (windowref && windowref == GetWindowRef())
 	{
 		PseudoNSGLContextPtr nsctx = [ m_view openGLContext ];
 		
@@ -1523,8 +1544,13 @@ PseudoNSGLContextPtr CCocoaMgr::GetNSGLContextForWindow( void* windowref )
 }
 void* CCocoaMgr::GetWindowRef()
 {
-	NSWindow *pWindow = (NSWindow*)m_window;
-	return [pWindow windowRef];
+#ifdef PLATFORM_64BITS
+	// Carbon WindowRef is unavailable for 64-bit Cocoa windows. Keep this
+	// an opaque native handle, as expected by inputsystem and TOGL.
+	return m_window;
+#else
+	return [m_window windowRef];
+#endif
 }
 
 void CCocoaMgr::SetWindowFullScreen( bool bFullScreen, int nWidth, int nHeight )
@@ -1555,14 +1581,31 @@ PseudoNSGLContextPtr	 CCocoaMgr::GetMainContext()
 
 PseudoNSGLContextPtr  CCocoaMgr::CreateExtraContext()
 {
+	NSOpenGLContext *mainContext = (NSOpenGLContext *)GetMainContext();
+	if ( !mainContext )
+		return NULL;
+	return [[NSOpenGLContext alloc] initWithFormat:[mainContext pixelFormat] shareContext:mainContext];
 }
 
 void  CCocoaMgr::DeleteContext( PseudoNSGLContextPtr hContext )
 {
+	NSOpenGLContext *context = (NSOpenGLContext *)hContext;
+	if ( !context || context == GetMainContext() )
+		return;
+	if ( [NSOpenGLContext currentContext] == context )
+		[NSOpenGLContext clearCurrentContext];
+	[context release];
 }
 
 bool  CCocoaMgr::MakeContextCurrent( PseudoNSGLContextPtr hContext )
 {
+	if ( !hContext )
+	{
+		[NSOpenGLContext clearCurrentContext];
+		return [NSOpenGLContext currentContext] == nil;
+	}
+	[(NSOpenGLContext *)hContext makeCurrentContext];
+	return [NSOpenGLContext currentContext] == hContext;
 }
 
 void  CCocoaMgr::SetMouseVisible( bool bState )
@@ -1571,18 +1614,23 @@ void  CCocoaMgr::SetMouseVisible( bool bState )
 
 void  CCocoaMgr::GetDisplaySize( uint *puiWidth, uint *puiHeight )  // Retrieve the size of the monitor (desktop)
 {
+	uint refreshHz;
+	GetNativeDisplayInfo( 0, *puiWidth, *puiHeight, refreshHz );
 }
 
 void  CCocoaMgr::GetNativeDisplayInfo( int nDisplay, uint &nWidth, uint &nHeight, uint &nRefreshHz )
 {
-  GLMDisplayDB	*db = GetDisplayDB();
-  GLMRendererInfo	*pRenderInfo = ( *db->m_renderers )[ 0 ];
-  GLMDisplayInfo	*pDisplayInfo = ( *pRenderInfo->m_displays )[ nDisplay ];
-  GLMDisplayMode *displayModeInfo = (*pDisplayInfo->m_modes)[ -1 ];
-
-  nRefreshHz = displayModeInfo->m_info.m_modeRefreshHz;
-  nWidth = displayModeInfo->m_info.m_modePixelWidth;
-  nHeight = displayModeInfo->m_info.m_modePixelHeight;
+	GLMDisplayModeInfoFields mode;
+	// Engine callers use -1 for the default display.
+	if ( nDisplay == -1 )
+		nDisplay = 0;
+	nWidth = nHeight = nRefreshHz = 0;
+	if ( !GetDisplayDB()->GetModeInfo( m_chosenRendererIndex, nDisplay, -1, &mode ) )
+	{
+		nWidth = mode.m_modePixelWidth;
+		nHeight = mode.m_modePixelHeight;
+		nRefreshHz = mode.m_modeRefreshHz;
+	}
 }
 
 
@@ -2441,6 +2489,7 @@ InitReturnVal_t CCocoaMgr::Init()
 }
 void CCocoaMgr::Shutdown()
 {
+	DestroyGameWindow();
 }
 
 @interface SteamThreadSafetyObject : NSObject {}
@@ -2665,7 +2714,7 @@ void	GLMDisplayInfo::PopulateModes( void )
 
 void	GLMDisplayInfo::Dump( int which )
 {
-	GLMPRINTF(("\n         #%d: GLMDisplayInfo @ %08x, cg-id=%08x  display-mask=%08x  pixwidth=%d  pixheight=%d", which, (int)this, m_info.m_cgDisplayID, m_info.m_glDisplayMask, m_info.m_displayPixelWidth,  m_info.m_displayPixelHeight ));
+	GLMPRINTF(("\n         #%d: GLMDisplayInfo @ %p, cg-id=%08x  display-mask=%08x  pixwidth=%d  pixheight=%d", which, (void *)this, m_info.m_cgDisplayID, m_info.m_glDisplayMask, m_info.m_displayPixelWidth,  m_info.m_displayPixelHeight ));
 	FOR_EACH_VEC( *m_modes, i )
 	{
 		(*m_modes)[i]->Dump(i);
@@ -2685,7 +2734,7 @@ GLMRendererInfo::GLMRendererInfo( GLMRendererInfoFields *info )
 		kCGLPFADoubleBuffer, kCGLPFANoRecovery, kCGLPFAAccelerated,
 		kCGLPFADepthSize, 0,
 		kCGLPFAColorSize, 32,
-		kCGLPFARendererID, info->m_rendererID,
+		kCGLPFARendererID, static_cast<unsigned int>(info->m_rendererID),
 		0
 	};
 	NSOpenGLPixelFormat	*pixFmt		=	[[NSOpenGLPixelFormat alloc] initWithAttributes:(NSOpenGLPixelFormatAttribute*)attribs]; 
@@ -3259,16 +3308,10 @@ void	GLMDisplayDB::PopulateRenderers( void )
 					if (selected)
 					{
 						// grab the OS version
-						long vMajor = 0;	long vMinor = 0;	long vMinorMinor = 0;
-						
-						OSStatus gestalt_err = 0;
-						gestalt_err = Gestalt(gestaltSystemVersionMajor, &vMajor);
-						Assert(!gestalt_err);
-						
-						gestalt_err = Gestalt(gestaltSystemVersionMinor, &vMinor);
-						Assert(!gestalt_err);
-						gestalt_err = Gestalt(gestaltSystemVersionBugFix, &vMinorMinor);
-						Assert(!gestalt_err);
+						NSOperatingSystemVersion version = [[NSProcessInfo processInfo] operatingSystemVersion];
+						int vMajor = int(version.majorVersion);
+						int vMinor = int(version.minorVersion);
+						int vMinorMinor = int(version.patchVersion);
 						//encode into one quantity - 10.6.3 becomes 0x000A0603
 						fields.m_osComboVersion = (vMajor << 16) | (vMinor << 8) | (vMinorMinor);
 						if (CommandLine()->FindParm("-fakeleopard"))
@@ -3668,7 +3711,7 @@ int		GLMDisplayDB::GetRendererCount( void )
 bool	GLMDisplayDB::GetRendererInfo( int rendererIndex, GLMRendererInfoFields *infoOut )
 {
 	memset( infoOut, 0, sizeof( GLMRendererInfoFields ) );
-	if (rendererIndex >= GetRendererCount())
+	if (rendererIndex < 0 || rendererIndex >= GetRendererCount())
 		return true; // fail
 	
 	GLMRendererInfo *rendInfo = (*m_renderers)[rendererIndex];		
@@ -3677,7 +3720,7 @@ bool	GLMDisplayDB::GetRendererInfo( int rendererIndex, GLMRendererInfoFields *in
 }
 int		GLMDisplayDB::GetDisplayCount( int rendererIndex )
 {
-	if (rendererIndex >= GetRendererCount())
+	if (rendererIndex < 0 || rendererIndex >= GetRendererCount())
 		return 0; // fail
 	
 	GLMRendererInfo *rendInfo = (*m_renderers)[rendererIndex];
@@ -3688,10 +3731,10 @@ bool	GLMDisplayDB::GetDisplayInfo( int rendererIndex, int displayIndex, GLMDispl
 {
 	memset( infoOut, 0, sizeof( GLMDisplayInfoFields ) );
 	
-	if (rendererIndex >= GetRendererCount())
+	if (rendererIndex < 0 || rendererIndex >= GetRendererCount())
 		return true; // fail
 	
-	if (displayIndex >= GetDisplayCount(rendererIndex))
+	if (displayIndex < 0 || displayIndex >= GetDisplayCount(rendererIndex))
 		return true; // fail
 	
 	GLMDisplayInfo *displayInfo = (*(*m_renderers)[rendererIndex]->m_displays)[displayIndex];
@@ -3700,10 +3743,10 @@ bool	GLMDisplayDB::GetDisplayInfo( int rendererIndex, int displayIndex, GLMDispl
 }
 int		GLMDisplayDB::GetModeCount( int rendererIndex, int displayIndex )
 {
-	if (rendererIndex >= GetRendererCount())
+	if (rendererIndex < 0 || rendererIndex >= GetRendererCount())
 		return 0; // fail
 	
-	if (displayIndex >= GetDisplayCount(rendererIndex))
+	if (displayIndex < 0 || displayIndex >= GetDisplayCount(rendererIndex))
 		return 0; // fail
 		
 	GLMDisplayInfo *displayInfo = (*(*m_renderers)[rendererIndex]->m_displays)[displayIndex];
@@ -3713,13 +3756,13 @@ bool	GLMDisplayDB::GetModeInfo( int rendererIndex, int displayIndex, int modeInd
 {
 	memset( infoOut, 0, sizeof( GLMDisplayModeInfoFields ) );
 	
-	if (rendererIndex >= GetRendererCount())
+	if (rendererIndex < 0 || rendererIndex >= GetRendererCount())
 		return true; // fail
 	
-	if (displayIndex >= GetDisplayCount(rendererIndex))
+	if (displayIndex < 0 || displayIndex >= GetDisplayCount(rendererIndex))
 		return true; // fail
 	
-	if (modeIndex >= GetModeCount(rendererIndex,displayIndex))
+	if (modeIndex < -1 || modeIndex >= GetModeCount(rendererIndex,displayIndex))
 		return true; // fail
 	
 	if (modeIndex>=0)
@@ -3745,18 +3788,18 @@ bool	GLMDisplayDB::GetModeInfo( int rendererIndex, int displayIndex, int modeInd
 		{
 			int modeIndex=0;
 			number = (CFNumberRef)CFDictionaryGetValue(curModeDict, kCGDisplayMode);
-			CFNumberGetValue(number, kCFNumberLongType, &modeIndex);
+			CFNumberGetValue(number, kCFNumberIntType, &modeIndex);
 			// grab the width and height, I am unclear on whether this is the displayed FB width or the display device width.
 			int screenWidth=0;
 			int screenHeight=0;
 			int refreshHz=0;
 			
 			number = (CFNumberRef)CFDictionaryGetValue(curModeDict, kCGDisplayWidth);
-			CFNumberGetValue(number, kCFNumberLongType, &screenWidth);
+			CFNumberGetValue(number, kCFNumberIntType, &screenWidth);
 			number = (CFNumberRef)CFDictionaryGetValue(curModeDict, kCGDisplayHeight);
-			CFNumberGetValue(number, kCFNumberLongType, &screenHeight);
+			CFNumberGetValue(number, kCFNumberIntType, &screenHeight);
 			number = (CFNumberRef)CFDictionaryGetValue(curModeDict, kCGDisplayRefreshRate);
-			CFNumberGetValue(number, kCFNumberLongType, &refreshHz);
+			CFNumberGetValue(number, kCFNumberIntType, &refreshHz);
 			
 			GLMPRINTF(( "-D- GLMDisplayDB::GetModeInfo sees mode-index=%d, width=%d, height=%d on CGID %08x (display index %d on rendererindex %d)", 
 				modeIndex,

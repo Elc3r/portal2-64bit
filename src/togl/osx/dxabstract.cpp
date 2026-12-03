@@ -2123,8 +2123,8 @@ HRESULT	IDirect3DDevice9::Create( IDirect3DDevice9Params *params )
 	memset( &this->gl, 0, sizeof( this->gl ) );
 
 	GLScissorEnable_t		defScissorEnable		= { true };
-	GLScissorBox_t			defScissorBox			= { 0,0, m_params.m_presentationParameters.BackBufferWidth,m_params.m_presentationParameters.BackBufferHeight };
-	GLViewportBox_t			defViewportBox			= { 0,0, m_params.m_presentationParameters.BackBufferWidth,m_params.m_presentationParameters.BackBufferHeight };
+	GLScissorBox_t			defScissorBox			= { 0,0, static_cast<GLsizei>(m_params.m_presentationParameters.BackBufferWidth), static_cast<GLsizei>(m_params.m_presentationParameters.BackBufferHeight) };
+	GLViewportBox_t			defViewportBox			= { 0,0, static_cast<GLsizei>(m_params.m_presentationParameters.BackBufferWidth), static_cast<GLsizei>(m_params.m_presentationParameters.BackBufferHeight) };
 	GLViewportDepthRange_t	defViewportDepthRange	= { 0.1, 1000.0 };
 	GLCullFaceEnable_t		defCullFaceEnable		= { true };
 	GLCullFrontFace_t		defCullFrontFace		= { GL_CCW };
@@ -2263,8 +2263,8 @@ HRESULT IDirect3DDevice9::Reset(D3DPRESENT_PARAMETERS* pPresentationParameters)
 	//-------------------------------------------------------------------------------zap viewport and scissor to new backbuffer size
 
 	GLScissorEnable_t		defScissorEnable		= { true };
-	GLScissorBox_t			defScissorBox			= { 0,0, m_params.m_presentationParameters.BackBufferWidth,m_params.m_presentationParameters.BackBufferHeight };
-	GLViewportBox_t			defViewportBox			= { 0,0, m_params.m_presentationParameters.BackBufferWidth,m_params.m_presentationParameters.BackBufferHeight };
+	GLScissorBox_t			defScissorBox			= { 0,0, static_cast<GLsizei>(m_params.m_presentationParameters.BackBufferWidth), static_cast<GLsizei>(m_params.m_presentationParameters.BackBufferHeight) };
+	GLViewportBox_t			defViewportBox			= { 0,0, static_cast<GLsizei>(m_params.m_presentationParameters.BackBufferWidth), static_cast<GLsizei>(m_params.m_presentationParameters.BackBufferHeight) };
 	GLViewportDepthRange_t	defViewportDepthRange	= { 0.1, 1000.0 };
 	GLCullFaceEnable_t		defCullFaceEnable		= { true };
 	GLCullFrontFace_t		defCullFrontFace		= { GL_CCW };

@@ -311,9 +311,10 @@ GLMContext *GLMgr::GetCurrentContext( void )
 #ifdef OSX
 	CGLContextObj ctx = CGLGetCurrentContext();
 	
-	GLint	glm_context_link = 0;
+	GLMContext *glm_context_link = NULL;
 	
-	CGLGetParameter( ctx, kCGLCPClientStorage, &glm_context_link );
+	// kCGLCPClientStorage is pointer-sized despite its GLint API signature.
+	CGLGetParameter( ctx, kCGLCPClientStorage, reinterpret_cast<GLint *>(&glm_context_link) );
 	
 	if ( glm_context_link )
 	{
@@ -409,7 +410,7 @@ void	GLMContext::DumpCaps( void )
 	#define	dumpfield_hex( fff )	printf( "\n  %-30s : 0x%08x", #fff, (int) m_caps.fff )
 	#define	dumpfield_str( fff )	printf( "\n  %-30s : %s", #fff, m_caps.fff )
 
-	printf("\n-------------------------------- context caps for context %08x", (uint)this);
+	printf("\n-------------------------------- context caps for context %p", (void *)this);
 
 	dumpfield( m_fullscreen );
 	dumpfield( m_accelerated );
@@ -1528,7 +1529,7 @@ void	GLMContext::PreloadTex( CGLMTex *tex, bool force )
 	m_boundPairProgram = pairProgram;
 	m_boundPairRevision = pairRevision;
 
-	gGL->glUseProgram( (GLuint)pairProgram );
+	gGL->glUseProgramObjectARB( pairProgram );
 	GLMCheckError();
 					
 	// note the binding (not really bound.. just sitting in the linked active GLSL program)
@@ -1968,7 +1969,7 @@ void	GLMContext::Clear( bool color, unsigned long colorValue, bool depth, float 
 
 		GLClearColor_t clearcol;
 		GLClearDepth_t cleardep = { depthValue };
-		GLClearStencil_t clearsten = { stencilValue };
+		GLClearStencil_t clearsten = { static_cast<GLint>(stencilValue) };
 
 		// depth write mask must be saved&restored
 		GLDepthMask_t			olddepthmask;
@@ -1976,7 +1977,7 @@ void	GLMContext::Clear( bool color, unsigned long colorValue, bool depth, float 
 
 		// stencil write mask must be saved and restored
 		GLStencilWriteMask_t			oldstenmask;
-		GLStencilWriteMask_t			newstenmask = { 0xFFFFFFFF };
+		GLStencilWriteMask_t			newstenmask = { -1 };
 		
 		GLColorMaskSingle_t		oldcolormask;
 		GLColorMaskSingle_t		newcolormask = { -1,-1,-1,-1 };	// D3D clears do not honor color mask, so force it
@@ -2465,8 +2466,8 @@ GLMContext::GLMContext( GLMDisplayParams *params )
 	if (success)
 	{
 		//write a cookie into the CGL context leading back to the GLM context object
-		GLint	glm_context_link = (GLint) this;
-		CGLSetParameter( m_ctx, kCGLCPClientStorage, &glm_context_link );
+		GLMContext *glm_context_link = this;
+		CGLSetParameter( m_ctx, kCGLCPClientStorage, reinterpret_cast<const GLint *>(&glm_context_link) );
 		
 		// save off the pixel format attributes we used		
 		memcpy(m_pixelFormatAttribs, selAttribs, selBytes );
@@ -3264,7 +3265,7 @@ void	GLMContext::FlushDrawStates( bool shadersOn )	// shadersOn = true for draw 
 					m_boundPairProgram = newPairProgram;
 					m_boundPairRevision = newPairRevision;
 
-					gGL->glUseProgram( (GLuint)newPairProgram );
+					gGL->glUseProgramObjectARB( newPairProgram );
 					GLMCheckError();
 					
 					// set the dirty levels appropriately since the program changed and has never seen any of the current values.
@@ -4950,7 +4951,7 @@ void	GLMContext::DrawRangeElements(	GLenum mode, GLuint start, GLuint end, GLsiz
 	if (m_drawIndexBuffer->m_pseudo)
 	{
 		// you have to pass actual address, not offset... shhh... secret
-		indicesActual = (void*)((int)indicesActual + (int)m_drawIndexBuffer->m_pseudoBuf);
+		indicesActual = reinterpret_cast<void *>(reinterpret_cast<uintp>(indicesActual) + reinterpret_cast<uintp>(m_drawIndexBuffer->m_pseudoBuf));
 	}
 	
 #if GLMDEBUG
@@ -6970,7 +6971,7 @@ void	GLMTester::Test2( void )
 	for( int i=0; i<m_params.m_frameCount; i++)
 	{
 		// ramping shades of blue...
-		GLfloat clear_color[4] = { 0.50f, 0.05f, ((float)(i%100)) / 100.0, 1.0f };		
+		GLfloat clear_color[4] = { 0.50f, 0.05f, ((float)(i%100)) / 100.0f, 1.0f };
 		gGL->glClearColor(clear_color[0], clear_color[1], clear_color[2], clear_color[3]);
 		CheckGLError("test2 clear color");
 
@@ -7087,7 +7088,7 @@ void	GLMTester::Test3( void )
 	for( int i=0; i<m_params.m_frameCount; i++)
 	{
 		// ramping shades of blue...
-		GLfloat clear_color[4] = { 0.50f, 0.05f, ((float)(i%100)) / 100.0, 1.0f };		
+		GLfloat clear_color[4] = { 0.50f, 0.05f, ((float)(i%100)) / 100.0f, 1.0f };
 		glClearColor(clear_color[0], clear_color[1], clear_color[2], clear_color[3]);
 		CheckGLError("test3 clear color");
 
@@ -7124,7 +7125,7 @@ void	GLMTester::Test3( void )
 void GLMTriggerDebuggerBreak()
 {
 	// we call an obscure GL function which we know has been breakpointed in the OGLP function list
-	static short nada[] = {0xFFFF,0xFFFF,0xFFFF,0xFFFF};
+	static short nada[] = {-1,-1,-1,-1};
 	gGL->glColor4sv( nada );
 }
 #endif

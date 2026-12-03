@@ -300,7 +300,7 @@ void CAppSystemGroup::RemoveAllSystems()
 //-----------------------------------------------------------------------------
 bool CAppSystemGroup::AddSystems( AppSystemInfo_t *pSystemList )
 {
-	while ( pSystemList->m_pModuleName[0] )
+	while ( pSystemList->m_pModuleName && pSystemList->m_pModuleName[0] )
 	{
 		AppModule_t module = LoadModule( pSystemList->m_pModuleName );
 		IAppSystem *pSystem = AddSystem( module, pSystemList->m_pInterfaceName );
@@ -616,6 +616,9 @@ bool CAppSystemGroup::ConnectSystems()
 		if ( !pSystem->Connect( GetFactory() ) )
 		{
 			ReportStartupFailure( CONNECTION, i );
+			// Unwind successful connections before modules are unloaded.
+			for ( int previous = i; previous-- > 0; )
+				m_Systems[previous]->Disconnect();
 			return false;
 		}
 	}
@@ -735,7 +738,7 @@ CAppSystemGroup::AppSystemGroupStage_t CAppSystemGroup::GetCurrentStage() const
 CAppSystemGroup *s_pCurrentAppSystem;
 void *AppSystemCreateInterfaceFn(const char *pName, int *pReturnCode)
 {
-	void *pInterface = s_pCurrentAppSystem->FindSystem( pName );
+	void *pInterface = s_pCurrentAppSystem ? s_pCurrentAppSystem->FindSystem( pName ) : NULL;
 	if ( pReturnCode )
 	{
 		*pReturnCode = pInterface ? IFACE_OK : IFACE_FAILED;
@@ -795,7 +798,8 @@ int CAppSystemGroup::Startup()
 
 void CAppSystemGroup::Shutdown()
 {
-	return OnShutdown();
+	OnShutdown();
+	s_pCurrentAppSystem = GetParent();
 }
 
 

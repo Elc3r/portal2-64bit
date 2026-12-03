@@ -2601,7 +2601,7 @@ bool	GLMDetectOGLP( void )
 		// enable a breakpoint on color4sv
 		int oglp_bkpt[3] = { kCGLFEglColor4sv, kCGLProfBreakBefore, 1 };
 		
-		CGLSetOption( kCGLGOEnableBreakpoint, (GLint)oglp_bkpt );			
+		CGLSetGlobalOption( kCGLGOEnableBreakpoint, oglp_bkpt );
 	}
 	
 #endif
@@ -2888,7 +2888,7 @@ void	GLMStringOut( char *string )
 #ifdef OSX
 	if ( GLMDebugChannelMask() & (1<<eGLProfiler) )
 	{
-		CGLSetOption( kCGLGOComment, (GLint)string );
+		CGLSetGlobalOption( kCGLGOComment, reinterpret_cast<const GLint *>(string) );
 	}
 #endif
 
@@ -3089,7 +3089,7 @@ void GLMPrintText( const char *str, EGLMDebugFlavor flavor, uint options )
 	char	lineout[64000];
 	int		linenum = 1;
 	
-	strncpy( buf, str, sizeof(buf) );
+	V_strncpy( buf, str, sizeof(buf) );
 	
 	// walk the text and treat each newline as an indentation opportunity..
 	const char *mark = buf;
@@ -3171,7 +3171,7 @@ void GLMBeginPIXEvent( const char *str )
 		// route PIX event strings to OGLP
 		sprintf( temp,"> %s",sg_pPIXName );
 #ifdef OSX
-		CGLSetOption( kCGLGOComment, (GLint)temp );
+		CGLSetGlobalOption( kCGLGOComment, reinterpret_cast<const GLint *>(temp) );
 #endif
 		if (gGL->m_bHave_GL_GREMEDY_string_marker)
 		{
@@ -3188,7 +3188,7 @@ void GLMEndPIXEvent( void )
 		// route PIX event strings to OGLP
 		sprintf( temp,"< %s",sg_pPIXName );
 #ifdef OSX
-		CGLSetOption( kCGLGOComment, (GLint)temp );
+		CGLSetGlobalOption( kCGLGOComment, reinterpret_cast<const GLint *>(temp) );
 #endif
 		if (gGL->m_bHave_GL_GREMEDY_string_marker)
 		{

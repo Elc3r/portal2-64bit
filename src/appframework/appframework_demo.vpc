@@ -1,0 +1,27 @@
+$Macro SRCDIR ".."
+$Macro OUTBINNAME "appframework_demo"
+$Macro OUTBINDIR "$SRCDIR/../game/bin"
+$Include "$SRCDIR/vpc_scripts/source_exe_base.vpc"
+
+$Configuration
+{
+    $Linker
+    {
+        $SystemFrameworks "Carbon;OpenGL;Quartz;Cocoa;IOKit"
+        $SystemLibraries "iconv"
+    }
+}
+$Project "appframework_demo"
+{
+    $Folder "Source Files"
+    {
+        $File "demo/main.mm"
+    }
+    $Folder "Link Libraries"
+    {
+        $Lib appframework
+        $Lib tier2
+        $Lib mathlib
+        $ImpLib togl
+    }
+}

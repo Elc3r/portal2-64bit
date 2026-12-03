@@ -53,6 +53,11 @@ $Project "animEngine_python2.6"
 //	"utils/xbox/AppInstaller/AppInstaller.vpc" 	[$X360]
 //}
 
+$Project "appframework_demo"
+{
+	"appframework/appframework_demo.vpc" [$OSX64]
+}
+
 $Project "appframework"
 {
 	"appframework/appframework.vpc" 	[$WIN32 || $X360 || $DEDICATED || $PS3 || $POSIX]
