@@ -626,6 +626,42 @@ assets. Model loading, asynchronous model IO, studio byte-swapping and rendering
 are not runtime-validated by this test, and the model-cache subsystem is not
 initialized without its renderer/filesystem integration.
 
+## Intel studio-renderer loading
+
+The existing Portal 2 studio renderer builds as an x86-64 dylib without new
+stubs. Decal-list handles preserve the pointer-sized indices used by
+`CUtlFixedLinkedList`, following the older `source-engine` port at `158e32ae`.
+The Portal 2 array-drawing paths use the same conversions. Model face-count
+statistics hash complete pointer values, and their unsigned counter fields
+have explicit conversions in aggregate initialization.
+
+```sh
+./devtools/bin/vpc /osx64 +tier0 +tier1 +interfaces +vstdlib +mathlib +tier2 +tier3 +bitmap +studiorender /mksln studiorender_osx64 /nop4add
+xcodebuild -project studiorender_osx64.xcodeproj -scheme All \
+  -configuration Release -derivedDataPath build/xcode-intel \
+  -destination 'generic/platform=macOS' CODE_SIGNING_ALLOWED=NO build
+python3 devtools/test_studiorender_macos.py --configuration Release
+```
+
+Replace `Release` with `Debug` for that configuration. The product is
+`build/xcode-intel/Build/Products/{Debug,Release}/studiorender.dylib`, also
+published to `../game/bin/studiorender.dylib`. Both configurations build and pass
+the load test under Rosetta.
+
+The test loads the real dylib with `RTLD_NOW`, checks `VStudioRender026`,
+`QueryInterface` and unknown-interface rejection, and confirms that connecting
+to the real vstdlib cvar factory alone fails without the required material
+system, hardware config and studio cache. The expected failed-connection message
+is part of that test. It disconnects and exits through normal module destructors.
+It does not initialize GPU resources, render models or exercise decals.
+
+With the previously built runtime modules and Steam API library available, add
+`--launcher`. The test stages them in a temporary game root and confirms that
+the real launcher resolves the studio-renderer interface and proceeds to the
+deliberately absent `soundemittersystem.dylib` / `VSoundEmitter003`. No game
+assets or substitute rendering interfaces are used. Successful discovery does
+not yet validate the launcher's later connection/initialization phase.
+
 ## Bootstrap implementation
 
 Compatibility changes in this directory affect VPC's private copies of tier0,
