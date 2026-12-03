@@ -1461,9 +1461,9 @@ void Mix255_SIMD( CMixData & data )
 	samplex4 * pCenterDst = ( samplex4 * )data.pbufcenter3;		// Although for center, we only care about left, we are going to do the full calculation anyway
 	samplex4 * pCenterSrc2 = ( samplex4 * )data.pbufcenter2;	// We can still do 2 lefts at a time
 
-	int nAddresses = (int)pDst | (int)pSrc1 | (int)pSrc2;
-	nAddresses |= (int)pRearDst | (int)pRearSrc2;
-	nAddresses |= (int)pCenterDst | (int)pCenterSrc2;
+	uintp nAddresses = reinterpret_cast<uintp>(pDst) | reinterpret_cast<uintp>(pSrc1) | reinterpret_cast<uintp>(pSrc2);
+	nAddresses |= reinterpret_cast<uintp>(pRearDst) | reinterpret_cast<uintp>(pRearSrc2);
+	nAddresses |= reinterpret_cast<uintp>(pCenterDst) | reinterpret_cast<uintp>(pCenterSrc2);
 	if ( ( nAddresses & 0xf ) == 0 )
 	{
 		// Addresses are 16 bytes aligned, we can VMX it
@@ -1611,9 +1611,9 @@ void Mix555_SIMD( CMixData & data )
 	samplex4 * pCenterSrc1 = ( samplex4 * )data.pbufcenter1;		// We can still do 2 lefts at a time
 	samplex4 * pCenterSrc2 = ( samplex4 * )data.pbufcenter2;
 
-	int nAddresses = (int)pDst | (int)pSrc1 | (int)pSrc2;
-	nAddresses |= (int)pRearDst | (int)pRearSrc1 | (int)pRearSrc2;
-	nAddresses |= (int)pCenterDst | (int)pCenterSrc1 | (int)pCenterSrc2;
+	uintp nAddresses = reinterpret_cast<uintp>(pDst) | reinterpret_cast<uintp>(pSrc1) | reinterpret_cast<uintp>(pSrc2);
+	nAddresses |= reinterpret_cast<uintp>(pRearDst) | reinterpret_cast<uintp>(pRearSrc1) | reinterpret_cast<uintp>(pRearSrc2);
+	nAddresses |= reinterpret_cast<uintp>(pCenterDst) | reinterpret_cast<uintp>(pCenterSrc1) | reinterpret_cast<uintp>(pCenterSrc2);
 	if ( ( nAddresses & 0xf ) == 0 )
 	{
 		// Addresses are 16 bytes aligned, we can VMX it
@@ -2533,7 +2533,7 @@ public:
 	{
 		int m_channelNum;
 		int m_vol; // max volume of sound. -1 means "do not cull, ever, do not even do the math"
-		unsigned int m_nameHash; // a unique id for a sound file
+		uintp m_nameHash; // a unique id for a sound file
 	};
 protected:
 	sChannelVolData m_channelInfo[MAX_CHANNELS];
@@ -2565,7 +2565,7 @@ void CChannelCullList::Initialize( CChannelList &list )
 		{
 			m_channelInfo[i].m_vol = ChannelLoudestCurVolume(ch);
 			AssertMsg(m_channelInfo[i].m_vol >= 0, "Sound channel has a negative volume?");
-			m_channelInfo[i].m_nameHash = (unsigned int) ch->sfx;
+			m_channelInfo[i].m_nameHash = reinterpret_cast<uintp>(ch->sfx);
 		}
 		else
 		{
@@ -2600,7 +2600,7 @@ void CChannelCullList::Initialize( CChannelList &list )
 			 ++j )
 		{
 			// j steps through the sorted list until we find ourselves:
-			if (m_channelInfo[j].m_nameHash == (unsigned int)(ch->sfx))
+			if (m_channelInfo[j].m_nameHash == reinterpret_cast<uintp>(ch->sfx))
 			{
 				// that's another channel playing this sound but louder than me
 				++howManyLouder;

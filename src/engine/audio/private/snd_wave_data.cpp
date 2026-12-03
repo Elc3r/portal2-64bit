@@ -2042,7 +2042,7 @@ void CAsyncWavDataCache::CopyFromCurrentBuffers( StreamedEntry_t &streamedEntry,
 					streamData.copyStartPos += count;
 					nRemainingBytesToCopy -= count;
 					bufferPos += count;							// Once we copied it, update bufferPos so we can look at the next buffer if needed.
-					pBuffer = (void *)((int)pBuffer + count);	// Skip written bytes
+					pBuffer = static_cast<char *>(pBuffer) + count;	// Skip written bytes
 					bufferSize -= count;
 				}
 				else

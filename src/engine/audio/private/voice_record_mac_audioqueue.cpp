@@ -95,7 +95,7 @@ void VoiceRecord_AudioQueue::Release()
 	ReleaseInterfaces();
 }
 
-unsigned int StartAudio( void *pRecorder )
+uintp StartAudio( void *pRecorder )
 {
 	VoiceRecord_AudioQueue *vr = (VoiceRecord_AudioQueue *)pRecorder;
 	if ( vr )
@@ -103,6 +103,7 @@ unsigned int StartAudio( void *pRecorder )
 		AudioOutputUnitStart( vr->GetAudioUnit() );
 		vr->ClearThreadHandle();
 	}
+	return 0;
 }
 
 bool VoiceRecord_AudioQueue::RecordStart()

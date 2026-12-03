@@ -1846,7 +1846,7 @@ flt_t * FLT_Alloc ( int N, int M, int L, int *a, int *b, float gain )
 void FLT_Print( const flt_t & filter, int nIndentation )
 {
 	const char * pIndent = GetIndentationText( nIndentation );
-	DevMsg( "%sFilter: %08X [Addr]\n", pIndent, (int)&filter );
+	DevMsg( "%sFilter: %p [Addr]\n", pIndent, static_cast<const void *>(&filter) );
 	DevMsg( "%sb[] = ", pIndent );
 	for ( int i = 0 ; i < FLT_M + 1 ; ++i )
 	{
@@ -2317,7 +2317,7 @@ inline int POS_GetNext ( pos_t *p )
 void POS_Print( const pos_t & pos, int nIndentation )
 {
 	const char * pIndent = GetIndentationText( nIndentation);
-	DevMsg( "%sPos: %08X [Addr]\n", pIndent, (int)&pos );
+	DevMsg( "%sPos: %p [Addr]\n", pIndent, static_cast<const void *>(&pos) );
 	DevMsg( "%sstep: %d\n", pIndent, pos.step );
 	DevMsg( "%scstep: %d\n", pIndent, pos.cstep );
 	DevMsg( "%spos: %d\n", pIndent, pos.pos );
@@ -2390,7 +2390,7 @@ inline int POS_ONE_GetNext ( pos_one_t *p1 )
 void POS_ONE_Print( const pos_one_t & posOne, int nIndentation )
 {
 	const char * pIndent = GetIndentationText( nIndentation );
-	DevMsg( "%sPosOne: %08X [Addr]\n", pIndent, (int)&posOne );
+	DevMsg( "%sPosOne: %p [Addr]\n", pIndent, static_cast<const void *>(&posOne) );
 
 	POS_Print( posOne.p, nIndentation + 1 );
 	DevMsg( "%sfhitend: %d\n", pIndent, posOne.fhitend );
@@ -2688,7 +2688,7 @@ dly_t * DLY_Alloc( int D, int a, int b, int type )
 void DLY_Print( const dly_t & delay, int nIndentation )
 {
 	const char * pIndent = GetIndentationText( nIndentation );
-	DevMsg( "%sDelay: %08X [Addr]\n", pIndent, (int)&delay );
+	DevMsg( "%sDelay: %p [Addr]\n", pIndent, static_cast<const void *>(&delay) );
 
 	DevMsg( "%sfused: %d\n", pIndent, delay.fused );
 	DevMsg( "%stype: %d\n", pIndent, delay.type );
@@ -3243,7 +3243,7 @@ inline int RMP_GetCurrent( rmp_t *prmp )
 void RMP_Print( const rmp_t & rmp, int nIndentation )
 {
 	const char * pIndent = GetIndentationText( nIndentation );
-	DevMsg( "%sRmp: %08X [Addr]\n", pIndent, (int)&rmp );
+	DevMsg( "%sRmp: %p [Addr]\n", pIndent, static_cast<const void *>(&rmp) );
 	DevMsg( "%sinitval: %d\n", pIndent, rmp.initval );
 	DevMsg( "%starget: %d\n", pIndent, rmp.target );
 	DevMsg( "%ssign: %d\n", pIndent, rmp.sign );
@@ -3359,7 +3359,7 @@ mdy_t *MDY_Alloc ( dly_t *pdly, float ramptime, float modtime, float depth, floa
 void MDY_Print( const mdy_t & modDelay, int nIndentation )
 {
 	const char * pIndent = GetIndentationText( nIndentation );
-	DevMsg( "%sModDelay: %08X [Addr]\n", pIndent, (int)&modDelay );
+	DevMsg( "%sModDelay: %p [Addr]\n", pIndent, static_cast<const void *>(&modDelay) );
 	DevMsg( "%sfused: %d\n", pIndent, modDelay.fused );
 	DevMsg( "%sfchanging: %d\n", pIndent, modDelay.fchanging );
 
@@ -3907,7 +3907,7 @@ rva_t * RVA_Alloc ( int *D, int *a, int *b, int m, flt_t *pflt, int fparallel, f
 void RVA_Print( const rva_t & rva, int nIndentation )
 {
 	const char * pIndent = GetIndentationText( nIndentation );
-	DevMsg( "%sRVA: %08X [Addr]\n", pIndent, ( int )&rva );
+	DevMsg( "%sRVA: %p [Addr]\n", pIndent, static_cast<const void *>(&rva) );
 	DevMsg( "%sfused: %d\n", pIndent, ( int ) rva.fused );
 	DevMsg( "%sm: %d\n", pIndent, rva.m );
 	DevMsg( "%sfparallel: %d\n", pIndent, rva.fparallel );
@@ -4099,7 +4099,7 @@ inline void RVA_GetNext_Opt( rva_t *pRva, portable_samplepair_t * pBuffer, int n
 	int nSizeToAllocate = ALIGN_VALUE( nSizeToUse, CACHE_LINE_SIZE );			// Align on 128 as we are going to clear per cache-line
 
 	LocalOutputSample_t * pOutputSample = (LocalOutputSample_t *)alloca( nSizeToAllocate + CACHE_LINE_SIZE);	// One more cache line as we are going to clear more than necessary...
-	pOutputSample = (LocalOutputSample_t *)ALIGN_VALUE( (int)pOutputSample, CACHE_LINE_SIZE );
+	pOutputSample = (LocalOutputSample_t *)ALIGN_VALUE( reinterpret_cast<uintp>(pOutputSample), CACHE_LINE_SIZE );
 
 	int nNumberOfCacheLinesToClear = ALIGN_VALUE( nSizeToAllocate, CACHE_LINE_SIZE ) / CACHE_LINE_SIZE;
 	LocalOutputSample_t * pCurrentCacheLine = pOutputSample;
@@ -5004,7 +5004,7 @@ dfr_t * DFR_Alloc ( int *D, int *a, int *b, int n )
 void DFR_Print( const dfr_t & dfr, int nIndentation )
 {
 	const char * pIndent = GetIndentationText( nIndentation );
-	DevMsg( "%sDFR: %08X [Addr]\n", pIndent, ( int )&dfr );
+	DevMsg( "%sDFR: %p [Addr]\n", pIndent, static_cast<const void *>(&dfr) );
 	DevMsg( "%sfused: %d\n", pIndent, ( int ) dfr.fused );
 	for ( int i = 0 ; i < CDFR_DLYS ; ++i )
 	{
@@ -5100,7 +5100,7 @@ inline void DFR_GetNext_Opt ( dfr_t *pdfr, portable_samplepair_t * pBuffer, int 
 	int nSizeToAllocate = ALIGN_VALUE( nSizeToUse, CACHE_LINE_SIZE );			// Align on 128 as we are going to clear per cache-line
 
 	LocalOutputSample_t * pOutputSample = (LocalOutputSample_t *)alloca( nSizeToAllocate + CACHE_LINE_SIZE);	// One more cache line as we are going to clear more than necessary...
-	pOutputSample = (LocalOutputSample_t *)ALIGN_VALUE( (int)pOutputSample, CACHE_LINE_SIZE );
+	pOutputSample = (LocalOutputSample_t *)ALIGN_VALUE( reinterpret_cast<uintp>(pOutputSample), CACHE_LINE_SIZE );
 
 	int nNumberOfCacheLinesToClear = ALIGN_VALUE( nSizeToAllocate, CACHE_LINE_SIZE ) / CACHE_LINE_SIZE;
 	LocalOutputSample_t * pCurrentCacheLine = pOutputSample;
@@ -7720,7 +7720,7 @@ void PRC_CheckParams ( prc_t *pprc, prm_rng_t *prng )
 void PRC_Print( const prc_t &prc, int nIndentation )
 {
 	const char * pIndent = GetIndentationText( nIndentation );
-	DevMsg( "%sPRC: %08X [Addr]\n", pIndent, (int)&prc );
+	DevMsg( "%sPRC: %p [Addr]\n", pIndent, static_cast<const void *>(&prc) );
 
 	const char * pType = "Unknown";
 	// Use a switch case instead of a table as it is more resistant to change (and this code is not performance critical).
@@ -8031,7 +8031,7 @@ pset_t * PSET_Alloc ( int ipsettemplate )
 void PSET_Print( const pset_t & pset, int nIndentation )
 {
 	const char * pIndent = GetIndentationText( nIndentation );
-	DevMsg( "%sPSET: %08x [Addr]\n", pIndent, (int)&pset );
+	DevMsg( "%sPSET: %p [Addr]\n", pIndent, static_cast<const void *>(&pset) );
 	DevMsg( "%sType: %d\n", pIndent, pset.type );
 	DevMsg( "%scprcs: %d\n", pIndent, pset.cprcs );
 	for ( int i = 0 ; i < pset.cprcs ; ++i )
@@ -8692,7 +8692,7 @@ void DSP_ChangePresetValue( int idsp, int channel, int iproc, float value )
 void DSP_Print( const dsp_t & dsp, int nIndentation )
 {
 	const char * pIndent = GetIndentationText( nIndentation );
-	DevMsg( "%sDSP: %08x [Addr]\n", pIndent, (int)&dsp );
+	DevMsg( "%sDSP: %p [Addr]\n", pIndent, static_cast<const void *>(&dsp) );
 	DevMsg( "%sfused: %s\n", pIndent, dsp.fused ? "True" : "False" );
 	DevMsg( "%sbEnabled: %s\n", pIndent, dsp.bEnabled ? "True" : "False" );
 	DevMsg( "%scchan: %d\n", pIndent, dsp.cchan );
