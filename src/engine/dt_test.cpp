@@ -752,7 +752,7 @@ VarTestInfo g_VarTestInfos[] =
 #define NUMVARTESTINFOS	(sizeof(g_VarTestInfos) / sizeof(g_VarTestInfos[0]))
 
 
-int g_GuardOffsets[] = 
+size_t g_GuardOffsets[] =
 {
 	offsetof( DTTestClient, m_Guard1 ),
 	offsetof( DTTestClient, m_Guard2 ),

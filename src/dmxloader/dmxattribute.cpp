@@ -74,8 +74,8 @@ struct CSizeTest
 		COMPILE_TIME_ASSERT( sizeof( QAngle )		== 12 );
 		COMPILE_TIME_ASSERT( sizeof( Quaternion )	== 16 );
 		COMPILE_TIME_ASSERT( sizeof( VMatrix )		== 64 );
-		COMPILE_TIME_ASSERT( sizeof( CUtlString )	== 16 );
-		COMPILE_TIME_ASSERT( sizeof( CUtlBinaryBlock ) == 16 );
+		COMPILE_TIME_ASSERT( sizeof( CUtlString )	== ( sizeof(void *) == 8 ? 24 : 16 ) );
+		COMPILE_TIME_ASSERT( sizeof( CUtlBinaryBlock ) == ( sizeof(void *) == 8 ? 24 : 16 ) );
 	};
 };
 static CSizeTest g_sizeTest;

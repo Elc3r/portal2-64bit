@@ -163,9 +163,9 @@ void CDispInfo::UpdateNodeBoundingBoxes_R( CVertIndex const &nodeIndex, int iNod
 
 		unsigned short tempIndices[3] = 
 		{
-			m_MeshReader.Index( iIndexStart+0 ) - m_iVertOffset,
-			m_MeshReader.Index( iIndexStart+1 ) - m_iVertOffset,
-			m_MeshReader.Index( iIndexStart+2 ) - m_iVertOffset
+			static_cast<unsigned short>( m_MeshReader.Index( iIndexStart+0 ) - m_iVertOffset ),
+			static_cast<unsigned short>( m_MeshReader.Index( iIndexStart+1 ) - m_iVertOffset ),
+			static_cast<unsigned short>( m_MeshReader.Index( iIndexStart+2 ) - m_iVertOffset )
 		};
 
 		for ( int j = 0; j < 3; j++ )
@@ -204,9 +204,9 @@ void CDispInfo::TestAddDecalTri( int iIndexStart, unsigned short decalHandle, CD
 	// If the decal is too far away from the plane of this triangle, reject it.
 	unsigned short tempIndices[3] = 
 	{
-		m_MeshReader.Index( iIndexStart+0 ) - m_iVertOffset,
-		m_MeshReader.Index( iIndexStart+1 ) - m_iVertOffset,
-		m_MeshReader.Index( iIndexStart+2 ) - m_iVertOffset
+		static_cast<unsigned short>( m_MeshReader.Index( iIndexStart+0 ) - m_iVertOffset ),
+		static_cast<unsigned short>( m_MeshReader.Index( iIndexStart+1 ) - m_iVertOffset ),
+		static_cast<unsigned short>( m_MeshReader.Index( iIndexStart+2 ) - m_iVertOffset )
 	};
 	
 	const Vector &v0 = m_MeshReader.Position( tempIndices[0] );
@@ -298,9 +298,9 @@ void CDispInfo::TestAddDecalTri( int iIndexStart, unsigned short decalHandle, CD
 {
 	unsigned short tempIndices[3] = 
 	{
-		m_MeshReader.Index( iIndexStart+0 ) - m_iVertOffset,
-		m_MeshReader.Index( iIndexStart+1 ) - m_iVertOffset,
-		m_MeshReader.Index( iIndexStart+2 ) - m_iVertOffset
+		static_cast<unsigned short>( m_MeshReader.Index( iIndexStart+0 ) - m_iVertOffset ),
+		static_cast<unsigned short>( m_MeshReader.Index( iIndexStart+1 ) - m_iVertOffset ),
+		static_cast<unsigned short>( m_MeshReader.Index( iIndexStart+2 ) - m_iVertOffset )
 	};
 #ifndef DEDICATED
 	// Setup verts.
@@ -605,9 +605,11 @@ bool CDispInfo::Render( CGroupMesh *pGroup, bool bAllowDebugModes )
 			VectorAdd( bbMin, bbMax, vecCenter );
 			vecCenter *= 0.5f;
 
-			int nInt = ( mat_surfaceid.GetInt() != 2 ) ? (int)m_ParentSurfID : (msurface2_t*)m_ParentSurfID - host_state.worldbrush->surfaces2;
 			char buf[32];
-			Q_snprintf( buf, sizeof( buf ), "%d", nInt );
+			if ( mat_surfaceid.GetInt() != 2 )
+				Q_snprintf( buf, sizeof( buf ), "%p", static_cast<void *>(m_ParentSurfID) );
+			else
+				Q_snprintf( buf, sizeof( buf ), "%d", static_cast<int>( m_ParentSurfID - host_state.worldbrush->surfaces2 ) );
 			CDebugOverlay::AddTextOverlay( vecCenter, 0, buf );
 		}
 

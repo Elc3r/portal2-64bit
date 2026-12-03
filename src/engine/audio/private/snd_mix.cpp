@@ -1235,7 +1235,7 @@ void ZeroBuffer( void * pBuffer, int nSize )
 	// Pre-zero the cache lines in the middle. Then prefetch the last cache line (and memset it).
 
 	char * pBufferStartFirstCacheLine = (char *)pBuffer;
-	char * pBufferEndFirstCacheLine = (char *)ALIGN_VALUE( (int)pBuffer, CACHE_LINE_SIZE );
+	char * pBufferEndFirstCacheLine = (char *)ALIGN_VALUE( reinterpret_cast<uintp>(pBuffer), CACHE_LINE_SIZE );
 	int nSizeFirstCacheLine = pBufferEndFirstCacheLine - pBufferStartFirstCacheLine;
 	if ( nSizeFirstCacheLine != 0 )
 	{
@@ -1244,7 +1244,7 @@ void ZeroBuffer( void * pBuffer, int nSize )
 	}
 
 	char * pBufferEndLastCacheLine = (char *)pBuffer + nSize;
-	char * pBufferStartLastCacheLine = (char *)( (int)pBufferEndLastCacheLine & ~( CACHE_LINE_SIZE - 1 ) );
+	char * pBufferStartLastCacheLine = (char *)( reinterpret_cast<uintp>(pBufferEndLastCacheLine) & ~static_cast<uintp>( CACHE_LINE_SIZE - 1 ) );
 	int nSizeLastCacheLine = pBufferEndLastCacheLine - pBufferStartLastCacheLine;
 	if ( nSizeLastCacheLine != 0 )
 	{

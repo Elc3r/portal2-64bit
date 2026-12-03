@@ -450,6 +450,43 @@ times; invalid/closed descriptors; and rejection of malformed timestamp fields.
 Fixtures and extracted files are temporary, and the test binary stays in the
 ignored Xcode products directory. No engine build or game assets are required.
 
+## Intel engine module build and load
+
+Prepare the compatible local Steam API runtime as described above, then generate
+the engine together with the static libraries it links:
+
+```sh
+./devtools/bin/vpc /osx64 +tier0 +tier1 +interfaces +vstdlib +mathlib +tier2 +tier3 +togl +appframework +bitmap +dmxloader +matsys_controls +videocfg +vtf +vgui_controls +bzip2 +jpeglib +engine /mksln engine_osx64 /nop4add
+xcodebuild -project engine_osx64.xcodeproj -scheme All \
+  -configuration Release -derivedDataPath build/xcode-intel \
+  -destination 'generic/platform=macOS' CODE_SIGNING_ALLOWED=NO build
+python3 devtools/test_engine_load_macos.py --configuration Release
+```
+
+Replace `Release` with `Debug` to build and test that configuration. The product
+is `build/xcode-intel/Build/Products/{Debug,Release}/engine.dylib`, also published
+to `../game/bin/engine.dylib`. Both configurations have been built and load-tested
+under Rosetta on this Apple Silicon Mac. Newly built JPEG and bzip2 archives in
+`lib/common/osx64` are ignored along with other build products.
+
+Lightmap sorting and compaction preserve full addresses and compute sizes from
+pointer differences. Displacement indexing, encoded property/cache indices and
+audio alignment checks also use pointer-sized intermediate values. The linked
+VTF, particle and DMX code has explicit conversions for its fixed-width fields;
+DMX string/block size checks account for the 64-bit object layout.
+
+VGUI panel handles and ListPanel user data now retain full pointers. All
+consumers must be rebuilt from the same headers; existing 32-bit game modules
+cannot be mixed with these x86-64 products. This does not port the separate
+VGUI/material-system runtime modules or verify their UI behavior.
+
+The load test copies the real engine and its tier0, vstdlib and Steam API
+dependencies to a temporary directory, loads with `RTLD_NOW`, resolves
+`VCvarQuery001` and `VENGINE_LAUNCHER_API_VERSION004`, checks an unknown interface,
+and exits through normal module destructors. It does not initialize the engine,
+Steam services, rendering or a map. The actual launcher with the built engine
+and inputsystem proceeds to the missing `vphysics.dylib` / `VPhysics031` request.
+
 ## Bootstrap implementation
 
 Compatibility changes in this directory affect VPC's private copies of tier0,

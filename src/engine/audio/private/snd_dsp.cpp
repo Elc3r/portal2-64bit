@@ -110,7 +110,7 @@ portable_samplepair_t * DuplicateSamplePairs(portable_samplepair_t * pInputBuffe
 
 	portable_samplepair_t * pSamePairs = (portable_samplepair_t *)MemAlloc_AllocAligned( sizeof( portable_samplepair_t ) * ( SAMPLES_BEFORE + nSampleCount + SAMPLES_AFTER ), 16 );
 	// Because we are allocating a big size, we have a 16 bytes alignment on allocation
-	Assert( ( (int)pSamePairs & 0xf ) == 0 );
+	Assert( ( reinterpret_cast<uintp>(pSamePairs) & 0xf ) == 0 );
 	memset( pSamePairs, FILL_PATTERN, SAMPLES_BEFORE * sizeof( portable_samplepair_t ) );
 	pSamePairs += SAMPLES_BEFORE;
 	memcpy( pSamePairs, pInputBuffer, nSampleCount * sizeof( portable_samplepair_t ) );
@@ -120,7 +120,7 @@ portable_samplepair_t * DuplicateSamplePairs(portable_samplepair_t * pInputBuffe
 
 void FreeDuplicatedSamplePairs( portable_samplepair_t * pInputBuffer, int nSampleCount )
 {
-	Assert( ( (int)pInputBuffer & 0xf ) == 0 );
+	Assert( ( reinterpret_cast<uintp>(pInputBuffer) & 0xf ) == 0 );
 
 	if ( nSampleCount == 1 )
 	{

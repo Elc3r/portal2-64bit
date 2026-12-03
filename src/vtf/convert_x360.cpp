@@ -304,7 +304,7 @@ void PostConvertSwizzleImageData(
 			for ( uint16 z = 0; z < depth; ++ z )
 			{
 				uint16 c[3] = {x,y,z};
-				uint16 sizeArg[3] = { width, height, depth };
+				uint16 sizeArg[3] = { static_cast<uint16>(width), static_cast<uint16>(height), static_cast<uint16>(depth) };
 				uint32 uiSwizzleOffset = Ps3Helper_LinearToSwizzleAddress( c, sizeArg );
 				memcpy( pSwizzleData + (uiSwizzleOffset*numBlockBytes),
 					pTargetImage+(y*width+x)*numBlockBytes, numBlockBytes );
