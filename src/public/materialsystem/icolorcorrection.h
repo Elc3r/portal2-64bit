@@ -15,7 +15,8 @@
 #include "tier0/basetypes.h"
 #include "bitmap/imageformat.h"
 
-typedef unsigned int ColorCorrectionHandle_t;
+// Lookup handles encode FileNameHandle_t pointers and must retain their full width.
+typedef uintp ColorCorrectionHandle_t;
 struct ShaderColorCorrectionInfo_t;
 
 abstract_class IColorCorrectionSystem

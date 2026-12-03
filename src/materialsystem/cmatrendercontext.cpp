@@ -2188,7 +2188,9 @@ int CMatRenderContext::CompareMaterialCombos( IMaterial *pMaterial1, IMaterial *
 	if ( dLightmap )
 		return dLightmap;
 
-	return (int)pMat1 - (int)pMat2;
+	const uintp a = reinterpret_cast<uintp>(pMat1);
+	const uintp b = reinterpret_cast<uintp>(pMat2);
+	return (a > b) - (a < b);
 }
 
 

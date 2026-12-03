@@ -544,6 +544,47 @@ destruction does not free the model. Ragdoll, prediction, portal-specific physic
 savegame and full map/gameplay behavior are not validated and must not be inferred
 from successful loading or the basic solver test.
 
+## Intel material-system loading
+
+The existing Portal 2 material-system sources now build as an x86-64 dylib.
+No material-system stubs or replacement shader backend were added. The older
+`source-engine` port at `158e32ae` provided the reference for pointer-sized
+occlusion-query conversions, queued vertex alignment and color-correction
+handles. Material sorting compares complete addresses without truncating their
+difference to an `int`.
+
+```sh
+./devtools/bin/vpc /osx64 +tier0 +tier1 +interfaces +vstdlib +mathlib +tier2 +bitmap +vtf +shaderlib +materialsystem /mksln materialsystem_osx64 /nop4add
+xcodebuild -project materialsystem_osx64.xcodeproj -scheme All \
+  -configuration Release -derivedDataPath build/xcode-intel \
+  -destination 'generic/platform=macOS' CODE_SIGNING_ALLOWED=NO build
+python3 devtools/test_materialsystem_macos.py --configuration Release
+```
+
+Replace `Release` with `Debug` for that configuration. The product is
+`build/xcode-intel/Build/Products/{Debug,Release}/materialsystem.dylib`, also
+published to `../game/bin/materialsystem.dylib`. The shaderlib static dependency
+is built from this checkout too.
+
+`ColorCorrectionHandle_t` now has pointer width because it encodes a filesystem
+filename handle. Rebuild consumers of the public material-system interfaces
+from the same headers; the existing engine has been rebuilt in both
+configurations. Prebuilt modules using the old handle definition are incompatible.
+
+Both configurations pass the load test under Rosetta. It loads the real dylib
+with `RTLD_NOW`, checks `VMaterialSystem080`, `VMaterialSystemConfig004`,
+`QueryInterface`, unknown-interface rejection and `Connect(nullptr)` rejection,
+then exits through the module's actual destructors. It does not initialize a
+shader API, render materials or exercise GPU queries and color correction.
+
+With the previously built launcher, engine, inputsystem, provisional vphysics
+and Steam API runtime available, add `--launcher`. The test stages those real
+modules in a temporary game root and confirms that startup passes the material
+system and stops at the deliberately absent `datacache.dylib` / `VDataCache003`.
+No game assets are required. This checks module discovery and factory lookup;
+the launcher's later connection/initialization phase still needs the remaining
+modules, including the shader backend.
+
 ## Bootstrap implementation
 
 Compatibility changes in this directory affect VPC's private copies of tier0,

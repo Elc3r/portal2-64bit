@@ -672,7 +672,7 @@ void CMatQueuedMesh::LockMesh( int numVerts, int numIndices, MeshDesc_t& desc, M
 		Assert( m_VertexSize );
 		Assert( !m_pVertexData );
 		m_pVertexData = (byte *)m_pOwner->AllocVertices( numVerts, m_VertexSize, &m_bExternalVB );
-		Assert( (unsigned)m_pVertexData % 16 == 0 );
+		Assert( reinterpret_cast<uintp>(m_pVertexData) % 16 == 0 );
 
 		// Compute the vertex index..
 		desc.m_nFirstVertex = 0;
