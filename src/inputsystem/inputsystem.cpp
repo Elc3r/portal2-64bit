@@ -238,6 +238,11 @@ bool CInputSystem::Connect( CreateInterfaceFn factory )
 
 #ifdef OSX
 	m_pLauncherMgr = (ILauncherMgr *)factory(  COCOAMGR_INTERFACE_VERSION, NULL );
+	if ( !m_pLauncherMgr )
+	{
+		BaseClass::Disconnect();
+		return false;
+	}
 #endif
 #ifdef USE_SDL
 	m_pLauncherMgr = (ILauncherMgr *)factory(  SDLMGR_INTERFACE_VERSION, NULL );
@@ -1347,6 +1352,10 @@ void CInputSystem::SetCursorPosition( int x, int y )
 	}
 }
 
+#if defined(OSX) && defined(PLATFORM_64BITS)
+extern void InputSystem_GetOSXCursorPosition( void *window, int *x, int *y );
+#endif
+
 void CInputSystem::GetCursorPosition( int *pX, int *pY )
 {
 	if ( !m_hAttachedHWnd )
@@ -1357,6 +1366,31 @@ void CInputSystem::GetCursorPosition( int *pX, int *pY )
 
 #if defined( USE_SDL )
 	m_pLauncherMgr->GetCursorPosition( pX, pY );
+
+#elif defined(PLATFORM_OSX) && defined(PLATFORM_64BITS)
+	unsigned int displayWidth, displayHeight;
+	m_pLauncherMgr->DisplayedSize( displayWidth, displayHeight );
+	int width = displayWidth, height = displayHeight;
+	if ( g_pMaterialSystem )
+	{
+		CMatRenderContextPtr pRenderContext( g_pMaterialSystem );
+		int rx, ry;
+		pRenderContext->GetViewport( rx, ry, width, height );
+	}
+	if ( m_bCursorVisible )
+	{
+		InputSystem_GetOSXCursorPosition( m_hAttachedHWnd, pX, pY );
+		if ( displayWidth && displayHeight )
+		{
+			*pX = static_cast<int>( *pX * (static_cast<double>(width) / displayWidth) );
+			*pY = static_cast<int>( *pY * (static_cast<double>(height) / displayHeight) );
+		}
+	}
+	else
+	{
+		*pX = width / 2;
+		*pY = height / 2;
+	}
 
 #elif defined( PLATFORM_OSX )
 	if ( m_bCursorVisible )

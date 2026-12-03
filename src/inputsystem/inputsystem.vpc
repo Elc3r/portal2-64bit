@@ -20,7 +20,7 @@ $Configuration
 	{
 		$AdditionalDependencies			"$BASE Winmm.lib" [$WIN32]
 		$SystemLibraries                "iconv" [$OSXALL]
-		$SystemFrameworks 				"Carbon;ForceFeedback;IOKit"
+		$SystemFrameworks 				"Carbon;ForceFeedback;IOKit;Cocoa"
 		$GCC_ExtraLinkerFlags           "-L$SRCDIR/thirdparty/sdl/build/.libs" [$LINUXALL]
 		$SystemLibraries                "SDL2" [$LINUXALL]
 	}
@@ -40,6 +40,7 @@ $Project "inputsystem"
 		$File	"inputsystem.h"
 		$File	"joystick.cpp"			[!$POSIX]
 		$File	"joystick_osx.cpp"		[$OSXALL]
+		$File	"cursor_osx.mm"			[$OSX64]
 		$File	"joystick_linux.cpp"	[$LINUXALL]
 		$File	"key_translation.cpp"
 		$File	"key_translation.h"

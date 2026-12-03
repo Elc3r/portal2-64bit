@@ -605,7 +605,7 @@ int	CInputSystem::HIDGetElementValue( JoystickInfo_t &info, OSXInputValue_t &val
 	
 	if ( info.m_Interface != NULL )
 	{
-		result = (*info.m_Interface)->getElementValue( info.m_Interface, (void *)value.m_Cookie, &hidEvent);
+		result = (*info.m_Interface)->getElementValue( info.m_Interface, static_cast<IOHIDElementCookie>(value.m_Cookie), &hidEvent);
 		if (kIOReturnSuccess == result) 
 		{
 			if ( hidEvent.value < value.m_MinReport )

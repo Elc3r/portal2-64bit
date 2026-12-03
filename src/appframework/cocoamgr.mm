@@ -2101,7 +2101,8 @@ void CCocoaMgr::SetCursorPosition( int x, int y )
 	float modeWidth = m_lastShownPixels.m_width;
 	float modeHeight = m_lastShownPixels.m_height;
 	
-	if ( (modeWidth != m_view.frame.size.width ) && (modeHeight != m_view.frame.size.height ) )
+	if ( modeWidth > 0 && modeHeight > 0 &&
+		( modeWidth != m_view.frame.size.width || modeHeight != m_view.frame.size.height ) )
 	{
 		// apply scale such that our coords make sense back in the engine's world
 		// multiply by engine extent, divide by window extent
@@ -2144,19 +2145,15 @@ NSPoint CCocoaMgr::ScreenCoordsToSourceWindowCoords( NSView *pView, NSPoint scre
 	float modeWidth = m_lastShownPixels.m_width;
 	float modeHeight = m_lastShownPixels.m_height;
 	
-	if ( (modeWidth != m_view.frame.size.width ) && (modeHeight != m_view.frame.size.height ) )
+	if ( modeWidth > 0 && modeHeight > 0 &&
+		( modeWidth != m_view.frame.size.width || modeHeight != m_view.frame.size.height ) )
 	{
 		// apply scale such that our coords make sense back in the engine's world
 		// multiply by engine extent, divide by window extent
 		viewCoords.x *= modeWidth;	viewCoords.x /= pView.frame.size.width;
 		viewCoords.y *= modeHeight;	viewCoords.y /= pView.frame.size.height;
 	}
-	else if ( modeWidth == 0.0 || modeHeight == 0.0 )
-	{
-		// shrug.  an event got to us before the first blit, so we don't know how to scale it.
-		// just slam it to 0,0.
-		viewCoords.x = viewCoords.y = 0;
-	}
+	// Before the first frame, content-view coordinates are already correct.
   	
     return viewCoords;
 }

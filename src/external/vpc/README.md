@@ -331,6 +331,61 @@ bone setup and choreography event execution require model-cache, studio-render
 and animation/choreography implementations supplied by later consumers. Those
 paths are compiled into tier3 but are not claimed as runtime-verified here.
 
+## Verified Intel inputsystem build
+
+Inputsystem retains its Steamworks dependency. The original Steam API binary
+in this source tree is i386-only; prepare a compatible x86-64 runtime before
+linking. On this machine the installed Half-Life 2 runtime supplies that slice
+and the legacy exports this source uses:
+
+```sh
+python3 devtools/setup_macos_runtime.py --steam-api \
+  "$HOME/Library/Application Support/Steam/steamapps/common/Half-Life 2/bin/libsteam_api.dylib"
+./devtools/bin/vpc /osx64 +tier0 +tier1 +interfaces +vstdlib +mathlib +tier2 +togl +appframework +inputsystem /mksln inputsystem_osx64 /nop4add
+xcodebuild -project inputsystem_osx64.xcodeproj -scheme All \
+  -configuration Release -derivedDataPath build/xcode-intel \
+  -destination 'generic/platform=macOS' CODE_SIGNING_ALLOWED=NO build
+python3 devtools/test_inputsystem_macos.py --configuration Release
+```
+
+Debug and Release are verified under Rosetta on this Apple Silicon Mac. Replace
+`Release` with `Debug` to build and test that configuration. The product is
+`build/xcode-intel/Build/Products/Release/inputsystem.dylib`, also published to
+`../game/bin/inputsystem.dylib`. Projects, products and copied runtimes stay ignored.
+
+The setup helper checks the x86-64 architecture and required legacy Steam API
+exports. It copies the source binary unchanged to `lib/public/osx64`, `../game/bin`
+and both Xcode products directories, and prints its SHA256. A compatible runtime
+from a local Steamworks SDK can be supplied instead. The verified source hash is
+`1e7e029ac92c3221cc205acbe9e3bbc56ff4eed966125595a2e09748a50eb909`.
+The binary is neither downloaded nor added to Git. Export checks and loading the
+module do not establish full Steam service/controller compatibility.
+
+The integration test loads real inputsystem, input-stack and vstdlib interfaces
+through appframework. It verifies clean connection failure without the Cocoa
+provider, then runs the real `ValveCocoaMain` with a visible 640x480 window.
+It checks native key-down/key-up dispatch, Unicode and button events, state reset,
+poll counters, cursor coordinates with no material system, native mouse-move and
+scroll adapters, complete user-event payloads and one-time delivery, input-context
+priority, native quit-event forwarding, detachment and window shutdown. Events are
+constructed inside the test and delivered to its own Cocoa window/view; it does
+not post input globally or move the physical cursor. No game assets or engine are
+needed. Running requires a logged-in macOS desktop session and uses `-nojoy`.
+
+The port uses the SDK's integer HID cookie type and native Cocoa cursor queries
+on x86-64. Queries use top-left content coordinates and can operate without a
+material system; when one exists, its viewport provides the render dimensions.
+Inputsystem now fails connection cleanly when its Cocoa provider is absent.
+Cocoa mouse coordinates use the content size before the first rendered frame;
+scaling applies only for valid render sizes and also handles a single changed
+dimension. The renderer-dependent viewport scaling path is not runtime-tested.
+
+Physical mouse-button devices, HID/ForceFeedback gamepads, Steam login/overlay
+and Steam controllers are not hardware-verified. The existing macOS inputsystem
+cursor-icon and mouse-capture methods remain unimplemented; this change does not
+port those Windows-only implementations. Fullscreen behavior and the game
+launcher remain separate work.
+
 ## Bootstrap implementation
 
 Compatibility changes in this directory affect VPC's private copies of tier0,
