@@ -33,6 +33,7 @@
 #error
 #endif
 #include "appframework/ilaunchermgr.h"
+#include "appframework/cocoahelpers.h"
 
 #include "igame.h"
 #include "cl_main.h"
@@ -1376,7 +1377,11 @@ void CGame::SetGameWindow( void *hWnd )
 #if defined( WIN32 ) && !defined( USE_SDL )
 	SetMainWindow( (HWND)hWnd );
 #elif defined( OSX )
+#ifdef PLATFORM_64BITS
+	Cocoa_RestoreWindow( hWnd );
+#else
 	SetUserFocusWindow( (WindowRef)hWnd );
+#endif
 #elif defined( _PS3 )
 #elif defined( LINUX )
 	SDL_RaiseWindow( (SDL_Window *)hWnd );

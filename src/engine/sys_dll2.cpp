@@ -961,6 +961,8 @@ void CEngineAPI::PumpMessagesEditMode( bool &bIdle, long &lIdleCount )
 			lIdleCount = 0;
 		}
 	}
+#elif defined(OSX) && defined(PLATFORM_64BITS)
+	g_pLauncherMgr->PumpWindowsMessageLoop();
 #elif OSX
 	EventRef theEvent;
 	EventTargetRef theTarget;

@@ -26,6 +26,7 @@ typedef void *HDC;
 #include "ps3/ps3_win32stubs.h"
 #else
 #include "appframework/ilaunchermgr.h"
+#include "appframework/cocoahelpers.h"
 #endif
 
 #include "basetypes.h"
@@ -894,10 +895,14 @@ void CVideoMode_Common::InvalidateWindow()
 #if defined( WIN32 ) && !defined( USE_SDL )
         InvalidateRect( (HWND)game->GetMainWindow(), NULL, FALSE );
 #elif OSX
+#ifdef PLATFORM_64BITS
+        Cocoa_InvalidateWindow( game->GetMainWindow() );
+#else
         int x,y,w,t;
         game->GetWindowRect( &x,&y,&w,&t);
         Rect bounds = { 0,0,w,t}; // inval is in local co-ords
         InvalWindowRect( (WindowRef)game->GetMainWindow(), &bounds );
+#endif
 #elif defined( _PS3 )
 #elif USE_SDL
         SDL_Event fake;
@@ -979,8 +984,8 @@ void CVideoMode_Common::DrawNullBackground( void *hHDC, int w, int h )
 #if !defined( _WIN32 ) && !defined( _PS3 )
 
 typedef unsigned char BYTE;
-typedef signed long LONG;
-typedef unsigned long ULONG;
+typedef signed int LONG;
+typedef unsigned int ULONG;
 
 typedef char * LPSTR;
 
@@ -2420,8 +2425,12 @@ void CVideoMode_MaterialSystem::RestoreVideo( void )
 #if defined( WIN32 ) && !defined( USE_SDL )
     ShowWindow( (HWND)game->GetMainWindow(), SW_SHOWNORMAL );
 #elif OSX
+#ifdef PLATFORM_64BITS
+    Cocoa_RestoreWindow( game->GetMainWindow() );
+#else
     ShowWindow( (WindowRef)game->GetMainWindow() );
     CollapseWindow( (WindowRef)game->GetMainWindow(), false );
+#endif
 #elif defined( _PS3 )
 #elif LINUX
 // 	XMapWindow( g_pLauncherMgr->GetDisplay(), (Window)game->GetMainWindow() );
@@ -2450,7 +2459,11 @@ void CVideoMode_MaterialSystem::ReleaseFullScreen( void )
     ChangeDisplaySettings( NULL, 0 );
     ShowWindow( (HWND)game->GetMainWindow(), SW_MINIMIZE );
 #elif OSX
+#ifdef PLATFORM_64BITS
+    Cocoa_MinimizeWindow( game->GetMainWindow() );
+#else
     CollapseWindow( (WindowRef)game->GetMainWindow(), true );
+#endif
 
 	if (!CommandLine()->FindParm("-keepmousehooked"))
 	{

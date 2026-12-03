@@ -1555,6 +1555,25 @@ void* CCocoaMgr::GetWindowRef()
 
 void CCocoaMgr::SetWindowFullScreen( bool bFullScreen, int nWidth, int nHeight )
 {
+	Assert( ThreadGetCurrentId() == m_nRunLoopThreadID );
+	if ( !m_window )
+		return;
+	if ( bFullScreen )
+	{
+		if ( !m_fsEnable )
+			m_winFrame = [m_window contentRectForFrameRect:[m_window frame]];
+		NSRect frame = [[m_window screen] frame];
+		SetFullscreenFrame( &frame, true );
+	}
+	else
+	{
+		NSRect frame = m_winFrame;
+		if ( nWidth > 0 ) frame.size.width = nWidth;
+		if ( nHeight > 0 ) frame.size.height = nHeight;
+		SetWindowedFrame( &frame, true );
+	}
+	[m_window makeFirstResponder:m_view];
+	[[m_view openGLContext] update];
 }
 
 bool CCocoaMgr::IsWindowFullScreen()

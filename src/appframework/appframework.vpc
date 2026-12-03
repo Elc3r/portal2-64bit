@@ -39,6 +39,7 @@ $Project "appframework"
 		$File	"posixapp.cpp"		[$POSIX]
 		$File	"sdlmgr.cpp"		[($WIN32 && $GL) || $LINUXALL]
 		$File	"cocoamgr.mm"		[$OSXALL]
+		$File	"cocoahelpers.mm"	[$OSXALL]
 	}
 
 	$Folder	"Interface"
