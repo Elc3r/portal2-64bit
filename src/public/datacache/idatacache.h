@@ -34,7 +34,7 @@ class IDataCache;
 //---------------------------------------------------------
 // Unique (per section) identifier for a cache item defined by client
 //---------------------------------------------------------
-typedef uint32 DataCacheClientID_t;
+typedef uintp DataCacheClientID_t;
 
 
 //---------------------------------------------------------
@@ -522,7 +522,7 @@ public:
 			return DC_INVALID_HANDLE;
 		}
 		DataCacheHandle_t handle;
-		m_pCache->AddEx( (DataCacheClientID_t)pStore, pStore, pStore->Size(), flags, &handle);
+		m_pCache->AddEx( reinterpret_cast<DataCacheClientID_t>(pStore), pStore, pStore->Size(), flags, &handle);
 		return handle;
 	}
 

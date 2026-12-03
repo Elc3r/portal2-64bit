@@ -13,6 +13,7 @@
 
 #include "datamanager.h"
 #include "utlhash.h"
+#include "cachelookup.h"
 #include "mempool.h"
 #include "tier0/tslist.h"
 #include "datacache_common.h"
@@ -214,7 +215,7 @@ public:
 	CDataCacheSectionFastFind(CDataCache *pSharedCache, IDataCacheClient *pClient, const char *pszName )
 		: CDataCacheSection( pSharedCache, pClient, pszName )
 	{
-		m_Handles.Init( 1024 );
+
 	}
 
 private:
@@ -222,7 +223,7 @@ private:
 	virtual void OnAdd( DataCacheClientID_t clientId, DataCacheHandle_t hCacheItem );
 	virtual void OnRemove( DataCacheClientID_t clientId );
 
-	CUtlHashFast<DataCacheHandle_t> m_Handles;
+	CDataCacheKeyLookup m_Handles;
 };
 
 
