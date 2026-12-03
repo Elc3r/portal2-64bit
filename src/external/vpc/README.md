@@ -662,6 +662,42 @@ deliberately absent `soundemittersystem.dylib` / `VSoundEmitter003`. No game
 assets or substitute rendering interfaces are used. Successful discovery does
 not yet validate the launcher's later connection/initialization phase.
 
+## Intel sound-emitter runtime
+
+The existing Portal 2 sound-emitter system builds as an x86-64 dylib with the
+earlier shared-library portability work. This stage requires no changes to its
+implementation or VPC files and adds no stubs.
+
+```sh
+./devtools/bin/vpc /osx64 +tier0 +tier1 +interfaces +vstdlib +mathlib +tier2 +soundemittersystem /mksln soundemittersystem_osx64 /nop4add
+xcodebuild -project soundemittersystem_osx64.xcodeproj -scheme All \
+  -configuration Release -derivedDataPath build/xcode-intel \
+  -destination 'generic/platform=macOS' CODE_SIGNING_ALLOWED=NO build
+python3 devtools/test_soundemittersystem_macos.py --configuration Release
+```
+
+Replace `Release` with `Debug` for that configuration. The product is
+`build/xcode-intel/Build/Products/{Debug,Release}/soundemittersystem.dylib`, also
+published to `../game/bin/soundemittersystem.dylib`. Both configurations build
+and pass the runtime checks under Rosetta. The tests also need the previously
+built `filesystem_stdio.dylib` from the filesystem stage.
+
+The test uses the real module, vstdlib cvar service and stdio filesystem in an
+isolated temporary directory. It checks `VSoundEmitter003`, `QueryInterface`,
+unknown-interface rejection, Connect/Init, and a synthetic sound manifest.
+Script checks cover case-insensitive hashes, source filename handles, channel,
+volume, pitch and sound level, single and multiple wave-name storage, actor
+gender expansion, and shutdown clearing entries and hashes. No WAV files or
+game assets are required; these checks resolve sound-script parameters and do
+not decode or play audio.
+
+With the previously built launcher/runtime modules and Steam API library
+available, add `--launcher`. The test confirms that the real launcher resolves
+the sound-emitter interface and proceeds to the deliberately absent
+`vscript.dylib` / `VScriptManager009`. The launcher's later connection/init
+phase, complete Portal 2 manifests, sound operators and audio playback remain
+unverified by these checks.
+
 ## Bootstrap implementation
 
 Compatibility changes in this directory affect VPC's private copies of tier0,
