@@ -154,7 +154,7 @@ ResourceList_t CResourceAccessControl::CreateResourceList( const char *pDebugNam
 {
 	int nIndex = m_ResourceLists.AddToTail();
 	m_ResourceLists[nIndex].m_DebugName.Set( pDebugName );
-	return (ResourceList_t)nIndex;
+	return reinterpret_cast<ResourceList_t>(static_cast<intp>(nIndex));
 }
 
 void CResourceAccessControl::DestroyAllResourceLists( )
@@ -165,7 +165,7 @@ void CResourceAccessControl::DestroyAllResourceLists( )
 
 void CResourceAccessControl::AddResource( ResourceList_t hResourceList, ResourceTypeOld_t nType, const char *pResourceName )
 {
-	int nIndex = (int)hResourceList;
+	int nIndex = static_cast<int>(reinterpret_cast<intp>(hResourceList));
 	int nSubIndex = m_ResourceLists[nIndex].m_Resources[nType].AddToTail();
 
 	char pBuf[MAX_PATH];
@@ -185,7 +185,7 @@ void CResourceAccessControl::LimitAccess( ResourceList_t hResourceList )
 		return;
 	}
 
-	m_pLimitAccess[nIndex] = (int)hResourceList;
+	m_pLimitAccess[nIndex] = static_cast<int>(reinterpret_cast<intp>(hResourceList));
 }
 
 bool CResourceAccessControl::IsAccessAllowed( ResourceTypeOld_t nType, const char *pResourceName )

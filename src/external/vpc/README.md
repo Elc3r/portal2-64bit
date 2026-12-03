@@ -585,6 +585,47 @@ No game assets are required. This checks module discovery and factory lookup;
 the launcher's later connection/initialization phase still needs the remaining
 modules, including the shader backend.
 
+## Intel data-cache runtime
+
+The Portal 2 data-cache module builds as an x86-64 dylib using its existing
+sources and interfaces. No stubs were added. The older `source-engine` port at
+`158e32ae` provided the reference for pointer-sized async model-list indices,
+alignment and the frame-lock sentinel. Resource-list handles still encode small
+vector indices; their conversions now pass through a pointer-sized integer.
+Studio byte-swapping uses full-width addresses for alignment and pointer
+differences for animation-buffer offsets, retaining the file format's integer
+offset fields.
+
+```sh
+./devtools/bin/vpc /osx64 +tier0 +tier1 +interfaces +vstdlib +mathlib +tier2 +tier3 +datacache /mksln datacache_osx64 /nop4add
+xcodebuild -project datacache_osx64.xcodeproj -scheme All \
+  -configuration Release -derivedDataPath build/xcode-intel \
+  -destination 'generic/platform=macOS' CODE_SIGNING_ALLOWED=NO build
+python3 devtools/test_datacache_macos.py --configuration Release
+```
+
+Replace `Release` with `Debug` for that configuration. The product is
+`build/xcode-intel/Build/Products/{Debug,Release}/datacache.dylib`, also published
+to `../game/bin/datacache.dylib`. Both configurations build and pass the runtime
+test under Rosetta.
+
+The test loads the real module with `RTLD_NOW` and checks `VDataCache003`,
+`MDLCache004`, `VStudioDataCache005`, the multiple-inheritance interface pointers,
+and the resource-access interface. It connects and initializes the shared cache
+against the real vstdlib cvar service, checks distinct IDs with identical lower
+32 bits, frame locking, normal locking, removal, flush notifications and empty
+accounting, then shuts down and disconnects. It also checks resource-name
+normalization, restricted access and the invalid-handle reset. The expected
+denied-resource warning is part of that test.
+
+Add `--launcher` when the earlier runtime modules and Steam API library are
+available. The isolated temporary game root includes the real data cache;
+launcher startup resolves all three requested cache interfaces and reaches the
+deliberately absent `studiorender.dylib` / `VStudioRender026`. It needs no game
+assets. Model loading, asynchronous model IO, studio byte-swapping and rendering
+are not runtime-validated by this test, and the model-cache subsystem is not
+initialized without its renderer/filesystem integration.
+
 ## Bootstrap implementation
 
 Compatibility changes in this directory affect VPC's private copies of tier0,

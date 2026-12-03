@@ -39,7 +39,7 @@ struct DataCacheItemData_t
 
 //-------------------------------------
 
-#define DC_NO_NEXT_LOCKED ((DataCacheItem_t *)0xffffffff)
+#define DC_NO_NEXT_LOCKED (reinterpret_cast<DataCacheItem_t *>(static_cast<intp>(-1)))
 #define DC_MAX_THREADS_FRAMELOCKED 6
 
 
