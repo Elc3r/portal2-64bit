@@ -1695,7 +1695,9 @@ int CModelRender::GetLightingConditions( const Vector &vecLightingOrigin, Vector
 
 		if ( IsX360() || IsPS3() )
 		{
+#if defined(_X360) || defined(_PS3)
 			COMPILE_TIME_ASSERT(ALIGN_VALUE(sizeof(ModelInstanceLightingState_t), 128) == 256 );
+#endif
 			PREFETCH360( m_ModelInstances[handle].m_pLightingState, 0 );
 			PREFETCH360( m_ModelInstances[handle].m_pLightingState, 128 );
 		}
@@ -4470,7 +4472,7 @@ bool CModelRender::UpdateStaticPropColorData( IHandleEntity *pProp, ModelInstanc
 	if ( !bDebugColor )
 	{
 		// vertexes must be available for lighting calculation
-		vertexFileHeader_t *pVertexHdr = g_pMDLCache->GetVertexData( (MDLHandle_t)(int)pStudioHdr->virtualModel&0xffff );
+		vertexFileHeader_t *pVertexHdr = g_pMDLCache->GetVertexData( VoidPtrToMDLHandle( pStudioHdr->virtualModel ) );
 		if ( !pVertexHdr )
 		{
 			// data not available yet

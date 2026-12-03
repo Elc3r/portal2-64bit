@@ -16,7 +16,7 @@
 #include "bitbuf.h"
 #include "utlmemory.h"
 
-typedef unsigned long CRC32_t;
+#include "tier1/checksum_crc.h"
 
 class CStandardSendProxies;
 

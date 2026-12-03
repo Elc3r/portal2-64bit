@@ -17,7 +17,7 @@ $Configuration
 		$EnableEnhancedInstructionSet	"Streaming SIMD Extensions (/arch:SSE)"
 	}
 
-	$Compiler [$OSXALL]
+	$Compiler [$OSX32]
 	{
 		$AdditionalLibraryDirectories	"$BASE;$SRCDIR\lib\$PLATFORM\MacOSX10.6.sdk"
 	}
@@ -39,8 +39,10 @@ $Configuration
 		$AdditionalDependencies			"$BASE libnet_stub.a libnetctl_stub.a libaudio_stub.a libvoice_stub.a libmic_stub.a libspurs_jq_stub.a libsysutil_userinfo_stub.a libsysutil_savedata_stub.a $SRCDIR\ps3sdk\mp3declib\DirectSpuLinkLibrary\Ppu\Mp3DecLibPpu.a $SRCDIR\ps3sdk\mp3declib\mp3dec_lib.a" [$PS3]
 		$AdditionalDependencies			"$BASE dinput8.lib winmm.lib wsock32.lib ws2_32.lib wininet.lib vfw32.lib Rpcrt4.lib Iphlpapi.lib" [$WIN32]
 		$AdditionalLibraryDirectories	"$BASE;$SRCDIR\lib\common\vc7;$SRCDIR\dx9sdk\lib" [$WIN32]
-		$SystemFrameworks				"Carbon;AppKit;OpenAL;CoreAudio;AudioToolbox;SystemConfiguration;Quicktime;AudioUnit" [$OSXALL]
-		$SystemLibraries				"iconv" [$OSXALL]
+		$SystemFrameworks				"Carbon;AppKit;OpenAL;CoreAudio;AudioToolbox;SystemConfiguration;Quicktime;AudioUnit" [$OSX32]
+		$SystemFrameworks				"Carbon;AppKit;OpenAL;CoreAudio;AudioToolbox;SystemConfiguration;AudioUnit" [$OSX64]
+		$SystemLibraries				"iconv" [$OSX32]
+		$SystemLibraries				"iconv;curl" [$OSX64]
 		$SystemLibraries				"SDL2" [$LINUXALL && !$DEDICATED]
 		$AdditionalOptions				"$BASE /nodefaultlib:msvcrt.lib" [$WIN32]
 		// "-z muldefs" linker flag required for linux bink library...
@@ -1238,7 +1240,7 @@ $Project $EPROJ
 		$File	"$SRCDIR\lib\common\binkps3.a"		[$PS3]
 		$File	"$SRCDIR\lib\common\binklnx.a"		[$LINUX]
 
-		$File	"$SRCDIR\lib\$PLATFORM\MacOSX10.6.sdk\libcurl.dylib"	[$OSXALL]
+		$File	"$SRCDIR\lib\$PLATFORM\MacOSX10.6.sdk\libcurl.dylib"	[$OSX32]
 	}
 
 	$include $ESRCDIR/engine_linux_excludes.vpc		[$LINUX]

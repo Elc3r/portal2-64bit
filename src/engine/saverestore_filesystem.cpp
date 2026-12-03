@@ -151,7 +151,7 @@ private:
 	CSaveDirectory	*m_pSaveDirectory;
 	CUtlMap<CUtlSymbol, SaveFile_t> &GetDirectory( void ) { return m_pSaveDirectory->m_Files; }
 	SaveFile_t &GetFile( const int idx ) { return m_pSaveDirectory->m_Files[idx]; }
-	SaveFile_t &GetFile( const FileHandle_t hFile ) { return GetFile( (unsigned int)hFile ); }
+	SaveFile_t &GetFile( const FileHandle_t hFile ) { return GetFile( static_cast<unsigned int>(reinterpret_cast<uintp>(hFile)) ); }
 
 	FileHandle_t	GetFileHandle( const char *pFileName );
 	int				GetFileIndex( const char *pFileName );
@@ -312,7 +312,7 @@ FileHandle_t CSaveRestoreFileSystem::GetFileHandle( const char *filename )
 	{
 		idx = 0;
 	}
-	return (void*)idx;
+	return reinterpret_cast<void *>(static_cast<intp>(idx));
 }
 
 //-----------------------------------------------------------------------------
@@ -328,7 +328,9 @@ bool CSaveRestoreFileSystem::FileExists( const char *pFileName, const char *pPat
 //-----------------------------------------------------------------------------
 bool CSaveRestoreFileSystem::HandleIsValid( FileHandle_t hFile )
 {
-	return hFile && GetDirectory().IsValidIndex( (unsigned int)hFile );
+	uintp index = reinterpret_cast<uintp>(hFile);
+	return index > 0 && index < static_cast<uintp>(GetDirectory().MaxElement()) &&
+		GetDirectory().IsValidIndex( static_cast<unsigned int>(index) );
 }
 
 //-----------------------------------------------------------------------------
@@ -415,7 +417,7 @@ FileHandle_t CSaveRestoreFileSystem::Open( const char *pFullName, const char *pO
 		return (void*)0;
 	}
 
-	return (void*)idx;
+	return reinterpret_cast<void *>(static_cast<intp>(idx));
 }
 
 //-----------------------------------------------------------------------------
@@ -585,7 +587,7 @@ FSAsyncStatus_t CSaveRestoreFileSystem::AsyncWrite( const char *pFileName, const
 	FileHandle_t hFile = Open( pFileName, "wb" );
 	if ( hFile )
 	{
-		SaveFile_t &file = GetFile( (unsigned int)hFile );
+		SaveFile_t &file = GetFile( static_cast<unsigned int>(reinterpret_cast<uintp>(hFile)) );
 
 		if( file.eType == WRITE_ONLY )
 		{
