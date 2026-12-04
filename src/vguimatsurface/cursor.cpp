@@ -19,6 +19,9 @@
 
 #if defined( PLATFORM_OSX )
 #include <carbon/carbon.h>
+#if defined(PLATFORM_64BITS)
+extern void SurfaceSetOSXCursor(vgui::HCursor shape);
+#endif
 #endif
 
 #include <appframework/ilaunchermgr.h>
@@ -241,6 +244,10 @@ void CursorSelect( InputContextHandle_t hContext, HCursor hCursor )
 #elif defined( PLATFORM_OSX )
 	
 	s_hCursor = hCursor;
+#if defined(PLATFORM_64BITS)
+	s_bCursorVisible = hCursor != dc_none && hCursor != dc_user && hCursor != dc_blank;
+	SurfaceSetOSXCursor(hCursor);
+#else
     s_bCursorVisible = true;
 	switch (hCursor)
 	{
@@ -304,6 +311,7 @@ void CursorSelect( InputContextHandle_t hContext, HCursor hCursor )
 			break;
 	};
 	
+#endif // PLATFORM_64BITS
 	g_pInputSystem->SetMouseCursorVisible( s_bCursorVisible );
 #elif defined( USE_SDL )
 	switch (hCursor)

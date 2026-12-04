@@ -842,6 +842,68 @@ queries return false. The old recording/QuickTime interfaces are not exposed by
 this x86-64 target. Only the default macOS output device is selected; this does
 not implement device switching, a surround output mixer or language-track selection.
 
+## Intel VGUI material surface
+
+`vguimatsurface` and its `vgui_surfacelib` dependency now build for macOS
+x86-64 in Debug and Release. VPC still generates the Xcode projects:
+
+```sh
+./devtools/bin/vpc /osx64 +tier0 +tier1 +interfaces +vstdlib +mathlib +tier2 +tier3 +bitmap +dmxloader +vgui_controls +vgui_surfacelib +vguimatsurface /mksln vguimatsurface_osx64 /nop4add
+xcodebuild -project vguimatsurface_osx64.xcodeproj -scheme All \
+  -configuration Release -derivedDataPath build/xcode-intel \
+  -destination 'generic/platform=macOS' CODE_SIGNING_ALLOWED=NO build
+python3 devtools/test_vguimatsurface_macos.py --configuration Release --launcher
+```
+
+Replace `Release` with `Debug` to build/test that configuration. The dylib is in
+`build/xcode-intel/Build/Products/{Debug,Release}` and published to
+`../game/bin/vguimatsurface.dylib`. No generated projects, binaries or game
+fonts are tracked. This remains an Intel/Rosetta port, not native ARM64.
+
+The original macOS font backend uses ATSU, which is unavailable in the 64-bit
+SDK. The OSX64 target now uses CoreText/CoreGraphics through the existing
+`COSXFont` API; OSX32 retains ATSU. It implements actual glyph metrics,
+Unicode rasterization, kerning, bold/italic traits and the existing VGUI font
+effects. Custom TTF data and Valve `.vfont` files are registered from copied
+memory for this process. No fontconfig/FreeType runtime is added. The older
+`source-engine` fork was checked for dependencies and its CEF-free build, but
+its FreeType font backend was not copied into this Cocoa target. Pixel metrics
+need not match the original ATSU implementation exactly.
+
+The test loads the real dylib with `RTLD_NOW`, checks `VGUI_Surface031`,
+`SchemeSurface001` and the `MatSystemSurface006` query, including the adjusted
+pointers between multiple-inheritance interfaces. It creates a font through
+ISchemeSurface/FontManager and queries multiline Unicode text metrics through
+ISurface. Connection correctly fails when filesystem/material-system/VGUI
+dependencies are absent. A separate executable links the actual built
+`libvgui_surfacelib.a` and checks Latin, accented, Greek and supplementary
+glyphs, top-down rows and descenders, AV kerning, traits, outlines/shadows,
+Gaussian blur, underline, monochrome coverage and destination-buffer guards.
+It also loads the existing
+`../game/platform/resource/linux_fonts/LiberationSans-Regular.ttf` and
+`../game/platform/vgui/fonts/univercl.vfont`, verifies real registration and
+rasterization, duplicate registration and source-buffer ownership.
+
+The removed 64-bit `SetThemeCursor` calls are replaced with a Cocoa NSCursor
+bridge. Visibility and position continue through the existing input/launcher
+systems. Diagonal resize cursors use the vertical resize shape, and busy/wait
+cursors use the arrow because Cocoa provides no public busy cursor selector.
+Cursor selection is built, but interactive cursor behavior is not covered by
+the CPU-only smoke test.
+
+The repository has no matching 64-bit macOS CEF runtime or wrapper. OSX64
+therefore excludes CEF; `CreateHTMLWindow` explicitly warns and returns null.
+HTML panels are unavailable in this stage. Other platform selections retain
+their previous behavior.
+
+With the previous runtime modules and Steam API library built, `--launcher`
+stages the real modules in a temporary game root. The launcher now resolves
+`VGUI_Surface031` and reaches the deliberately absent `vgui2.dylib` /
+`VGUI_ivgui008`. This verifies discovery before Connect/Init, not a fully
+initialized surface. GPU texture upload, drawing UI panels, material lifecycle
+and full VGUI initialization still require the unfinished graphics/VGUI modules
+and are not claimed by these tests.
+
 ## Bootstrap implementation
 
 Compatibility changes in this directory affect VPC's private copies of tier0,

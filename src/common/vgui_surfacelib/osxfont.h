@@ -8,6 +8,10 @@
 #ifndef OSXFONT_H
 #define OSXFONT_H
 
+#if defined(PLATFORM_64BITS)
+#include "osxfont_coretext.h"
+#else
+
 #include "utlrbtree.h"
 #include "utlsymbol.h"
 #include "tier1/strtools.h"
@@ -147,4 +151,5 @@ private:
 	ATSUStyle m_ATSUMeasureStyle;
 };
 
+#endif // PLATFORM_64BITS
 #endif // OSXFONT_H

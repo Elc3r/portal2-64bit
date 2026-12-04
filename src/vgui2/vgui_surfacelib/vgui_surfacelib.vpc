@@ -23,7 +23,8 @@ $Project "vgui_surfacelib"
 		$File	"win32font.cpp"			[$WIN32]
 		$File	"win32font_x360.cpp"	[$X360]
 		$File	"ps3font.cpp"			[$PS3]
-		$File	"osxfont.cpp"			[$OSXALL]
+		$File	"osxfont.cpp"			[$OSX32]
+		$File "osxfont_coretext.cpp" [$OSX64]
 		$File	"linuxfont.cpp"			[$LINUXALL]
 	}
 
@@ -48,5 +49,6 @@ $Project "vgui_surfacelib"
 		$File	"$SRCDIR\common\vgui_surfacelib\Win32Font.h" [$WIN32]
 		$File	"$SRCDIR\common\vgui_surfacelib\ps3font.h" [$PS3]
 		$File	"$SRCDIR\common\vgui_surfacelib\osxfont.h" [$OSXALL]
+		$File "$SRCDIR\common\vgui_surfacelib\osxfont_coretext.h" [$OSX64]
 	}
 }

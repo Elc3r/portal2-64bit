@@ -15,14 +15,15 @@ $Configuration
 	{
 		$PreprocessorDefinitions		"$BASE;fopen=dont_use_fopen;BENCHMARK;VGUIMATSURFACE_DLL_EXPORT;GAMEUI_EXPORTS;DONT_PROTECT_FILEIO_FUNCTIONS;PROTECTED_THINGS_ENABLE"
 		$PreprocessorDefinitions		"$BASE;ENABLE_HTMLWINDOW;ENABLE_CHROMEHTMLWINDOW" [$WIN32&&!$VS2010]
-		$PreprocessorDefinitions		"$BASE;ENABLE_CHROMEHTMLWINDOW" [$OSXALL]
+		$PreprocessorDefinitions		"$BASE;ENABLE_CHROMEHTMLWINDOW" [$OSX32]
 //		$TreatWchar_tAsBuiltinType		"No"
 	}
 
 	$Linker
 	{
 		$SystemLibraries                "iconv" [$OSXALL]
-		$SystemFrameworks				"Carbon"
+		$SystemFrameworks				"Carbon;Cocoa;CoreText;CoreGraphics;CoreFoundation" [$OSX64]
+		$SystemFrameworks "Carbon" [!$OSX64]
 		$GCC_ExtraLinkerFlags                   "-L/usr/lib32 -L/usr/lib -L/usr/lib/i386-linux-gnu -L$SRCDIR/thirdparty/sdl/build/.libs" [$LINUXALL]
 		$SystemLibraries                        "fontconfig;freetype;SDL2" [$LINUXALL]
 		$AdditionalDependencies			"$BASE vgui_surfacelib_360.lib"			[$X360]
@@ -36,6 +37,7 @@ $Project "vguimatsurface"
 	{
 		$File	"clip2d.cpp"
 		$File	"cursor.cpp"
+		$File "cursor_osx.mm" [$OSX64]
 		$File	"$SRCDIR\public\filesystem_helpers.cpp"
 		$File	"input.cpp"
 		$File	"matsystemsurface.cpp"
@@ -133,8 +135,8 @@ $Project "vguimatsurface"
 			}
 		}
 	
-		$File "$SRCDIR\lib\$PLATFORM\release\libcef.dylib" [$OSXALL]
-		$File "$SRCDIR\lib\$PLATFORM\release\libcef_dll_wrapper$_STATICLIB_EXT" [$OSXALL]
+		$File "$SRCDIR\lib\$PLATFORM\release\libcef.dylib" [$OSX32]
+		$File "$SRCDIR\lib\$PLATFORM\release\libcef_dll_wrapper$_STATICLIB_EXT" [$OSX32]
 	}
 	
 }

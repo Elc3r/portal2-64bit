@@ -16,6 +16,9 @@
 #endif
 #ifdef OSX
 #include <Carbon/Carbon.h>
+#if defined(PLATFORM_64BITS)
+#include "vgui_surfacelib/osxfont_coretext.h"
+#endif
 #endif
 #ifdef LINUX
 #include <fontconfig/fontconfig.h>
@@ -2442,6 +2445,10 @@ bool CMatSystemSurface::AddCustomFontFile( const char *fontFileName )
 		return false;
 	}
 	
+#if defined(PLATFORM_64BITS)
+	if (RegisterCoreTextFont(buf.Base(), buf.TellPut())) return true;
+	return ValveFont::DecodeFont(buf) && RegisterCoreTextFont(buf.Base(), buf.TellPut());
+#else
   OSStatus err;
 	ATSFontContainerRef container;
   err = ATSFontActivateFromMemory( buf.Base(), buf.TellPut(), kATSFontContextLocal, kATSFontFormatUnspecified, NULL, kATSOptionFlagsDefault, &container );
@@ -2480,6 +2487,7 @@ bool CMatSystemSurface::AddCustomFontFile( const char *fontFileName )
   }
 #endif
 	return err == noErr;
+#endif // PLATFORM_64BITS
 #elif defined(LINUX)
 
 	int size;
@@ -4435,6 +4443,9 @@ IHTML *CMatSystemSurface::CreateHTMLWindow(vgui::IHTMLEvents *events,VPANEL cont
 	IE->Show(false);
 	_htmlWindows.AddToTail(IE);
 	return dynamic_cast<IHTML *>(IE);
+#elif defined(OSX) && defined(PLATFORM_64BITS)
+	Warning("VGUIMATSURFACE: HTML unavailable; no compatible CEF runtime in this build\n");
+	return NULL;
 #else
 	Assert( 0 );
 	return NULL;
