@@ -1276,9 +1276,9 @@ bool CSectionBlobRenderer::SeedSurface(Point3D & center, bool bLargerSeeding)
 
 	// NOTE: ints for x,y and z because it might have to go negative. cube_index_t can't go negative.
 
-	int nStartX = round(localCenter[0]);
-	int nStartY = round(localCenter[1]);
-	int nStartZ = round(localCenter[2]);
+	int nStartX = BlobulatorRound(localCenter[0]);
+	int nStartY = BlobulatorRound(localCenter[1]);
+	int nStartZ = BlobulatorRound(localCenter[2]);
 
 	// Because of how the seeding was designed, it was possible to actually miss a seed on a section and end up not displaying
 	// the particles at all. For example, we were doing the lookup on +X and -X, but if we had a bunch of particles,

@@ -10,7 +10,7 @@
 // Use this instead.
 // Truncation mode must be enabled first by a call to turnOnTruncMode.
 // Node that this changes the default mode and can possibly cause problems.
-inline int round(register float a)
+inline int BlobulatorRound(register float a)
 {
 	int i;
 	__asm {
@@ -24,13 +24,13 @@ inline int round(register float a)
 // The version above might alter other calculations
 // because the truncation mode has to be different.
 /*
-inline int trunc(float a)
+inline int BlobulatorTrunc(float a)
 {
 	return (int)a;
 }
 */
 /*
-inline int round(float a)
+inline int BlobulatorRound(float a)
 {
 	return (int)a;
 }
@@ -67,9 +67,9 @@ return i;
 
 // Rounding down (no need to change rounding mode)
 // TODO: Shouldn't we be subtracting FLT_EPSILON?????
-#define round_down trunc
+#define round_down BlobulatorTrunc
 
-inline int trunc( float x ) {
+inline int BlobulatorTrunc( float x ) {
 x += -0.5f+FLT_EPSILON;
 int i;
 _asm {
@@ -95,7 +95,7 @@ return i;
 // X360TBD: 360 asm implementations?
 
 // TODO (ilya): Verify that these work. Are there faster versions?
-inline int round(float a)
+inline int BlobulatorRound(float a)
 {
 	return (int)(a + 0.5f);
 }
@@ -107,8 +107,8 @@ inline int Trunc3( float x )
 {
 	return (int)x;
 }
-#define round_down trunc
-inline int trunc( float x ) 
+#define round_down BlobulatorTrunc
+inline int BlobulatorTrunc( float x )
 {
 	return (int)x;
 }
@@ -119,7 +119,7 @@ inline int round_up( float x )
 
 #elif defined( _PS3 )
 
-#define round_down trunc
+#define round_down BlobulatorTrunc
 inline int round_up( float x ) 
 {
 	return (int)(x + 1.0f);

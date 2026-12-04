@@ -482,14 +482,14 @@ DOINLINE void DOFASTCALL VolumetricSweepRenderer::seed_surface(Point3D& _center)
 
 	// NOTE: ints for x,y and z because it might have to go negative. cube_index_t can't go negative.
 
-	int start_x = round(center[0]); if(start_x < 0) start_x = 0; if(start_x >= xsize) start_x = xsize-1;
-	int start_y = round(center[1]); if(start_y < 0) start_y = 0; if(start_y >= ysize) start_y = ysize-1;
-	int start_z = round(center[2]); if(start_z < 0) start_z = 0; if(start_z >= zsize) start_z = zsize-1;
+	int start_x = BlobulatorRound(center[0]); if(start_x < 0) start_x = 0; if(start_x >= xsize) start_x = xsize-1;
+	int start_y = BlobulatorRound(center[1]); if(start_y < 0) start_y = 0; if(start_y >= ysize) start_y = ysize-1;
+	int start_z = BlobulatorRound(center[2]); if(start_z < 0) start_z = 0; if(start_z >= zsize) start_z = zsize-1;
 	/*
 	// With tiling on, we can't have any field at borders, so we have to clamp closer than border
-	int start_x = round(center[0]); if(start_x <= 0) start_x = 1; if(start_x >= xsize) start_x = xsize-1;
-	int start_y = round(center[1]); if(start_y <= 0) start_y = 1; if(start_y >= ysize) start_y = ysize-1;
-	int start_z = round(center[2]); if(start_z <= 0) start_z = 1; if(start_z >= zsize) start_z = zsize-1;
+	int start_x = BlobulatorRound(center[0]); if(start_x <= 0) start_x = 1; if(start_x >= xsize) start_x = xsize-1;
+	int start_y = BlobulatorRound(center[1]); if(start_y <= 0) start_y = 1; if(start_y >= ysize) start_y = ysize-1;
+	int start_z = BlobulatorRound(center[2]); if(start_z <= 0) start_z = 1; if(start_z >= zsize) start_z = zsize-1;
 	*/
 
 	int x = start_x, y = start_y, z = start_z;

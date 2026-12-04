@@ -507,9 +507,9 @@ DOINLINE void DOFASTCALL InfHashRenderer::seed_surface(Point3D& _center)
 	Point3D center = _center - outerBBMins;
 	center.mult(oneOverCubewidth);
 
-	int x = round(center[0]);
-	int y = round(center[1]);
-	int z = round(center[2]);
+	int x = BlobulatorRound(center[0]);
+	int y = BlobulatorRound(center[1]);
+	int z = BlobulatorRound(center[2]);
 
 	// TODO: This isn't quite right when we're taking diagonal steps.
 	int max_iters = fieldCalcSteps + 2; // the radius of the field + 2 (one to account for possible rounding error, and one to allow steping beyond the field)

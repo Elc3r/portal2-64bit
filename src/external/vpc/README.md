@@ -1276,6 +1276,56 @@ game-driven animation and scene playback. There are no replacement engine
 providers in the test. The Portal 2 client/server are still missing; this stage
 does not change the launcher's existing missing-client boundary.
 
+## Intel particle library and CPU simulation
+
+`particles` builds as `libparticles.a` for macOS x86-64 in Debug and Release,
+including the original `USE_BLOBULATOR` code paths. Particle address logging uses
+`%p`; the pointer-derived random seed is explicitly narrowed to its existing
+32-bit representation. Blobulator's integer `round`/`trunc` helpers and their
+call sites are renamed to `BlobulatorRound`/`BlobulatorTrunc` to avoid conflicts
+with modern libc++. Their original calculations, including POSIX behavior for
+negative inputs, are preserved.
+
+The PCF smoke test exposed a DMX crash in `CUtlSymbolTableLargeMT`: the tree
+adapter and its callers narrowed pointer-backed hash handles to `int`. These
+now retain `intp` throughout insertion, lookup and invalid-index comparisons.
+No symbol object layout or PCF format changes. The tier1 regression test also
+covers MT symbol insertion across pools, lookup above 4 GiB, commit/enumeration,
+the missing-symbol sentinel and case-insensitive lookup.
+
+```sh
+./devtools/bin/vpc /osx64 +tier0 +tier1 +interfaces +vstdlib +mathlib +tier2 +tier3 +dmxloader +bitmap +vtf +particles /mksln particles_osx64 /nop4add
+xcodebuild -project particles_osx64.xcodeproj -scheme All \
+  -configuration Release -derivedDataPath build/xcode-intel \
+  -destination 'generic/platform=macOS' CODE_SIGNING_ALLOWED=NO build
+xcodebuild -project particles_osx64.xcodeproj -scheme All \
+  -configuration Debug -derivedDataPath build/xcode-intel \
+  -destination 'generic/platform=macOS' CODE_SIGNING_ALLOWED=NO build
+python3 devtools/test_particles_macos.py --configuration Release
+python3 devtools/test_particles_macos.py --configuration Debug
+python3 devtools/test_tier1_macos.py --configuration Release
+python3 devtools/test_tier1_macos.py --configuration Debug
+```
+
+The CPU test loads generated binary and text PCF fixtures through the real DMX
+loader. It registers the archive's built-in operators, initializers, emitters
+and constraints, using the existing default particle query and no material
+system. It checks seven-particle SIMD tails, a burst capped at 32 particles,
+fixed-seed reproducibility, control-point-relative box initialization, lifetime,
+gravity-driven movement, nonrepeating emission, decay and completion, and
+serialization of a registered definition. Test binaries/runtime copies are in
+`build/particles-tests/{Debug,Release}`.
+
+The complete archive and its base dependencies built in both configurations;
+both particle CPU tests and both tier1 regression tests passed without simulation
+assertions. Force-generator and renderer registration are deliberately outside
+this CPU test: Blobulator remains a separate library stage before the full
+client can link. Its other call sites received only the matching helper rename;
+the complete Blobulator library has not been built or validated here. This stage
+does not verify gel simulation, particle rendering, world collision, real game
+PCF assets or client integration, and does not change the missing-client startup
+boundary.
+
 ## Bootstrap implementation
 
 Compatibility changes in this directory affect VPC's private copies of tier0,

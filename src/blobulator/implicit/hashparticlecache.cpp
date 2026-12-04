@@ -109,18 +109,18 @@ void HashParticleCache::addParticle(ImpParticle* b)
 	float fy = (b->center.p[1]-BBMins[1]) * oneOverCubeWidth;
 	float fz = (b->center.p[2]-BBMins[2]) * oneOverCubeWidth;
 
-	int x = trunc(fx);
-	int y = trunc(fy);
-	int z = trunc(fz);
+	int x = BlobulatorTrunc(fx);
+	int y = BlobulatorTrunc(fy);
+	int z = BlobulatorTrunc(fz);
 
 	Assert(x >= 0 && x < mcpc_xSize && y >= 0 && y < mcpc_ySize && z >= 0 && z < mcpc_zSize);
 
 	#if (USE_BIT_MASK == 1)
-		int pos = trunc((fx - float(x)) * 3.0f);
+		int pos = BlobulatorTrunc((fx - float(x)) * 3.0f);
 		pos *= 3;
-		pos += trunc((fy - float(y)) * 3.0f);
+		pos += BlobulatorTrunc((fy - float(y)) * 3.0f);
 		pos *= 3;
-		pos += trunc((fz - float(z)) * 3.0f);
+		pos += BlobulatorTrunc((fz - float(z)) * 3.0f);
 
 		if(pos >= 27) printf("Error... pos too big\n");
 

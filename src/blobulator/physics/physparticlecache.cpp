@@ -188,7 +188,7 @@ void PhysParticleCache::generate_check_list2(float cutoff_r, float cube_width)
 	float radius = cutoff_r / cube_width;
 	int i_radius = round_up(radius);
 
-	int radiusSq = trunc(radius * radius);
+	int radiusSq = BlobulatorTrunc(radius * radius);
 
 	for(int i = -i_radius; i <= i_radius; i++)
 	for(int j = -i_radius; j <= i_radius; j++)
@@ -279,16 +279,16 @@ void PhysParticleCache::insertParticle(PhysParticle* b)
 	float fy = (b->center.p[1]-outerBBMins[1]) * oneOverCubeWidth;
 	float fz = (b->center.p[2]-outerBBMins[2]) * oneOverCubeWidth;
 
-	int x = trunc(fx);
-	int y = trunc(fy);
-	int z = trunc(fz);
+	int x = BlobulatorTrunc(fx);
+	int y = BlobulatorTrunc(fy);
+	int z = BlobulatorTrunc(fz);
 
 	// TODO: Consider using 64 bit masks.
-	int pos = trunc((fx - float(x)) * 3.0f);
+	int pos = BlobulatorTrunc((fx - float(x)) * 3.0f);
 	pos *= 3;
-	pos += trunc((fy - float(y)) * 3.0f);
+	pos += BlobulatorTrunc((fy - float(y)) * 3.0f);
 	pos *= 3;
-	pos += trunc((fz - float(z)) * 3.0f);
+	pos += BlobulatorTrunc((fz - float(z)) * 3.0f);
 
 	if(pos >= 27)
 	{
@@ -347,13 +347,13 @@ void PhysParticleCache::calcNeighbors(PhysParticle* p, PhysParticle*** neighbors
 	/*
 	Point3D transformedCenter = (p->center - BBMins) * oneOverCubeWidth;
 
-	int x = trunc(transformedCenter[0]);
-	int y = trunc(transformedCenter[1]);
-	int z = trunc(transformedCenter[2]);
+	int x = BlobulatorTrunc(transformedCenter[0]);
+	int y = BlobulatorTrunc(transformedCenter[1]);
+	int z = BlobulatorTrunc(transformedCenter[2]);
 	*/
-	int x = trunc((p->center[0] - outerBBMins[0]) * oneOverCubeWidth);
-	int y = trunc((p->center[1] - outerBBMins[1]) * oneOverCubeWidth);
-	int z = trunc((p->center[2] - outerBBMins[2]) * oneOverCubeWidth);
+	int x = BlobulatorTrunc((p->center[0] - outerBBMins[0]) * oneOverCubeWidth);
+	int y = BlobulatorTrunc((p->center[1] - outerBBMins[1]) * oneOverCubeWidth);
+	int z = BlobulatorTrunc((p->center[2] - outerBBMins[2]) * oneOverCubeWidth);
 	
 	/*
 	if(!(x >= marginNCubes && x < xSize-marginNCubes &&

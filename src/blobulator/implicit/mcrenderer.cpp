@@ -846,9 +846,9 @@ DOINLINE void DOFASTCALL MCRenderer::seed_surface(Point3D& _center)
 	Point3D center = _center - outerBBMins;
 	center.mult(oneOverCubewidth);
 
-	int x = round(center[0]); if(x < 0) x = 0; if(x >= xsize) x = xsize-1;
-	int y = round(center[1]); if(y < 0) y = 0; if(y >= ysize) y = ysize-1;
-	int z = round(center[2]); if(z < 0) z = 0; if(z >= zsize) z = zsize-1;
+	int x = BlobulatorRound(center[0]); if(x < 0) x = 0; if(x >= xsize) x = xsize-1;
+	int y = BlobulatorRound(center[1]); if(y < 0) y = 0; if(y >= ysize) y = ysize-1;
+	int z = BlobulatorRound(center[2]); if(z < 0) z = 0; if(z >= zsize) z = zsize-1;
 
 	// TODO: this is not right considering that the steps are now diagonal.
 	int max_iters = fieldCalcSteps + 2; // the radius of the field + 2 (one to account for possible rounding error, and one to allow steping beyond the field)
@@ -916,13 +916,13 @@ DOINLINE void DOFASTCALL MCRenderer::seed_surface(Point3D& _center)
 
 	// find cube corresponding to crawl point
 	/*
-	x = round(cpx * oneOverCubewidth + halfxsize); if(x < 0) x = 0; if(x >= xsize) x = xsize-1;
+	x = BlobulatorRound(cpx * oneOverCubewidth + halfxsize); if(x < 0) x = 0; if(x >= xsize) x = xsize-1;
 	cpx = xToFx[x];
 
-	y = round(cpy * oneOverCubewidth + halfysize); if(y < 0) y = 0; if(y >= ysize) y = ysize-1;
+	y = BlobulatorRound(cpy * oneOverCubewidth + halfysize); if(y < 0) y = 0; if(y >= ysize) y = ysize-1;
 	cpy = yToFy[y];
 		
-	z = round(cpz * oneOverCubewidth + halfzsize); if(z < 0) z = 0; if(z >= zsize) z = zsize-1;
+	z = BlobulatorRound(cpz * oneOverCubewidth + halfzsize); if(z < 0) z = 0; if(z >= zsize) z = zsize-1;
 	cpz = zToFz[z];
 	*/
 
@@ -934,9 +934,9 @@ DOINLINE void DOFASTCALL MCRenderer::seed_surface(Point3D& _center)
 	// doing the rounding, we need to have dx set correctly so that we can find the cube that the
 	// surface is in. Also, start_x should refer to a corner, not a cube, and it should be allowed
 	// to go as high as (xsizeP1-1). Same goes for start_y and start_z;
-	int start_x = round(center[0]); if(start_x < 0) start_x = 0; if(start_x >= xsize) start_x = xsize-1;
-	int start_y = round(center[1]); if(start_y < 0) start_y = 0; if(start_y >= ysize) start_y = ysize-1;
-	int start_z = round(center[2]); if(start_z < 0) start_z = 0; if(start_z >= zsize) start_z = zsize-1;
+	int start_x = BlobulatorRound(center[0]); if(start_x < 0) start_x = 0; if(start_x >= xsize) start_x = xsize-1;
+	int start_y = BlobulatorRound(center[1]); if(start_y < 0) start_y = 0; if(start_y >= ysize) start_y = ysize-1;
+	int start_z = BlobulatorRound(center[2]); if(start_z < 0) start_z = 0; if(start_z >= zsize) start_z = zsize-1;
 
 	// NOTE: I use an int for x, because it might have to go negative. cube_index_t can't go negative.
 

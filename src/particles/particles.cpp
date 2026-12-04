@@ -1103,7 +1103,8 @@ void CParticleCollection::Init( CParticleSystemDefinition *pDef, float flDelay, 
 	}
 	else
 	{
-		m_nRandomSeed = (int)this;
+		// The seed is deliberately 32-bit; it is not used as an address.
+		m_nRandomSeed = static_cast<int>( reinterpret_cast<uintp>( this ) );
 #ifndef _DEBUG
 		m_nRandomSeed += Plat_MSTime();
 #endif
@@ -4594,7 +4595,7 @@ void CParticleSystemMgr::DumpParticleList( const char *pNameSubstring /* = NULL 
 				Vector min,max,center;
 				c->GetBounds( &min, &max );
 				center = (min+max)*0.5f;
-				DevMsg( "%40s: Age: %6.2f, NumActive: %3d, Bounds Center: (%.2f,%.2f,%.2f) (0x%08X)\n", p->GetName(), c->m_flCurTime, c->m_nActiveParticles, center.x, center.y, center.z, (int)c );
+				DevMsg( "%40s: Age: %6.2f, NumActive: %3d, Bounds Center: (%.2f,%.2f,%.2f) (%p)\n", p->GetName(), c->m_flCurTime, c->m_nActiveParticles, center.x, center.y, center.z, static_cast<void *>( c ) );
 			}
 		}
 	}

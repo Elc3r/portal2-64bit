@@ -40,9 +40,9 @@
 				 && iy > 0 && iy < RENDERER_CACHE_YSIZE																	\
 				 && iz > 0 && iz < RENDERER_CACHE_ZSIZE ))																\
 			{																											\
-				int __x = trunc((fx-pCache->BBMins[0]) * pCache->oneOverCubeWidth);										\
-				int __y = trunc((fy-pCache->BBMins[1]) * pCache->oneOverCubeWidth);										\
-				int __z = trunc((fz-pCache->BBMins[2]) * pCache->oneOverCubeWidth);										\
+				int __x = BlobulatorTrunc((fx-pCache->BBMins[0]) * pCache->oneOverCubeWidth);										\
+				int __y = BlobulatorTrunc((fy-pCache->BBMins[1]) * pCache->oneOverCubeWidth);										\
+				int __z = BlobulatorTrunc((fz-pCache->BBMins[2]) * pCache->oneOverCubeWidth);										\
 																														\
 				Assert(__x >= 0 && __x < mcpc_xSize && __y >= 0 && __y < mcpc_ySize && __z >= 0 && __z < mcpc_zSize);	\
 																														\
@@ -66,9 +66,9 @@
 				 && iy > 0 && iy < RENDERER_CACHE_YSIZE																	\
 				 && iz > 0 && iz < RENDERER_CACHE_ZSIZE ))																\
 			{																											\
-				int __x = trunc((fx-pCache->BBMins[0]) * pCache->oneOverCubeWidth);										\
-				int __y = trunc((fy-pCache->BBMins[1]) * pCache->oneOverCubeWidth);										\
-				int __z = trunc((fz-pCache->BBMins[2]) * pCache->oneOverCubeWidth);										\
+				int __x = BlobulatorTrunc((fx-pCache->BBMins[0]) * pCache->oneOverCubeWidth);										\
+				int __y = BlobulatorTrunc((fy-pCache->BBMins[1]) * pCache->oneOverCubeWidth);										\
+				int __z = BlobulatorTrunc((fz-pCache->BBMins[2]) * pCache->oneOverCubeWidth);										\
 																														\
 				Assert(__x >= 0 && __x < pCache->mcpc_xSize && __y >= 0 && __y < pCache->mcpc_ySize && __z >= 0 && __z < pCache->mcpc_zSize);	\
 																														\
@@ -262,9 +262,9 @@ ImpParticle** HashParticleCache::get(float ocx, float ocy, float ocz)
 	// the pocessor stupidly writes back to memory and loads again...
 	// Also, halfXYZSize can be integers and added using an integer add... not floating
 	// point.
-	int x = trunc((ocx-BBMins[0]) * oneOverCubeWidth);
-	int y = trunc((ocy-BBMins[1]) * oneOverCubeWidth);
-	int z = trunc((ocz-BBMins[2]) * oneOverCubeWidth);
+	int x = BlobulatorTrunc((ocx-BBMins[0]) * oneOverCubeWidth);
+	int y = BlobulatorTrunc((ocy-BBMins[1]) * oneOverCubeWidth);
+	int z = BlobulatorTrunc((ocz-BBMins[2]) * oneOverCubeWidth);
 
 	Assert(x >= 0 && x < mcpc_xSize && y >= 0 && y < mcpc_ySize && z >= 0 && z < mcpc_zSize);
 
