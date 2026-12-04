@@ -1535,6 +1535,57 @@ Normal client generation now passes source-file validation without
 `/nocheckfiles`; the property list also passes `plutil -lint`. The complete
 client has not yet been compiled or loaded, and the launcher still lacks it.
 
+## First Intel client compilation: input, UI and metadata
+
+Normal `client_osx64` generation now reaches the client C++ sources. The first
+compilation pass fixes these source compatibility problems:
+
+- Explicit relative includes select the game's `iinput.h` in the Portal player
+  header and controller-options UI. Xcode's header maps otherwise select the
+  unrelated VGUI header with the same basename.
+- `CVerifiedUserCmd` uses the common `tier1/checksum_crc.h` definition instead of
+  declaring CRC as `unsigned long`, which is 64 bits on macOS LP64.
+- QuickPlay declarations/implementation and in-game menu references to the
+  PuzzleMaker singleton respect `PORTAL2_PUZZLEMAKER`. Without the editor, closing
+  the menu restores FPS controller actions. Existing editor builds retain their
+  original paths.
+- The asynchronous save/load context is tested directly as a boolean. Player-logo
+  proxy arguments contain an encoded player index, converted through `intp`
+  before the existing integer-index validation.
+- Fog-color and network-graph initializers use explicit numeric conversions.
+  Vector/physics save-descriptor macros explicitly convert member offsets to the
+  existing `int` metadata field, consistently with `public/datamap.h`; object
+  addresses are not stored in these fields.
+
+Generated client Protobuf sources are ignored alongside the GCSDK output.
+The client build commands are:
+
+```sh
+xcodebuild -project client_osx64.xcodeproj -scheme 'client (portal 2)' \
+  -configuration Release -derivedDataPath build/xcode-intel \
+  -destination 'generic/platform=macOS' CODE_SIGNING_ALLOWED=NO build
+xcodebuild -project client_osx64.xcodeproj -scheme 'client (portal 2)' \
+  -configuration Debug -derivedDataPath build/xcode-intel \
+  -destination 'generic/platform=macOS' CODE_SIGNING_ALLOWED=NO build
+```
+
+A separate compiler check reused each generated configuration's actual Clang
+command and response file, with isolated object/log outputs. Eleven translation
+units passed in each configuration (22 full compilations, x86-64 objects): the
+seven changed `.cpp` files plus `weapon_portalgun_shared.cpp`, `in_main.cpp`,
+`ragdoll.cpp` and `soundenvelope.cpp`, covering the changed headers. Commands,
+exit codes and artifact paths are recorded in
+`build/client-source-checks/report.json`. These are compilation checks, not
+runtime tests or a complete client build.
+
+Both full builds stop at the same remaining diagnostic, recorded in
+`build/client-source-checks/build-results.json`. The complete client is not yet
+linked or loaded. The next known blocker is
+`game/shared/precache_register.cpp`: the old `PARTICLE_MATERIAL` path converts
+an actual `PMaterialHandle` pointer to `int` and writes it through the generic
+precache index output. It needs a full-width handle store, not a cast that merely
+silences the compiler. This path remains unchanged in this stage.
+
 ## Bootstrap implementation
 
 Compatibility changes in this directory affect VPC's private copies of tier0,

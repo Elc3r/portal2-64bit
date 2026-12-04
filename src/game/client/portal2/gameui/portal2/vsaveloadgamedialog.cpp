@@ -1229,7 +1229,7 @@ void ScreenshotLoaded( const FileAsyncRequest_t &asyncRequest, int numReadBytes,
 {
 	SScreenshotLoadedInfo info( err );
 	info.sFilename = asyncRequest.pszFilename;
-	info.wt = (int)asyncRequest.pContext ? WT_SAVEGAME : WT_LOADGAME;
+	info.wt = asyncRequest.pContext ? WT_SAVEGAME : WT_LOADGAME;
 
 	if ( err == FSASYNC_OK )
 	{

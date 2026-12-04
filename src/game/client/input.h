@@ -21,7 +21,7 @@
 #include "steam/isteamcontroller.h"
 #include "cbase.h"
 
-typedef unsigned long CRC32_t;
+#include "tier1/checksum_crc.h"
 
 // TrackIR
 extern QAngle	g_angleCenter;

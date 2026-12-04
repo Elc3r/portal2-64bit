@@ -17,7 +17,7 @@
 #include "vcontrolleroptionsbuttons.h"
 #include "inputsystem/iinputsystem.h"
 #include "vgui/iinput.h"
-#include "iinput.h"
+#include "../../../iinput.h"
 
 // memdbgon must be the last include file in a .cpp file!!!
 #include "tier0/memdbgon.h"

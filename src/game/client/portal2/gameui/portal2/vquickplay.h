@@ -7,6 +7,8 @@
 #ifndef __VQUICKPLAY_H__
 #define __VQUICKPLAY_H__
 
+#if defined( PORTAL2_PUZZLEMAKER )
+
 #include "basemodui.h"
 #include "vgui_controls/imagepanel.h"
 #include "vgenericpanellist.h"
@@ -148,5 +150,7 @@ namespace BaseModUI {
 	};
 
 };
+
+#endif // PORTAL2_PUZZLEMAKER
 
 #endif // __VQUICKPLAY_H__

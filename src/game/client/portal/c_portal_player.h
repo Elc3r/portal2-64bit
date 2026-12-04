@@ -16,7 +16,7 @@
 #include "weapon_portalbase.h"
 #include "colorcorrectionmgr.h"
 #include "c_portal_playerlocaldata.h"
-#include "iinput.h"
+#include "../iinput.h"
 #include "paint_power_user.h"
 #include "paintable_entity.h"
 #include "portal2/portal_grabcontroller_shared.h"

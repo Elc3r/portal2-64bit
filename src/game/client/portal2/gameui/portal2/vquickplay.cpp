@@ -6,6 +6,8 @@
 
 #include "cbase.h"
 
+#if defined( PORTAL2_PUZZLEMAKER )
+
 #include "vquickplay.h"
 #include "vfooterpanel.h"
 #include "vhybridbutton.h"
@@ -923,3 +925,5 @@ void CQuickPlay::LaunchQuickPlayMap( PublishedFileId_t unFileID )
 
 	m_eState = IDLE;
 }
+
+#endif // PORTAL2_PUZZLEMAKER

@@ -650,6 +650,7 @@ void InGameMainMenu::OnCommand( const char *command )
 	{
 		engine->ExecuteClientCmd( "gameui_hide" );
 		SetGameUIActiveSplitScreenPlayerSlot( iOldSlot );
+#if defined( PORTAL2_PUZZLEMAKER )
 		if ( g_pPuzzleMaker->GetActive() && g_pInputSystem->IsSteamControllerActive() )
 		{
 			g_pInputSystem->ActivateSteamControllerActionSetForSlot( STEAM_CONTROLLER_HANDLE_ALL_CONTROLLERS, GAME_ACTION_SET_PUZZLEMAKER );
@@ -657,6 +658,7 @@ void InGameMainMenu::OnCommand( const char *command )
 			engine->GetScreenSize( w, h );
 			g_pInputSystem->SetCursorPosition( w * 0.5, h >> 1 );
 		}
+#endif // PORTAL2_PUZZLEMAKER
 		return;
 	}
 	else if ( !V_stricmp( command, "GoIdle" ) )
@@ -1292,7 +1294,11 @@ void InGameMainMenu::OnClose()
 {
 	Unpause();
 
+#if defined( PORTAL2_PUZZLEMAKER )
 	g_pInputSystem->ActivateSteamControllerActionSetForSlot( STEAM_CONTROLLER_HANDLE_ALL_CONTROLLERS, g_pPuzzleMaker->GetActive()?GAME_ACTION_SET_PUZZLEMAKER:GAME_ACTION_SET_FPSCONTROLS );
+#else
+	g_pInputSystem->ActivateSteamControllerActionSetForSlot( STEAM_CONTROLLER_HANDLE_ALL_CONTROLLERS, GAME_ACTION_SET_FPSCONTROLS );
+#endif // PORTAL2_PUZZLEMAKER
 
 	// During shutdown this calls delete this, so Unpause should occur before this call
 	BaseClass::OnClose();

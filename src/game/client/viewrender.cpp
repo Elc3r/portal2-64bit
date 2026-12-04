@@ -2033,8 +2033,8 @@ static void GetFogColorTransition( fogparams_t *pFogParams, float *pColorPrimary
 	{
 		float flPercent = 1.0f - (( pFogParams->lerptime - gpGlobals->curtime ) / pFogParams->duration );
 
-		float flPrimaryColorLerp[3] = { pFogParams->colorPrimaryLerpTo.GetR(), pFogParams->colorPrimaryLerpTo.GetG(), pFogParams->colorPrimaryLerpTo.GetB() };
-		float flSecondaryColorLerp[3] = { pFogParams->colorSecondaryLerpTo.GetR(), pFogParams->colorSecondaryLerpTo.GetG(), pFogParams->colorSecondaryLerpTo.GetB() };
+		float flPrimaryColorLerp[3] = { static_cast<float>( pFogParams->colorPrimaryLerpTo.GetR() ), static_cast<float>( pFogParams->colorPrimaryLerpTo.GetG() ), static_cast<float>( pFogParams->colorPrimaryLerpTo.GetB() ) };
+		float flSecondaryColorLerp[3] = { static_cast<float>( pFogParams->colorSecondaryLerpTo.GetR() ), static_cast<float>( pFogParams->colorSecondaryLerpTo.GetG() ), static_cast<float>( pFogParams->colorSecondaryLerpTo.GetB() ) };
 
 		CheckAndTransitionColor( flPercent, pColorPrimary, flPrimaryColorLerp );
 		CheckAndTransitionColor( flPercent, pColorSecondary, flSecondaryColorLerp );
@@ -2070,8 +2070,8 @@ static void GetFogColor( fogparams_t *pFogParams, float *pColor, bool ignoreOver
 
 	if( (pColor[0] == -1.0f) && (pColor[1] == -1.0f) && (pColor[2] == -1.0f) ) //if not overriding fog, or if we get non-overridden fog color values
 	{
-		float flPrimaryColor[3] = { pFogParams->colorPrimary.GetR(), pFogParams->colorPrimary.GetG(), pFogParams->colorPrimary.GetB() };
-		float flSecondaryColor[3] = { pFogParams->colorSecondary.GetR(), pFogParams->colorSecondary.GetG(), pFogParams->colorSecondary.GetB() };
+		float flPrimaryColor[3] = { static_cast<float>( pFogParams->colorPrimary.GetR() ), static_cast<float>( pFogParams->colorPrimary.GetG() ), static_cast<float>( pFogParams->colorPrimary.GetB() ) };
+		float flSecondaryColor[3] = { static_cast<float>( pFogParams->colorSecondary.GetR() ), static_cast<float>( pFogParams->colorSecondary.GetG() ), static_cast<float>( pFogParams->colorSecondary.GetB() ) };
 
 		GetFogColorTransition( pFogParams, flPrimaryColor, flSecondaryColor );
 
