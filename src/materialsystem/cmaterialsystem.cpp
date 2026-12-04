@@ -743,6 +743,12 @@ bool CMaterialSystem::Connect( CreateInterfaceFn factory )
 		return false;
 	}
 	
+	if ( !m_ShaderAPIFactory )
+	{
+		Warning( "Material system cannot connect: shader API '%s' is unavailable!\n", m_pShaderDLL ? m_pShaderDLL : "(not selected)" );
+		return false;
+	}
+
 	g_pVJobs = ( IVJobs* )factory( VJOBS_INTERFACE_VERSION, NULL );
 
 	// Get at the interfaces exported by the shader DLL

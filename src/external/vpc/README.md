@@ -945,6 +945,75 @@ tested with localization and the graphics backend available. Existing platform
 limitations, including the original macOS IME placeholders, are unchanged.
 This stage adds no replacement input, surface or localization implementations.
 
+## Intel localization runtime
+
+`localize.dylib` now supplies the original `Localize_001` interface for macOS
+x86-64. The repository previously contained the interface and a VPC project
+reference but no implementation or `localize/localize.vpc`. The imported base
+is the separate local `cstrike15_src/localize` module: its ILocalize virtual
+methods match Portal 2, whereas the older `source-engine` implementation is
+embedded in VGUI and exposes an older interface. Original copyright notices
+are retained. `devtools/localize_import.json` records SHA256 hashes of the donor
+implementation, VPC script and interface; that donor directory has no git
+metadata. Portal 2's public interface header is unchanged.
+
+```sh
+./devtools/bin/vpc /osx64 +tier0 +tier1 +interfaces +vstdlib +mathlib +tier2 +localize /mksln localize_osx64 /nop4add
+xcodebuild -project localize_osx64.xcodeproj -scheme All \
+  -configuration Release -derivedDataPath build/xcode-intel \
+  -destination 'generic/platform=macOS' CODE_SIGNING_ALLOWED=NO build
+python3 devtools/test_localize_macos.py --configuration Release --launcher
+```
+
+Replace `Release` with `Debug` for that configuration. Both build and pass the
+checks under Rosetta. The dylib is in
+`build/xcode-intel/Build/Products/{Debug,Release}` and published to
+`../game/bin/localize.dylib`. It needs the existing tier0/vstdlib runtime and
+system libiconv; there is no new VGUI, Steam API or third-party dylib dependency.
+Generated projects, build outputs and test fixtures remain ignored or temporary.
+
+The module connects through the real filesystem/cvar factory. Language choice
+uses `-language` first and the optional application-provided VGUI system's
+language preference otherwise, retaining English fallback. The direct VGUI
+controls dependency and unused registry/Steam link inputs were removed. The
+module exposes QueryInterface and clears its table, callbacks and frequency
+cache on shutdown. No translation or localization operation is replaced by a
+stub.
+
+File strings are decoded from UTF-16LE into macOS's four-byte wchar_t with
+bounded iconv conversion, including surrogate pairs. UTF8 lookup uses a buffer
+large enough for the complete token. Asian character-frequency data is converted
+to native wchar_t rather than cast from UTF-16 memory, and follows the requested
+language. Formatting reserves space for the terminating code unit; the 64-bit
+variadic path copies va_list before extracting arguments. Saving writes actual
+UTF-16 code-unit counts, with quote/newline escaping. Reloading snapshots the
+file list instead of mutating the list being iterated. The fast-value cache
+iterates live tree nodes, including after RemoveAll/reuse, rather than assuming
+the nodes occupy indices zero through Count-1.
+
+The test uses the real built localization, filesystem and vstdlib modules. It
+checks missing-dependency rejection, Connect/Init/Shutdown/restart, case-insensitive
+and #-prefixed lookup, indices and filenames, English fallback plus Czech
+selection, platform conditionals, empty/duplicate/missing tokens, UTF8 conversion
+and counts, a supplementary Unicode scalar, a 3000-character token, indexed
+variadic and named substitutions, output-buffer guards, change callbacks,
+reload, UTF-16 save/read round trips, malformed file rejection, fallback search
+paths with higher-priority overrides, and -all_languages longest-text selection
+with a real text-query callback. It also reads the existing
+`../game/portal2/resource/portal2_{english,czech}.txt` and
+`japanese_frequency.txt`. Game assets and user preferences are not modified;
+editor writes are confined to temporary fixtures.
+
+With the previous modules built, `--launcher` confirms that dependency discovery
+now completes and startup reaches the real material system's Connect phase.
+The next blocker is the absent `shaderapidx9.dylib`. A null-factory check in
+`CMaterialSystem::Connect` replaces the previously observed null call with an
+explicit warning and connection failure. Rebuild materialsystem in Debug and
+Release from `materialsystem_osx64.xcodeproj` when using this test. No substitute
+shader API is supplied. Full engine initialization, UI rendering, every language,
+and complete DLC/VPK/ZIP localization layering remain unverified; the tested
+fallback layering uses loose files. This is still an Intel/Rosetta port.
+
 ## Bootstrap implementation
 
 Compatibility changes in this directory affect VPC's private copies of tier0,
