@@ -287,20 +287,34 @@ void CConvexHullBuilder::BuildInitialTetrahedron()
 	int i0 = SupportPoint( vDir, m_pVerts, m_nVertexCount, m_nVertexStrideFloats );
 	int i1 = SupportPoint( -vDir, m_pVerts, m_nVertexCount, m_nVertexStrideFloats );
 	Vector vEdge0 = *GetVertexPosition(i1) - *GetVertexPosition(i0);
-	Vector vNormal = CrossProduct( *GetVertexPosition(i0), vEdge0 );
-	if ( vNormal.LengthSqr() < 1e-3f )
+	// Select the third point by distance from the seed edge. Axis support can
+	// otherwise select an endpoint again, even for a nondegenerate 3D hull.
+	int i2 = i0;
+	float flMaxAreaSqr = 0.0f;
+	for ( int i = 0; i < m_nVertexCount; ++i )
 	{
-		vNormal.x = 1.0f;
-	}
-	int i2 = SupportPoint( vNormal, m_pVerts, m_nVertexCount, m_nVertexStrideFloats );
-	if ( i2 == i0 || i2 == i1 )
-	{
-		i2 = SupportPoint( -vNormal, m_pVerts, m_nVertexCount, m_nVertexStrideFloats );
+		Vector vArea = CrossProduct( *GetVertexPosition(i) - *GetVertexPosition(i0), vEdge0 );
+		float flAreaSqr = vArea.LengthSqr();
+		if ( flAreaSqr > flMaxAreaSqr )
+		{
+			i2 = i;
+			flMaxAreaSqr = flAreaSqr;
+		}
 	}
 
 	Vector vEdge1 = *GetVertexPosition(i2) - *GetVertexPosition(i0);
-	vNormal = CrossProduct( vEdge1, vEdge0 );
+	Vector vNormal = CrossProduct( vEdge1, vEdge0 );
 	int i3 = SupportPoint( -vNormal, m_pVerts, m_nVertexCount, m_nVertexStrideFloats );
+	int iPositive = SupportPoint( vNormal, m_pVerts, m_nVertexCount, m_nVertexStrideFloats );
+	float flNegativeDist = DotProduct( *GetVertexPosition(i3) - *GetVertexPosition(i0), vNormal );
+	float flPositiveDist = DotProduct( *GetVertexPosition(iPositive) - *GetVertexPosition(i0), vNormal );
+	// The negative support can lie on the seed triangle itself (e.g. a cube face).
+	// Use the farther side of the plane and keep the seed face pointing outward.
+	if ( flPositiveDist > -flNegativeDist )
+	{
+		i3 = iPositive;
+		V_swap( i1, i2 );
+	}
 
 
 	CHullTri *pTri0 = m_triPool.Alloc();
@@ -447,11 +461,8 @@ void CConvexHullBuilder::TransferVerts( CHullTri *pRemove, CHullTri *pNewTri )
 	while ( nVertex < pRemove->m_pVerts.Count() )
 	{
 		const float *pCheckVert = pRemove->m_pVerts[nVertex];
-		if ( pCheckVert == pRemove->m_pMaxVert )
-		{
-			pRemove->m_pVerts.FastRemove(nVertex);
-			continue;
-		}
+		// A removed neighbor can have a different farthest vertex. Keep it if
+		// it lies in front of this new face; the newly added vertex is on its plane.
 		float flDist = pNewTri->VertDist(pCheckVert);
 		if ( flDist > flFrontDist )
 		{

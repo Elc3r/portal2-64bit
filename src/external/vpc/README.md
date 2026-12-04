@@ -1382,6 +1382,57 @@ surface polygonization/drawing, portal clipping and client integration have
 not been verified here. The launcher still lacks the client module. No
 replacement material system, mesh or other engine provider was added.
 
+## Intel raytrace and meshutils libraries
+
+The existing VPC projects produce `libraytrace.a` and `libmeshutils.a` for macOS
+x86-64 in Debug and Release. The raytracer's SIMD sign mask is stored as
+`uint32`, preserving its bit pattern while avoiding a modern Clang narrowing
+error. This matches the local `source-engine` reference's `trace2.cpp`.
+
+Geometry regression tests exposed two existing convex-hull bugs, also present
+in the unmodified `cstrike15_src` reference. Initial tetrahedron construction
+could select an edge endpoint again, or choose its fourth point on the seed
+triangle's plane. It now selects the third point by distance from the edge and
+the fourth from both sides of the plane, preserving outward face orientation.
+During hull expansion, removed neighboring faces could also lose their own
+farthest points unconditionally. Those points now pass through the same new-face
+plane test as the other candidates. No replacement hull library was introduced.
+
+With the previously built mathlib/tier libraries available:
+
+```sh
+./devtools/bin/vpc /osx64 +raytrace +meshutils /mksln geometry_osx64 /nop4add
+xcodebuild -project geometry_osx64.xcodeproj -scheme All \
+  -configuration Release -derivedDataPath build/xcode-intel \
+  -destination 'generic/platform=macOS' CODE_SIGNING_ALLOWED=NO build
+xcodebuild -project geometry_osx64.xcodeproj -scheme All \
+  -configuration Debug -derivedDataPath build/xcode-intel \
+  -destination 'generic/platform=macOS' CODE_SIGNING_ALLOWED=NO build
+python3 devtools/test_geometry_macos.py --configuration Release
+python3 devtools/test_geometry_macos.py --configuration Debug
+```
+
+Both builds and both CPU smoke tests passed without assertions. The ray checks
+cover four mixed-direction SIMD lanes, nearest-hit IDs/distances/normals, misses,
+segment-length limits, front/back culling, skipped triangle IDs, streamed full
+batches and partial tails with result pointers above 4 GiB, and scene
+serialization with/without colors. Restored scenes repeat the same geometric
+checks and consume the expected serialized byte count. The existing packed
+KD-node width and serialization format are unchanged.
+
+The mesh checks cover bounds, shared-edge/boundary adjacency, independent copies,
+appended index offsets, deindexing, half-space clipping with interpolated UVs,
+and quadric simplification. Hull regression fixtures verify the area of a cube
+containing an interior point and the volume of a tetrahedron whose X/Z support
+directions select the same endpoints. Test products are kept separately in
+`build/geometry-tests/{Debug,Release}`.
+
+These are synthetic CPU geometry tests. BSP loading, lighting/render output,
+transparent-triangle callbacks, UV atlas generation, degenerate/coplanar hulls
+and real game integration have not been verified. There are no fake engine
+providers. The launcher still stops at the absent client module;
+`puzzlemaker_lib` remains another required client dependency.
+
 ## Bootstrap implementation
 
 Compatibility changes in this directory affect VPC's private copies of tier0,
