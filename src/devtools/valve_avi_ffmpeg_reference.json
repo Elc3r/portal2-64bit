@@ -1,0 +1,20 @@
+{
+  "reference_repository": "https://github.com/Elc3r/source-engine",
+  "reference_commit": "158e32aef945977623a45666a4e548f737796d96",
+  "original_video_repository": "https://github.com/nillerusr/source-engine",
+  "original_video_commit": "cf44c39aaf75f4ca36940579fa2b10860595c160",
+  "relationship": "Reference for FFmpeg decode and procedural video-material approach; adapted to the Portal 2 IBik API. Whole video_services subsystem and manual YUV converter were not imported.",
+  "reference_files": {
+    "video/video_bink/bink_material.cpp": "fb82b1151786c32df59f54a557944c92aad1755f3a2d88b4d38448635bbc62c2",
+    "video/video_bink/bink_material.h": "4b37ecb083a4fbba72b61a8f86c0dafc4446fc6edc9c70f4a2c769e9c97ed04f",
+    "video/video_bink/bink_video.cpp": "1944975775151ea196250120c2de287fd392ea68979ed41f024eda88d114b9a1",
+    "video/video_bink/wscript": "21589621696162c7b6ad908e8dd5534eb79247ac5d7e0e46bd73d882df2e1520"
+  },
+  "ffmpeg": {
+    "version": "6.1.6",
+    "source": "https://ffmpeg.org/releases/ffmpeg-6.1.6.tar.xz",
+    "sha256": "d4fcb164028dd3beee5d92c0ac72e46aac6973c75ea12dc14de07bf8f407370a",
+    "configuration_script": "devtools/setup_ffmpeg_macos.py"
+  },
+  "audio_implementation": "New Portal 2 audio path: FFmpeg Bink DCT/RDFT decode, swresample stereo 48 kHz float PCM, macOS AudioQueue output. The older reference audio path was incomplete and was not copied."
+}

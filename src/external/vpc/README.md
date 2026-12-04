@@ -749,6 +749,99 @@ the video interface before VGUI even when launched with `-novid`; discovery
 still happens before the application's connection/init phase. No game assets
 are needed for the isolated tests.
 
+## Intel FFmpeg video module (IBik)
+
+The macOS x86-64 `valve_avi` target now supplies the original Portal 2 `IBik` /
+`VBik001` interface using real FFmpeg decoding. Its reference is the older
+`source-engine/video/video_bink` implementation introduced in `cf44c39a`.
+`devtools/valve_avi_ffmpeg_reference.json` records the reference checkout and
+file hashes. The newer `video_services` interfaces and manual YUV converter were
+not imported: this adapter preserves Portal 2's API and uses libswscale for
+actual frame strides and RGBA conversion.
+
+```sh
+python3 devtools/setup_ffmpeg_macos.py
+./devtools/bin/vpc /osx64 +tier0 +tier1 +interfaces +vstdlib +mathlib +tier2 +tier3 +valve_avi /mksln valve_avi_osx64 /nop4add
+xcodebuild -project valve_avi_osx64.xcodeproj -scheme All \
+  -configuration Release -derivedDataPath build/xcode-intel \
+  -destination 'generic/platform=macOS' CODE_SIGNING_ALLOWED=NO build
+python3 devtools/test_valve_avi_macos.py --configuration Release --launcher --audio-output
+```
+
+Replace `Release` with `Debug` for that configuration. Both build and pass the
+checks under Rosetta. The dylib is in
+`build/xcode-intel/Build/Products/{Debug,Release}` and published to
+`../game/bin/valve_avi.dylib`. This target excludes the original Bink SDK,
+32-bit Bink dylib and QuickTime/Carbon dependencies. Other platform targets
+retain the original selection.
+
+The helper downloads the pinned official FFmpeg 6.1.6 source archive, verifies
+its SHA256, and builds static x86-64 avformat, avcodec, avutil, swscale and
+swresample libraries in the ignored `build/ffmpeg-intel` directory. Only
+Bink/raw-video decoding, Bink DCT/RDFT audio decoding, Bink/AVI demuxing,
+local-file access, pixel conversion and audio resampling are enabled;
+assembly, network access, external codec libraries and GPL/nonfree options are
+not enabled. Source and license files remain in the build directory. No FFmpeg
+binaries, source archive or Steam videos are tracked in git. The resulting
+module needs no Homebrew FFmpeg dylibs at runtime.
+
+The independent pixel reference requires an FFmpeg 6 CLI with a companion
+ffprobe. The test selects `/opt/homebrew/opt/ffmpeg@6/bin/ffmpeg` when present;
+otherwise pass `--reference-ffmpeg /path/to/ffmpeg`. It checks that major version
+because later libswscale versions use different chroma interpolation. The
+module's decoder is also built into an x86-64 test executable and compared with
+this independent CLI: three frames of a small synthetic AVI and the existing
+`../game/portal2/media/aperture_logo.bik` and `valve.bik` match exactly on this Mac
+(test tolerance is one RGB level). Metadata, presence/absence of audio tracks,
+rewind, forward seek, invalid paths/frames, end-of-stream behavior, close and
+reopen are checked too.
+
+Audio is decoded through a separate demuxer into interleaved stereo float PCM
+at 48 kHz, allowing the AudioQueue buffers to run ahead without consuming the
+video demuxer's packets. The first selected audio stream is used and multichannel
+input is downmixed to stereo. The complete `valve.bik` track produces 626939
+stereo PCM frames and matches the independent FFmpeg reference with maximum
+sample difference below 0.0000002 on this Mac. Tests check finite/non-silent
+samples, exact duration, resampler draining, rewind, sample-accurate seek and
+seeking past the audio tail. A silent movie correctly has no audio decoder.
+
+`--audio-output` additionally plays briefly through the real default macOS
+AudioQueue output at low volume, then mutes it. It checks the device media clock,
+actual volume parameter, pause/resume, seek while playing and paused, final
+partial-buffer completion, and repeated open/start/dispose while callbacks are
+active. This needs an available audio device; omit the flag for decoder-only
+checks. Debug and Release pass both checks. No system output volume is changed.
+
+The real dylib test checks `RTLD_NOW`, the factory, `QueryInterface`, missing
+dependencies, invalid-handle outputs and explicit rejection of preloading.
+With `--launcher`, real runtime modules are staged in a temporary game root;
+the launcher resolves `VBik001` and reaches the deliberately absent
+`vguimatsurface.dylib` / `VGUI_Surface031`.
+
+The adapter implements video materials, RGBA texture regeneration, frame
+queries, synchronous updates, swap timing, pause/unpause, looping and frame
+seeking. Frame seeks decode from the beginning for accuracy, so long seeks can
+be slow. Only loose local movies are resolved (`FILTER_CULLPACK`). GPU texture
+upload, actual material rendering and the positive IBik material lifecycle still
+require the unfinished graphics backend and are not runtime-validated by these
+tests; no fake material system is used. Full in-engine A/V synchronization and
+loop transitions remain to be verified with rendering enabled.
+
+Audio uses the AudioQueue sample clock as the video's playback time base;
+video catches up after slow rendering rather than slowing the audio timeline.
+Pause freezes both paths, seek synchronously disposes the queue before rebuilding
+it at the new sample position, and looping rewinds both paths. Audio tail frames
+are allowed to finish before ending/looping the movie. `BIK_NO_AUDIO` creates neither the dedicated audio decoder nor AudioQueue and silent videos use a monotonic wall clock.
+`UpdateVolume` applies `volume * movie_volume_scale`, clamped to 0..1. Audio
+initialization/output errors fail playback explicitly instead of silently muting
+the movie. Queue disposal joins callbacks before releasing decoder resources.
+
+`BIK_PRELOAD` remains rejected; `PrecacheMovie` warns and returns false,
+cached-movie queries return null, eviction has no cache to modify and residency
+queries return false. The old recording/QuickTime interfaces are not exposed by
+this x86-64 target. Only the default macOS output device is selected; this does
+not implement device switching, a surround output mixer or language-track selection.
+
 ## Bootstrap implementation
 
 Compatibility changes in this directory affect VPC's private copies of tier0,
