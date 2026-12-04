@@ -3263,7 +3263,7 @@ void CClientShadowMgr::DrawRenderToTextureDebugInfo( IClientRenderable* pRendera
 	}
 	else
 	{
-		debugoverlay->AddTextOverlay( vecOrigin, 0, "%X", (unsigned int)pRenderable );
+		debugoverlay->AddTextOverlay( vecOrigin, 0, "%p", static_cast<void *>( pRenderable ) );
 	}
 }
 
@@ -6781,7 +6781,7 @@ bool CShadowProxy::Init( IMaterial *pMaterial, KeyValues *pKeyValues )
 
 void CShadowProxy::OnBind( void *pProxyData )
 {
-	unsigned short clientShadowHandle = ( unsigned short )(int)pProxyData&0xffff;
+	unsigned short clientShadowHandle = ( unsigned short )( (uintp)pProxyData & 0xffff );
 	ITexture* pTex = s_ClientShadowMgr.GetShadowTexture( clientShadowHandle );
 	m_BaseTextureVar->SetTextureValue( pTex );
 	m_MaxFalloffAmountVar->SetFloatValue( MAX_FALLOFF_AMOUNT );
@@ -6862,7 +6862,7 @@ bool CShadowModelProxy::Init( IMaterial *pMaterial, KeyValues *pKeyValues )
 
 void CShadowModelProxy::OnBind( void *pProxyData )
 {
-	unsigned short clientShadowHandle = ( unsigned short )((int)pProxyData&0xffff);
+	unsigned short clientShadowHandle = ( unsigned short )( (uintp)pProxyData & 0xffff );
 	ITexture* pTex = s_ClientShadowMgr.GetShadowTexture( clientShadowHandle );
 	m_BaseTextureVar->SetTextureValue( pTex );
 

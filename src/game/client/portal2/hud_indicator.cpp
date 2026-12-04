@@ -447,9 +447,9 @@ void CHudControlHelper::Paint( void )
 	int nBaseOffset = iconCenterX-(HELPER_ICON_WIDTH*0.5f);
 	int xOffset[ARRAYSIZE(m_nTexture)] = 
 	{ 
-		nBaseOffset-((HELPER_ICON_WIDTH+HELPER_ICON_PAD)*flMoveScale),
+		static_cast<int>( nBaseOffset-((HELPER_ICON_WIDTH+HELPER_ICON_PAD)*flMoveScale) ),
 		nBaseOffset,
-		nBaseOffset+((HELPER_ICON_WIDTH+HELPER_ICON_PAD)*flMoveScale),
+		static_cast<int>( nBaseOffset+((HELPER_ICON_WIDTH+HELPER_ICON_PAD)*flMoveScale) ),
 	};
 
 	int nCurIcon = (m_nFrontIcon+1)%ARRAYSIZE(m_nTexture);

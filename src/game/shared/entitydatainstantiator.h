@@ -115,7 +115,7 @@ private:
 	static unsigned int KeyFunc( const HashEntry &src )
 	{
 		// Shift right to get rid of alignment bits and border the struct on a 16 byte boundary
-		uint nKey = uint(src.key) >> 10;
+		uint nKey = uint( uintp(src.key) >> 10 );
 		return nKey;
 	}
 

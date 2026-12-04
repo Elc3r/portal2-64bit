@@ -1586,6 +1586,80 @@ an actual `PMaterialHandle` pointer to `int` and writes it through the generic
 precache index output. It needs a full-width handle store, not a cast that merely
 silences the compiler. This path remains unchanged in this stage.
 
+## Intel client pointer results and compilation compatibility
+
+The legacy precache callback still takes `int *`: ordinary resource indices are
+32-bit integers, while `PRECACHE_INDEX(PARTICLE_MATERIAL, ...)` passes the address
+of a `PMaterialHandle` (`CParticleSubTexture *`) through that parameter. The
+callback signature, vtable and registration layout are unchanged. Shared inline
+helpers now write/reset particle outputs through their actual pointer type;
+other outputs still use exactly `sizeof(int)`. The game handler uses these helpers
+both before caching and when uncaching, avoiding truncated handles and stale high
+pointer bits after clearing. Material lookup still runs when no output is requested.
+The server path retains a null particle-material result.
+
+The obsolete `_WIN64` rejection for this particular pointer-storage problem is
+removed. This does not constitute a Windows build verification. The conditional
+index macro's parameter is also corrected from `_func` to `_condition`, matching
+the expression used in its body; the regression test exercises this previously
+unexpanded path.
+
+The Portal player's SIMD brush-contact buffer also aligns its stack address via
+`uintp` instead of `int`, preserving the upper address bits and the existing
+16-byte alignment calculation. Entity-data hash generation converts the pointer
+to `uintp` before the existing right shift and explicit 32-bit hash reduction;
+full entity pointers remain the lookup keys. Detail sprites copy the entire
+four-pointer array using its actual size (32 bytes on this target) and select
+coordinates, alpha, color and dictionary pointers through typed lane indices in
+both rendering paths. This replaces a fixed 16-byte pointer copy and a shared
+four-byte struct shift, which cannot address eight-byte pointer elements.
+Shadow diagnostics print `%p`, while packed
+shadow/effect indices pass through pointer-sized integers before their intended
+16-/32-bit reduction. Effect playback keeps the 32-bit invalid-handle value.
+
+Other small compile fixes use the existing public `libpng/png.h` (retaining the
+matching 1.5.2 private struct header), select FPS controller actions when the
+PuzzleMaker code is disabled, explicitly convert HUD pixel offsets, retain the
+numeric values of byte color-table constants, and test the local-team pointer
+against null. The Battery ammo definition uses explicit integer zeros, matching
+the local `source-engine` fork and avoiding an ambiguous overload; both original
+no-CVar/default-zero and integer-zero paths yield the same values here.
+
+```sh
+python3 devtools/test_precache_index_macos.py --configuration Release
+python3 devtools/test_precache_index_macos.py --configuration Debug
+```
+
+Both tests pass as Intel executables linked to the real tier2/tier1/interfaces
+archives and tier0/vstdlib runtime. They exercise the real registration macros
+and output helpers with a lookup fixture: addresses above 4 GiB, a payload read
+through the stored handle, full pointer clearing on uncache/null lookup, adjacent
+32-bit integer guards and pointer sentinels, null output and conditional entries.
+The same test also creates, finds, destroys and recreates 256 entity-data
+objects through the real `CEntityDataInstantiator` template with colliding
+high-address keys, checking zero initialization and duplicate-create behavior.
+It does not load the old particle manager, renderer or game. Separate full
+compilations of `precache_register.cpp`, `c_impact_effects.cpp` (actual material
+registrations) and `portal_player_shared.cpp` pass using both generated client
+configurations. Their six commands/results and isolated objects are recorded in
+`build/precache-index-tests/compiler-checks/report.json`; runtime tests are in
+`build/precache-index-tests/{Debug,Release}`. Detail-object source compilation is
+also checked in both configurations, with commands and objects under
+`build/precache-index-tests/detail-compiler-checks`; the draw paths have not yet
+been exercised with a running renderer.
+
+Both full client configurations now stop at `c_projectedwallentity.cpp`: its
+compile-time check correctly rejects using `FIELD_INTEGER` for a `CPhysCollide *`. The same
+field is registered as an integer in prediction metadata and read from packed
+prediction history with `sizeof(int)`. Supporting the full pointer requires
+consistent prediction metadata/copy/history handling; the check and this path
+remain unchanged. The client has not yet linked or loaded.
+`build/precache-index-tests/build-results.json` records both failure diagnostics,
+current objects for all ten changed translation units, the shared-header
+consumers and runtime-test results. It distinguishes Xcode-built objects from
+isolated compilations with the real generated settings (the impact-effect
+consumer and the latest Debug detail-object change).
+
 ## Bootstrap implementation
 
 Compatibility changes in this directory affect VPC's private copies of tier0,

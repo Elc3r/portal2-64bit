@@ -202,10 +202,7 @@ void CPrecacheHandler::CacheResource( PrecacheResourceType_t nType, const char *
 {
 	if ( bPrecache )
 	{
-		if ( pIndex )
-		{
-			*pIndex = 0;
-		}
+		ResetPrecacheResourceIndex( nType, pIndex );
 
 		switch( nType )
 		{
@@ -227,17 +224,8 @@ void CPrecacheHandler::CacheResource( PrecacheResourceType_t nType, const char *
 		case PARTICLE_MATERIAL:
 			{
 #ifdef CLIENT_DLL
-				// FIXME: NOTE! This is not 64-bit safe.
-				// Hopefully we can remove PARTICLE_MATERIAL soon though.
-				// It can go away once we retire the old-style particle system
-				int nIndex = (int)( ParticleMgr()->GetPMaterial( pName ) );
-#else
-				int nIndex = 0;
+				SetPrecacheParticleMaterial( pIndex, ParticleMgr()->GetPMaterial( pName ) );
 #endif
-				if ( pIndex )
-				{
-					*pIndex = nIndex;
-				}
 			}
 			break;
 
@@ -314,11 +302,8 @@ void CPrecacheHandler::CacheResource( PrecacheResourceType_t nType, const char *
 		return;
 	}
 
-	// Blat out value
-	if ( pIndex )
-	{
-		*pIndex = 0;
-	}
+	// Blat out the complete index or pointer value.
+	ResetPrecacheResourceIndex( nType, pIndex );
 
 	switch( nType )
 	{

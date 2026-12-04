@@ -247,7 +247,11 @@ void CInput::SteamControllerMove( int nSlot, float flFrametime, CUserCmd *cmd )
 	if( bWasUIVisible )
 	{
 		bWasUIVisible = false;
+#if defined( PORTAL2_PUZZLEMAKER )
 		g_pInputSystem->ActivateSteamControllerActionSetForSlot( STEAM_CONTROLLER_HANDLE_ALL_CONTROLLERS,( g_pPuzzleMaker->GetActive() && g_pPuzzleMaker->IsVisible() )?GAME_ACTION_SET_PUZZLEMAKER:GAME_ACTION_SET_FPSCONTROLS );
+#else
+		g_pInputSystem->ActivateSteamControllerActionSetForSlot( STEAM_CONTROLLER_HANDLE_ALL_CONTROLLERS, GAME_ACTION_SET_FPSCONTROLS );
+#endif // PORTAL2_PUZZLEMAKER
 	}
 
 	uint64 nControllerHandles[STEAM_CONTROLLER_MAX_COUNT];

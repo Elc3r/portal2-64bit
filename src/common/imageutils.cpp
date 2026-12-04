@@ -54,7 +54,7 @@
 #undef JPEGLIB_USE_STDIO
 
 
-#include "../thirdparty/libpng-1.5.2/png.h"
+#include "libpng/png.h"
 #include "../thirdparty/libpng-1.5.2/pngstruct.h"
 
 #include <setjmp.h>
