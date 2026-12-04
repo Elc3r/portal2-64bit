@@ -36,6 +36,8 @@
 #include <google/protobuf/stubs/hash.h>
 
 #include <google/protobuf/message.h>
+#include <istream>
+#include <ostream>
 
 #include <google/protobuf/stubs/common.h>
 #include <google/protobuf/stubs/once.h>

@@ -62,3 +62,18 @@ $Project
 	}
 }
 
+
+$Configuration "Debug"
+{
+	$Linker
+	{
+		$GCC_ExtraLinkerFlags "$BASE $(SRCROOT)/build/protobuf-macos/Debug/src/.libs/libprotobuf.a" [$OSX64]
+	}
+}
+$Configuration "Release"
+{
+	$Linker
+	{
+		$GCC_ExtraLinkerFlags "$BASE $(SRCROOT)/build/protobuf-macos/Release/src/.libs/libprotobuf.a" [$OSX64]
+	}
+}

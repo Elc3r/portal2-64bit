@@ -27,7 +27,7 @@ CJobMgr::CJobMgr()
 :	m_MapJob( 0, 0, DefLessFunc( GID_t ) ), 
 	m_QueueJobSleeping( 0, 0, &JobSleepingLessFunc ),
 	m_unNextJobID( 0 ),
-	m_mapStatsBucket( 0, 0, DefLessFunc(uint32) ),
+	m_mapStatsBucket( 0, 0, DefLessFunc(uintp) ),
 	m_bDebugDisallowPause( false )
 {
 	SetDefLessFunc( m_MapJobTimeoutsIndexByJobID );
@@ -157,10 +157,10 @@ void CJobMgr::AccumulateStatsofJob( CJob &job )
 	job.m_FastTimerDelta.End();
 	job.m_cyclecountTotal += job.m_FastTimerDelta.GetDuration();
 
-	uint32 eBucket = 0;
+	uintp eBucket = 0;
 	// the pointer to the name is a pointer to a constant string
 	// so use this dirty trick to make lookups fast
-	eBucket = (uint32)job.GetName();
+	eBucket = reinterpret_cast<uintp>(job.GetName());
 	int iBucket = m_mapStatsBucket.Find( eBucket );
 	if ( iBucket == m_mapStatsBucket.InvalidIndex() )
 	{
@@ -912,16 +912,16 @@ void CJobMgr::PauseJob( CJob &job, EJobPauseReason eJobPauseReason )
 //-----------------------------------------------------------------------------
 int CJobMgr::ListJobs( int nSpewLevel )
 {
-	CUtlMap< uint32, JobStatsBucket_t, int > mapStatsBucket( DefLessFunc(uint32) );
+	CUtlMap< uintp, JobStatsBucket_t, int > mapStatsBucket( DefLessFunc(uintp) );
 
 	int cJobs = 0;
 	FOR_EACH_MAP_FAST( m_MapJob, i )
 	{
 		CJob &job = *m_MapJob[i];
-		uint32 eBucket = 0;
+		uintp eBucket = 0;
 		// the pointer to the name is a pointer to a constant string
 		// so use this dirty trick to make lookups fast
-		eBucket = (uint32)job.GetName();
+		eBucket = reinterpret_cast<uintp>(job.GetName());
 		int iBucket = mapStatsBucket.Find( eBucket );
 		if ( iBucket == mapStatsBucket.InvalidIndex() )
 		{

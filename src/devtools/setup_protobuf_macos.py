@@ -1,0 +1,65 @@
+#!/usr/bin/env python3
+"""Build the vendored Protobuf 2.3.0 compiler and Intel runtime for VPC."""
+import argparse
+import os
+from pathlib import Path
+import platform
+import shutil
+import subprocess
+
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument("--configuration", choices=("Debug", "Release"), default="Release")
+args = parser.parse_args()
+root = Path(__file__).resolve().parent.parent
+work = root / "build/protobuf-macos"
+source = work / "source"
+vendored = root / "thirdparty/protobuf-2.3.0"
+# Normalize the archived CRLF scripts in a build copy; keep original sources intact.
+for path in vendored.rglob("*"):
+    destination = source / path.relative_to(vendored)
+    if path.is_dir():
+        destination.mkdir(parents=True, exist_ok=True)
+    elif path.is_file():
+        data = path.read_bytes()
+        if b"\0" not in data:
+            data = data.replace(b"\r\n", b"\n")
+        if not destination.is_file() or destination.read_bytes() != data:
+            destination.parent.mkdir(parents=True, exist_ok=True)
+            destination.write_bytes(data)
+            shutil.copystat(path, destination)
+build_triplet = "arm-apple-darwin" if platform.machine() == "arm64" else "x86_64-apple-darwin"
+jobs = f"-j{min(os.cpu_count() or 2, 8)}"
+for name in ("host", args.configuration):
+    directory = work / name
+    directory.mkdir(parents=True, exist_ok=True)
+    env = os.environ.copy()
+    env.update(CC="xcrun clang", CXX="xcrun clang++")
+    flags = "-std=gnu++11 -Wno-deprecated-declarations"
+    if name == "host":
+        flags += " -O2"
+    else:
+        flags += " -arch x86_64 -mmacosx-version-min=12.0 -fPIC"
+        flags += " -O0 -g" if name == "Debug" else " -O2 -DNDEBUG"
+        env.update(CFLAGS="-arch x86_64 -mmacosx-version-min=12.0", LDFLAGS="-arch x86_64 -mmacosx-version-min=12.0")
+    env["CXXFLAGS"] = flags
+    command = ["sh", str(source / "configure"), f"--build={build_triplet}",
+               "--disable-shared", "--enable-static", "--disable-dependency-tracking", "--without-zlib"]
+    if name != "host":
+        command.append("--host=x86_64-apple-darwin")
+    if not (directory / "Makefile").is_file():
+        subprocess.run(command, cwd=directory, env=env, check=True)
+    subprocess.run(["make", "-C", "src", jobs, "protoc" if name == "host" else "libprotobuf.la"], cwd=directory, check=True)
+version = subprocess.run([str(work / "host/src/protoc"), "--version"], capture_output=True, text=True)
+# This release reports informational --version/--help as exit 1.
+if version.returncode not in (0, 1) or version.stdout.strip() != "libprotoc 2.3.0":
+    raise SystemExit(f"Unexpected protoc: {version.stdout}{version.stderr}")
+print(version.stdout.strip())
+library = work / args.configuration / "src/.libs/libprotobuf.a"
+subprocess.run(["lipo", "-verify_arch", "x86_64", str(library)], check=True)
+products = root / "build/xcode-intel/Build/Products" / args.configuration
+products.mkdir(parents=True, exist_ok=True)
+shutil.copy2(library, products / "libprotobuf.a")
+published = root / "lib/public/osx64"
+published.mkdir(parents=True, exist_ok=True)
+shutil.copy2(library, published / "libprotobuf.a")
+print(f"Prepared native protoc and {args.configuration} Intel Protobuf 2.3.0: {products / 'libprotobuf.a'}")

@@ -1172,6 +1172,75 @@ These checks do not prove a rendered frame, full GPU shader-cache loading, queue
 rendering, complete engine startup or functional Portal 2 effects. Matchmaking,
 client/server and the remaining startup dependencies are separate stages.
 
+## Portal 2 matchmaking on macOS x86-64
+
+The Portal 2 VPC targets `gcsdk`, `matchmakingbase` and `matchmaking` build for
+Intel/Rosetta. The DLL is published to `../game/portal2/bin/matchmaking.dylib`;
+configuration-specific products are retained under
+`build/xcode-intel/Build/Products/{Debug,Release}`.
+
+First prepare Protobuf 2.3.0 from the vendored sources:
+
+```sh
+python3 devtools/setup_protobuf_macos.py --configuration Release
+python3 devtools/setup_protobuf_macos.py --configuration Debug
+./devtools/bin/vpc /osx64 /portal2 +tier0 +tier1 +interfaces +vstdlib +mathlib +tier2 +tier3 +gcsdk +matchmakingbase +matchmaking /mksln matchmaking_osx64 /nop4add
+xcodebuild -project matchmaking_osx64.xcodeproj -scheme All \
+  -configuration Release -derivedDataPath build/xcode-intel \
+  -destination 'generic/platform=macOS' CODE_SIGNING_ALLOWED=NO build
+python3 devtools/test_matchmaking_macos.py --configuration Release --launcher
+```
+
+Replace `Release` with `Debug` to build/test the other configuration. The setup
+helper normalizes archived CRLF scripts in an ignored build copy and uses the
+original configure/make build for this third-party dependency. It builds native
+`protoc` for the host and separate x86-64 Debug/Release runtime archives. No
+system Protobuf version or external download is used. Protobuf's message.cc now
+explicitly includes istream/ostream for modern libc++; its wire version and
+schemas remain unchanged. VPC's OSX64 proto rule uses `devtools/bin/protoc_macos`
+instead of the bundled i386 executable. The OSX32 rule remains unchanged.
+Both generated .pb.cc implementations are included in gcsdk; generated sources,
+compiler/runtime binaries and the VPC Portal 2 marker remain ignored. The DLL
+links the matching configuration's Protobuf archive, rather than a shared
+last-published Debug/Release copy.
+
+GCSDK profiling keys retain complete job-name pointers in uintp maps; lock
+addresses are printed with %p. Its TLS send buffer uses an unambiguous null test.
+Portal 2 title-data offsets are explicitly converted to the existing public
+32-bit fields with compile-time size bounds. Retail DLC sentinel IDs preserve
+their original 32-bit patterns. Public matchmaking interfaces and profile
+structures were not widened.
+
+The smoke test loads the real DLL with RTLD_NOW, queries MATCHFRAMEWORK_001,
+checks QueryInterface identity and unknown-interface rejection, verifies the
+real two-player Portal 2 title, 130 unique profile fields against block sizes,
+DLC sentinels, extension pointer/refcount handling and queued nested events.
+It also links the actual gcsdk archive and tests small/TLS and large/pooled
+protobuf envelopes, embedded NUL payloads, complete 64-bit job/owner/version
+values and packet reference cleanup. Serialized header bytes are compared with
+an independent Python little-endian wire reference and decoded by the native
+Protobuf 2.3.0 compiler.
+
+`--launcher` reuses the isolated real-data staging test with matchmaking included
+and now reaches `Sys_Error: Could not load library client`. Asset-only search-path
+mirrors exclude the published game bin directories, and the requested module is
+staged in the sandbox's portal2/bin. This prevents a Release test from loading a
+Debug DLL published by a concurrent/recent build. Reports are kept in
+`build/stdshaders-tests/{Debug,Release}/with-matchmaking`. The earlier shader-stage
+test still omits matchmaking by default and retains its original missing-module
+boundary. This probe demonstrates loading the matchmaking factory, not full
+matchmaking initialization: the engine loads client/server modules before
+connecting this new app-system group. No fake Steam interfaces were supplied.
+A running Steam client, player-profile lifecycle, online sessions, lobby/voice
+behavior and Game Coordinator operations are not verified. The original VPC
+`NO_STEAM_GAMECOORDINATOR` setting is preserved.
+
+Both Debug and Release builds and smoke tests passed. Each isolated launcher
+probe reached the missing client boundary without assertions. The shader-only
+Release launcher test was also rechecked after the asset-path isolation change
+and still reaches its intentional missing-matchmaking boundary. Re-running the
+Protobuf preparation helper reuses the already built compiler/runtime archives.
+
 ## Bootstrap implementation
 
 Compatibility changes in this directory affect VPC's private copies of tier0,

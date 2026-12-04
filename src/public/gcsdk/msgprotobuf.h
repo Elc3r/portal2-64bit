@@ -546,7 +546,7 @@ public:
 
 		if ( cubSize < 2048 )
 		{
-			if ( g_TLSSendBuffer == NULL )
+			if ( !g_TLSSendBuffer )
 				g_TLSSendBuffer = (uint8*)malloc( 2048 );
 
 			pubMsgBytes = g_TLSSendBuffer;

@@ -5,6 +5,7 @@
 //===========================================================================//
 
 #include "mm_title.h"
+#include <limits.h>
 #include "portal2.spa.h"
 #include "matchmaking/portal2/imatchext_portal2.h"
 
@@ -22,9 +23,13 @@
 
 static TitleDataFieldsDescription_t const * PrepareTitleDataStorageDescription()
 {
+	// Public profile offsets are 32-bit, including offsets expressed in bits.
+	COMPILE_TIME_ASSERT( sizeof(TitleData1) <= INT_MAX / 8 );
+	COMPILE_TIME_ASSERT( sizeof(TitleData2) <= INT_MAX / 8 );
+	COMPILE_TIME_ASSERT( sizeof(TitleData3) <= INT_MAX / 8 );
 #define TD_ENTRY( szName, nTD, eDataType, numBytesOffset ) \
 	{ \
-		TitleDataFieldsDescription_t aTDFD = { szName, TitleDataFieldsDescription_t::nTD, TitleDataFieldsDescription_t::eDataType, numBytesOffset }; \
+		TitleDataFieldsDescription_t aTDFD = { szName, TitleDataFieldsDescription_t::nTD, TitleDataFieldsDescription_t::eDataType, static_cast<int>(numBytesOffset) }; \
 		s_tdfd.AddToTail( aTDFD ); \
 	}
 
@@ -200,8 +205,8 @@ TitleDlcDescription_t const * CMatchTitle::DescribeTitleDlcs()
 {
 	static TitleDlcDescription_t tdlcs[] =
 	{
-		{ PORTAL2_DLCID_RETAIL_DLC1,		0x80000001,							0x80000001,							DLC_ALL_PLATFORMS,		"DLC.0x01" },
-		{ PORTAL2_DLCID_RETAIL_DLC2,		0x80000002,							0x80000002,							DLC_POSIX,				"DLC.0x02" },
+		{ PORTAL2_DLCID_RETAIL_DLC1,		static_cast<int>(0x80000001U),							static_cast<int>(0x80000001U),							DLC_ALL_PLATFORMS,		"DLC.0x01" },
+		{ PORTAL2_DLCID_RETAIL_DLC2,		static_cast<int>(0x80000002U),							static_cast<int>(0x80000002U),							DLC_POSIX,				"DLC.0x02" },
 		{ PORTAL2_DLCID_COOP_BOT_SKINS,		PORTAL2_DLC_APPID_COOP_BOT_SKINS,	PORTAL2_DLC_PKGID_COOP_BOT_SKINS,	DLC_ALL_PLATFORMS,		"DLC.0x12" },
 		{ PORTAL2_DLCID_COOP_BOT_HELMETS,	PORTAL2_DLC_APPID_COOP_BOT_HELMETS,	PORTAL2_DLC_PKGID_COOP_BOT_HELMETS,	DLC_ALL_PLATFORMS,		"DLC.0x13" },
 		{ PORTAL2_DLCID_COOP_BOT_ANTENNA,	PORTAL2_DLC_APPID_COOP_BOT_ANTENNA,	PORTAL2_DLC_PKGID_COOP_BOT_ANTENNA,	DLC_ALL_PLATFORMS,		"DLC.0x14" },

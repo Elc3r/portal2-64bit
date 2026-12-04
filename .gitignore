@@ -18,3 +18,7 @@
 
 # Generated from init.nut by VPC
 /vscript/languages/squirrel/vsquirrel/init_nut.h
+
+# Generated Protobuf messages
+/gcsdk/generated_proto/
+/matchmaking/matchmaking_osx64_portal2

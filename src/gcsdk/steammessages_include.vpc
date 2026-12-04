@@ -6,5 +6,6 @@ $Project
 	{
 		$File "$SRCDIR\gcsdk\steammessages.proto"
 		$DynamicFile "$GENERATED_PROTO_DIR\steammessages.pb.h"
+		$DynamicFile "$GENERATED_PROTO_DIR\steammessages.pb.cc" [$OSX64]
 	}
 }
