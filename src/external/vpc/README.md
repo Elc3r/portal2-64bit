@@ -1241,6 +1241,41 @@ Release launcher test was also rechecked after the asset-path isolation change
 and still reaches its intentional missing-matchmaking boundary. Re-running the
 Protobuf preparation helper reuses the already built compiler/runtime archives.
 
+## Intel bonesetup and choreography libraries
+
+The existing VPC projects produce `libbonesetup.a` and `libchoreoobjects.a` for
+macOS x86-64. Bone alignment checks now use `uintp` rather than narrowing array
+addresses to 32 bits. Model file offsets and the choreography binary format are
+unchanged. No choreography implementation changes were needed.
+
+```sh
+./devtools/bin/vpc /osx64 +tier0 +tier1 +interfaces +vstdlib +mathlib +bonesetup +choreoobjects /mksln animation_osx64 /nop4add
+xcodebuild -project animation_osx64.xcodeproj -scheme All \
+  -configuration Release -derivedDataPath build/xcode-intel \
+  -destination 'generic/platform=macOS' CODE_SIGNING_ALLOWED=NO build
+xcodebuild -project animation_osx64.xcodeproj -scheme All \
+  -configuration Debug -derivedDataPath build/xcode-intel \
+  -destination 'generic/platform=macOS' CODE_SIGNING_ALLOWED=NO build
+python3 devtools/test_animation_macos.py --configuration Release
+python3 devtools/test_animation_macos.py --configuration Debug
+```
+
+Both configurations built and passed the CPU smoke test without assertions.
+The test also uses the previously built tier2/tier3 libraries and compiles the
+real `public/studio.cpp` consumer support. Its in-memory model checks bind poses
+and bone masks, parent/root transforms, packed Quaternion48/Vector48 animation,
+aligned position/rotation blending, bone-cache pointers above 4 GiB, cache expiry
+and updates, a reachable two-bone IK chain, and linear/angular velocities.
+
+The choreography checks construct an actor/channel/event scene, round-trip its
+compiled binary representation with a caller-provided string pool, verify the
+CRC and relative tag, check deep-copy ownership, and run start/process/end
+callbacks to completion. An incorrect binary tag is rejected. This does not
+exercise VCD text parsing, external MDL animation blocks, virtual models, or
+game-driven animation and scene playback. There are no replacement engine
+providers in the test. The Portal 2 client/server are still missing; this stage
+does not change the launcher's existing missing-client boundary.
+
 ## Bootstrap implementation
 
 Compatibility changes in this directory affect VPC's private copies of tier0,

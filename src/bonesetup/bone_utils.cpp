@@ -606,8 +606,8 @@ void SlerpBones(
 #endif
 
 	// Test for 16-byte alignment, and if present, use the speedy SIMD version.
-	if ( (reinterpret_cast<unsigned int>(q1) & 0x0F) == 0 && 
-		 (reinterpret_cast<unsigned int>(q2) & 0x0F) == 0 )
+	if ( (reinterpret_cast<uintp>(q1) & 0x0F) == 0 &&
+		 (reinterpret_cast<uintp>(q2) & 0x0F) == 0 )
 	{
 		// Msg("Aligned\n");
 		if ( cl_simdbones.GetBool() 
@@ -946,8 +946,8 @@ void SlerpBonesSpeedy(
 	BONE_PROFILE_FUNC(); // ex: x360: 1.2ms
 	// Assert 16-byte alignment of in and out arrays.
 	AssertMsg( 
-		((reinterpret_cast<unsigned int>(q1)   & 0x0F)==0) &&
-		((reinterpret_cast<unsigned int>(q2)   & 0x0F)==0) ,
+		((reinterpret_cast<uintp>(q1)   & 0x0F)==0) &&
+		((reinterpret_cast<uintp>(q2)   & 0x0F)==0) ,
 		"Input arrays to SlerpBones are not aligned! Catastrophe is inevitable.\n"); 
 
 	// Test for overlapping buffers
@@ -1598,7 +1598,7 @@ void BlendBones(
 	float s,
 	int boneMask )
 {
-	AlwaysAssert(0 == ((uint(q1)|uint(pos1)|uint(q2)|uint(pos2)) & 0xF));
+	AlwaysAssert(0 == ((reinterpret_cast<uintp>(q1)|reinterpret_cast<uintp>(pos1)|reinterpret_cast<uintp>(q2)|reinterpret_cast<uintp>(pos2)) & 0xF));
 	BONE_PROFILE_FUNC(); // in: x360: up to 1.67 ms
 	int			i, j;
 	Quaternion		q3;
