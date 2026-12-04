@@ -1433,6 +1433,47 @@ and real game integration have not been verified. There are no fake engine
 providers. The launcher still stops at the absent client module;
 `puzzlemaker_lib` remains another required client dependency.
 
+## OSX64 client without the unavailable PuzzleMaker
+
+This source tree has `public/puzzlemaker/puzzlemaker.h` and the client's editor
+wrappers, but no `puzzlemaker/` implementation or VPC projects. Attempting to
+generate `+puzzlemaker_lib` fails with `Cannot open puzzlemaker_lib.vpc`. The
+supplied 63 MB `lib/common/puzzlemaker_lib.lib` contains Windows COFF-i386
+objects, not a Mach-O x86-64 library. The local `source-engine`, `hl2_src` and
+`cstrike15_src` references do not provide the missing implementation either.
+
+The OSX64 Portal 2 client therefore uses its existing conditional compilation
+without `PORTAL2_PUZZLEMAKER`, and omits the corresponding static library. No
+null editor implementation or replacement archive was added. PuzzleMaker's
+existing Windows/Linux/OSX32 conditions are retained. The game's chamber editor
+will be unavailable in the OSX64 target until its implementation can be built.
+This is a build configuration change, not a PuzzleMaker port.
+
+Configuration validation used:
+
+```sh
+./devtools/bin/vpc /osx64 /portal2 +client +gcsdk /mksln client_osx64 /nop4add /nocheckfiles /force
+./devtools/bin/vpc /osx32 /portal2 +client +gcsdk /mksln client_editor_osx32 /nop4add /nocheckfiles
+xcodebuild -project client_osx64.xcodeproj -target 'client (portal 2)' \
+  -configuration Debug -showBuildSettings -json
+xcodebuild -project client_osx64.xcodeproj -target 'client (portal 2)' \
+  -configuration Release -showBuildSettings -json
+```
+
+These are diagnostic projects: `/nocheckfiles` was used only to inspect the
+configuration despite another missing dependency. Both generated property lists
+passed `plutil -lint`. The OSX64 Debug/Release definitions and framework link
+phases omit PuzzleMaker, while OSX32 retains both. Effective Xcode settings also
+confirm `x86_64`, `PLATFORM_64BITS` and `PORTAL2` with no editor define in both
+OSX64 configurations. The local report is `build/client-config-audit.json`.
+Generated client game/platform markers are now ignored alongside other VPC
+outputs.
+
+Normal generation without `/nocheckfiles` currently stops at
+`lib/osx64/release/libpng.a`, referenced by `client_econ_base.vpc`. That Intel
+PNG dependency is the next preparation step. The client itself has not been
+compiled or loaded in this stage; the launcher's missing-client boundary remains.
+
 ## Bootstrap implementation
 
 Compatibility changes in this directory affect VPC's private copies of tier0,

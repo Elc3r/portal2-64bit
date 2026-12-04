@@ -22,7 +22,8 @@ $Configuration
 		// The PuzzleMaker is loaded as a DLL during development (on WIN32), but for public builds it is linked as a static LIB:
 		// Always link as a static library in this branch
 		// $PreprocessorDefinitions		"$BASE;PUZZLEMAKER_DLL_IMPORT"				[ $WIN32 ]
-		$PreprocessorDefinitions		"$BASE;PORTAL2_PUZZLEMAKER"					[ $WIN32 ||  $OSXALL || $LINUX ]
+		// PuzzleMaker sources are absent from this tree; build OSX64 without the editor.
+		$PreprocessorDefinitions		"$BASE;PORTAL2_PUZZLEMAKER"					[ ($WIN32 || $OSXALL || $LINUX) && !$OSX64 ]
 	}
 
 	$Linker
@@ -810,6 +811,6 @@ $Project "Client (Portal 2)"
 
 		// The PuzzleMaker is loaded as a DLL during development (on WIN32), but for public builds it is linked as a static LIB:
 		// $Lib	"$LIBCOMMON\puzzlemaker_dll"		[  $WIN32 ]
-		$Lib	"$LIBCOMMON\puzzlemaker_lib"		[ $WIN32 || $OSXALL || $LINUX ]
+		$Lib	"$LIBCOMMON\puzzlemaker_lib"		[ ($WIN32 || $OSXALL || $LINUX) && !$OSX64 ]
 	}
 }

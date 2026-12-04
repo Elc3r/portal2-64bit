@@ -22,3 +22,5 @@
 # Generated Protobuf messages
 /gcsdk/generated_proto/
 /matchmaking/matchmaking_osx64_portal2
+/game/client/client_osx64_portal2
+/game/client/client_osx32_portal2
