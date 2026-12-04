@@ -23,7 +23,8 @@ $Configuration
 	{
 		$AdditionalDependencies			"$BASE Imm32.lib Shlwapi.lib odbc32.lib odbccp32.lib winmm.lib" [$WIN32]
 		$SystemLibraries				"iconv" [$OSXALL]
-		$SystemFrameworks				"Carbon"
+		$SystemFrameworks				"Carbon;CoreGraphics" [$OSX64]
+		$SystemFrameworks				"Carbon" [!$OSX64]
 		$SystemLibraries				"SDL2" [$SDL]
 		$GCC_ExtraLinkerFlags			"-L../../thirdparty/sdl/build/.libs" [$LINUXALL]
 	}

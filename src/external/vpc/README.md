@@ -904,6 +904,47 @@ initialized surface. GPU texture upload, drawing UI panels, material lifecycle
 and full VGUI initialization still require the unfinished graphics/VGUI modules
 and are not claimed by these tests.
 
+## Intel VGUI core
+
+The `vgui_dll` VPC target now builds `vgui2.dylib` for macOS x86-64 in Debug
+and Release. It keeps Portal 2's native Cocoa/Carbon input backend, rather than
+importing the older `source-engine` fork's SDL/InputWin32 implementation. The
+only source compatibility change needed for this build replaces the removed
+64-bit `GetGlobalMouse` fallback with `CGEventGetLocation`, preserving global
+top-left screen coordinates before subtracting the surface's window bounds.
+OSX32 retains its original Carbon call; OSX64 links CoreGraphics explicitly.
+
+```sh
+./devtools/bin/vpc /osx64 +tier0 +tier1 +interfaces +vstdlib +mathlib +tier2 +tier3 +bitmap +dmxloader +vgui_controls +vgui_surfacelib +vgui_dll /mksln vgui2_osx64 /nop4add
+xcodebuild -project vgui2_osx64.xcodeproj -scheme All \
+  -configuration Release -derivedDataPath build/xcode-intel \
+  -destination 'generic/platform=macOS' CODE_SIGNING_ALLOWED=NO build
+python3 devtools/test_vgui2_macos.py --configuration Release --launcher
+```
+
+Replace `Release` with `Debug` to build/test that configuration. The dylib is in
+`build/xcode-intel/Build/Products/{Debug,Release}` and published to
+`../game/bin/vgui2.dylib`. Both configurations pass the runtime checks under
+Rosetta; no generated projects or binaries are tracked.
+
+The test loads the real dylib with `RTLD_NOW` and checks its six original
+interfaces: `VGUI_ivgui008`, `VGUI_Panel009`, `VGUI_Scheme010`, `VGUI_System010`,
+`VGUI_Input005` and `VGUI_InputInternal001`. It verifies factory/QueryInterface
+agreement, rejection of unknown interfaces, start/stop and sleep state, invalid
+panel handles, separate input contexts, key/mouse press/release state, typed
+keys, reset and restoration of the default context, VGUI context lifecycle,
+and real system/frame clocks. Connection without filesystem and localization
+fails explicitly. The test does not modify the user's clipboard or preferences.
+
+With the previous runtime modules and Steam API library available, `--launcher`
+stages the real modules in a temporary game root. The launcher now resolves
+`VGUI_ivgui008` and reaches the absent `localize.dylib` / `Localize_001` during
+dependency discovery. Full positive Connect/Init, panel allocation and message
+routing, rendering, focus changes and onscreen cursor behavior remain to be
+tested with localization and the graphics backend available. Existing platform
+limitations, including the original macOS IME placeholders, are unchanged.
+This stage adds no replacement input, surface or localization implementations.
+
 ## Bootstrap implementation
 
 Compatibility changes in this directory affect VPC's private copies of tier0,
