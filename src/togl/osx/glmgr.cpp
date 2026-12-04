@@ -2395,6 +2395,7 @@ bool	GLMContext::SetDisplayParams( GLMDisplayParams *params )
 {	
 	m_displayParams = *params;	// latch em
 	m_displayParamsValid = true;
+	return true;
 }
 
 extern ConVar gl_singlecontext;	// single context mode go-ahead if 10.6.3 or higher
@@ -5113,7 +5114,8 @@ void	GLMContext::GenDebugFontTex( void )
 		
 		//-----------------------------------------------------
 		// fetch elements of font data and make texels... we're doing the whole slab so we don't really need the stride info
-		unsigned long *destTexelPtr = (unsigned long *)lockAddress;
+		// A8R8G8B8 texels are four bytes; unsigned long is eight on macOS64.
+		uint32 *destTexelPtr = (uint32 *)lockAddress;
 
 		for( int index = 0; index < 16384; index++ )
 		{

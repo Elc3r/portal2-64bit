@@ -1678,7 +1678,7 @@ int CEngineAPI::Run()
 #elif defined( _PS3 )
 	return RunListenServer();
 #else
-	Assert( !"Impl minidump handling on Posix" );
+	// POSIX has no Windows SEH translator; run the normal startup path.
 	return RunListenServer();
 #endif
 }

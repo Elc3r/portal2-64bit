@@ -1310,6 +1310,12 @@ HRESULT IDirect3D9::CheckDeviceFormat(UINT Adapter,D3DDEVTYPE DeviceType,D3DFORM
 					{
 						case	0x434f5441:
 						case	0x41415353:
+						// These are valid capability queries, but our depth surfaces
+						// are implemented with D24S8 only.
+						case	D3DFMT_D24X8:
+						case	D3DFMT_D16:
+						case	D3DFMT_D24X4S4:
+						case	D3DFMT_D15S1:
 							result = D3DERR_NOTAVAILABLE;
 						break;
 							

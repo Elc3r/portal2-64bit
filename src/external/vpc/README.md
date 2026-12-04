@@ -1080,9 +1080,97 @@ without initializing model rendering, and verifies that no assertion occurs.
 
 These checks do not set a rendering mode, upload GPU textures, translate/link
 actual game shaders, draw a frame through IShaderAPI, or initialize the complete
-engine. The standard shader DLLs are a separate remaining stage. Startup with
-real game search paths/assets, full shader-cache loading, queued rendering and
-Portal 2-specific visual effects still need integration testing.
+engine. The standard shader DLLs and the subsequent probe with real game assets
+are covered below. Full shader-cache loading, queued rendering and Portal
+2-specific visual effects still need integration testing.
+
+## Standard shader DLLs on macOS x86-64
+
+`stdshader_dx9` and `stdshader_dbg` now build in Debug and Release. The debug
+shader VPC project has POSIX paths for the existing generated `.inc` headers and
+links mathlib/shaderlib. Explicit float conversions in the standard shader
+sources preserve the old expressions while allowing modern Clang's C++11
+initializer-list checks. The older `source-engine` checkout at `158e32ae` provided
+references for conversions in water, spritecard, HDR sky, floatcombine and morph
+constants. No generated shader headers or game bytecode were replaced.
+
+```sh
+./devtools/bin/vpc /osx64 +tier0 +tier1 +interfaces +vstdlib +mathlib +shaderlib +stdshader_dx9 +stdshader_dbg /mksln stdshaders_osx64 /nop4add
+xcodebuild -project stdshaders_osx64.xcodeproj -scheme All \
+  -configuration Release -derivedDataPath build/xcode-intel \
+  -destination 'generic/platform=macOS' CODE_SIGNING_ALLOWED=NO build
+python3 devtools/test_stdshaders_macos.py --configuration Release
+```
+
+Replace `Release` with `Debug` for the other configuration. Products are in
+`build/xcode-intel/Build/Products/{Debug,Release}` and published to `../game/bin`.
+The projects, binaries, audit reports and runtime staging directories are ignored.
+These libraries still target Intel/Rosetta rather than native ARM64.
+
+The test loads both real DLLs with RTLD_NOW, queries ShaderDLL004, rejects an
+unknown interface and out-of-range registry indices, walks shader parameter
+metadata, and checks representative Portal 2 material shaders. There are 120
+material shaders and 287 combo registrations in stdshader_dx9, and six material
+shaders and 26 registrations in stdshader_dbg. It tests missing-dependency
+rejection and successful Connect/Disconnect using real vstdlib, materialsystem
+and shaderapidx9 factories, with the cvar service connected and initialized.
+Debug also rejects assertions during this lifecycle.
+
+The test audits the registered combo ranges against loose assets in
+`../game/platform/shaders/fxc` (override with `--shaders`). All 277 distinct shader
+names have matching total/dynamic combo counts in the local Steam Portal 2 VCS
+assets in both configurations. Detailed results are written to
+`build/stdshaders-tests/{Debug,Release}/vcs-audit.json`. The audit reports missing
+assets, unsupported versions and mismatches separately; counts alone cannot
+prove combo ordering, bytecode semantics or successful GPU translation. No HLSL
+compiler is run: the original checked-in `.inc` files and game `.vcs` are used.
+
+With all prior runtime modules available, `--launcher` stages an isolated writable
+MOD and platform directory, copies cfg/loose metadata including glbaseshaders.cfg,
+and mounts the original base/DLC game assets as later GAME search paths. It uses
+`../game` by default, overridable with `--game-root`, and keeps diagnostics in
+`build/stdshaders-tests/{Debug,Release}/launcher.log`. It does not write into the
+original game directory. The current fatal boundary is the missing
+`matchmaking.dylib` in CModAppSystemGroup::Create. Use `--launcher-runs 3` with
+`--launcher` to repeat the startup probe in fresh processes. Logs are retained as
+`launcher-1.log`, etc., with exit codes in `launcher-result.json`. An earlier
+crash, assertion or missing base shader cache makes the test fail. Three fresh
+process starts passed in each configuration with the original MTGL mode, reaching
+missing matchmaking without earlier assertions or renderer crashes.
+
+The first integration probes exposed heap corruption in TOGL's debug font:
+GenDebugFontTex filled a 128x128 A8R8G8B8 texture using `unsigned long *`. On
+macOS64 that writes 128 KiB into its 64 KiB backing allocation. The later crashes
+appeared in unrelated consumers, including the driver's glPixelStorei command
+packer and filesystem locale/uppercase handling. Texels now use uint32, matching
+the older `source-engine` checkout at `158e32ae`. SetDisplayParams also returns
+its success value explicitly, as in that port.
+
+Use `--launcher --guard-malloc` to inject Apple's libgmalloc into only the staged
+launcher and catch writes beyond heap allocations. GuardMalloc diagnostics are
+kept under `build/stdshaders-tests/{Debug,Release}/guard-malloc`. The pre-fix
+library failed during device creation at the debug-font generation call with
+GuardMalloc. After the fix, one GuardMalloc startup passed in each configuration
+up to the missing matchmaking module, without earlier assertions or heap faults.
+The original OpenGL MTGL selection is preserved; changing driver modes did not
+reliably resolve the heap overwrite.
+
+Capability queries for D24X8, D16, D24X4S4 and D15S1 depth surfaces now return
+D3DERR_NOTAVAILABLE without asserting: TOGL's surface implementation supports
+D24S8. The default backbuffer reference check now accounts for the device's
+ownership retained after GetRenderTarget; HDR target and Windows D3D checks
+remain. The older `source-engine` checkout at `158e32ae` provided the reference
+for TOGL retaining the backbuffer. The unconditional POSIX minidump placeholder
+assert was removed from the normal startup path; no SEH/minidump substitute was
+introduced.
+
+The launcher also reports an unavailable running Steam client; Steam integration
+remains unverified. The provisional physics module still reports its Portal 2
+limitations.
+
+These checks do not prove a rendered frame, full GPU shader-cache loading, queued
+rendering, complete engine startup or functional Portal 2 effects. Matchmaking,
+client/server and the remaining startup dependencies are separate stages.
 
 ## Bootstrap implementation
 

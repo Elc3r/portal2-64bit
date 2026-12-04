@@ -2380,7 +2380,13 @@ void CShaderAPIDx8::ReleaseInternalRenderTargets( )
 		if ( m_pBackBufferSurfaces[i] != NULL )
 		{
 			int nRetVal = m_pBackBufferSurfaces[i]->Release();
+#if defined( DX_TO_GL_ABSTRACTION )
+			// GetRenderTarget adds a caller reference; TOGL still owns and binds
+			// the default surface until the device is reset or destroyed.
+			Assert( i == BACK_BUFFER_INDEX_DEFAULT || nRetVal == 0 );
+#else
 			Assert( nRetVal == 0 );
+#endif
 			m_pBackBufferSurfaces[i] = NULL;
 		}
 	}
