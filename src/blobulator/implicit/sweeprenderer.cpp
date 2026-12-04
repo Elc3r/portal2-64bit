@@ -562,7 +562,7 @@ DOINLINE void DOFASTCALL SweepRenderer::seed_surface(Point3D& _center)
 				#endif
 				)
 			{
-				YZ todo = { y, z };
+				YZ todo = { static_cast<cube_index_t>( y ), static_cast<cube_index_t>( z ) };
 				slices[x+1].seed_list.pushAutoSize(todo); // The +1 here is very important... because there is an extra slice below slice 0.
 				return;
 			}

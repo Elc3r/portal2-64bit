@@ -1061,7 +1061,7 @@ namespace Blobulator
 			{
 				Assert((nIndex >= 0) && (nIndex < MIN_SIZE));		// We use MIN_SIZE to detect incorrect usage earlier
 																	// The user should not know about EXACT_SIZE for DMA alignment reasons.
-				Assert( (unsigned int)(m_pEaInstance) >= 0x40000 );	// Check if the address looks like an EA address
+				Assert( reinterpret_cast<uintp>(m_pEaInstance) >= 0x40000 );	// Check if the address looks like an EA address
 				ThreadMemoryBarrier();
 
 				for (;;)
@@ -1102,7 +1102,7 @@ namespace Blobulator
 
 			int PopFromHead()
 			{
-				Assert( (unsigned int)(m_pEaInstance) >= 0x40000 );	// Check if the address looks like an EA address
+				Assert( reinterpret_cast<uintp>(m_pEaInstance) >= 0x40000 );	// Check if the address looks like an EA address
 
 				ThreadMemoryBarrier();
 
@@ -1144,7 +1144,7 @@ namespace Blobulator
 
 			bool IsEmpty() const
 			{
-				Assert( (unsigned int)(m_pEaInstance) >= 0x40000 );	// Check if the address looks like an EA address
+				Assert( reinterpret_cast<uintp>(m_pEaInstance) >= 0x40000 );	// Check if the address looks like an EA address
 
 				ThreadMemoryBarrier();
 
@@ -1160,7 +1160,7 @@ namespace Blobulator
 
 			void Clear()
 			{
-				Assert( (unsigned int)(m_pEaInstance) >= 0x40000 );	// Check if the address looks like an EA address
+				Assert( reinterpret_cast<uintp>(m_pEaInstance) >= 0x40000 );	// Check if the address looks like an EA address
 
 				ThreadMemoryBarrier();
 
@@ -1269,8 +1269,8 @@ namespace Blobulator
 			Stack	m_Stack1;
 			Stack	m_Stack2;
 			int		m_nStopInDebugger;
-			// This should be 20 bytes long
-			int m_nPad1, m_nPad2, m_nPad3;			// To make it 32 bytes long
+			// Leave room for pointer-sized stacks while retaining a 32-byte descriptor.
+			int m_nPad1;
 
 			void SetTestToRun(Stack & stack, UnitTest kind)
 			{

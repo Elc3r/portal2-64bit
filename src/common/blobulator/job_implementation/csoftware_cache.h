@@ -1240,8 +1240,8 @@ namespace Blobulator
 			Stack	m_Stack1;
 			Stack	m_Stack2;
 			int		m_nStopInDebugger;
-			// This should be 20 bytes long
-			int m_nPad1, m_nPad2, m_nPad3;			// To make it 32 bytes long
+			// Leave room for pointer-sized stacks while retaining a 32-byte descriptor.
+			int m_nPad1;
 
 			void SetTestToRun(Stack & stack, UnitTest kind)
 			{

@@ -117,6 +117,7 @@ void PhysParticleCache::setCacheParams(float _interactionRadius, float _cubeWidt
 void PhysParticleCache::generateCheckList(float cutoff_r, float cube_width)
 {
 	check_list_size = 0;
+	check_list.size = 0;
 
 	int xStep = zSize * ySize;
 	int yStep = zSize;
@@ -144,7 +145,8 @@ void PhysParticleCache::generateCheckList(float cutoff_r, float cube_width)
 
 		if(float(minDistSq) <= radiusSq)
 		{
-			CheckListItem* item = &(check_list[check_list_size++]);
+			CheckListItem* item = &check_list.pushAutoSize();
+			++check_list_size;
 
 			item->offset = xStep*i + yStep*j + zStep*k;
 			item->mask = 0;

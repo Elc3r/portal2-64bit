@@ -93,7 +93,7 @@ static void CopyIndicesOptimized( uint16 *pDstIndices, const uint16 *pSrcIndices
 	if ( !nNumIndices )
 		return;
 
-	while ( reinterpret_cast< uint32 >( pDstIndices ) & ( 4 + 2 ) )
+	while ( reinterpret_cast< uintp >( pDstIndices ) & ( 4 + 2 ) )
 	{
 		*pDstIndices++ = *pSrcIndices++ + nIndexOffset;
 

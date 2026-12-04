@@ -1326,6 +1326,62 @@ does not verify gel simulation, particle rendering, world collision, real game
 PCF assets or client integration, and does not change the missing-client startup
 boundary.
 
+## Intel Blobulator build and particle linkage
+
+The existing Blobulator VPC project now builds its complete `libblobulator.a`
+archive in Debug and Release for macOS x86-64. The existing post-build step
+publishes it as `lib/common/osx64/blobulator.a`. Build products and generated
+projects remain ignored.
+
+Compatibility fixes preserve full pointer width in alignment/address checks,
+calculate the light-bucket section transfer size from a byte-pointer difference,
+and explicitly narrow bounded grid coordinates to `cube_index_t`. The two
+software-cache test harness classes retain 16-byte alignment and reduce unused
+padding to preserve their 32-byte size when their pointer members grow.
+
+A CPU regression also exposed an existing overflow in the legacy physics cache:
+the default radius/cube ratio generates more neighbor-search cells than its
+fixed 125-entry checklist. The checklist now uses the existing `SmartArray`
+container and grows as needed, retaining every generated offset/mask and
+clearing its logical size when parameters change. No neighbor-search algorithm
+or force approximation was substituted.
+
+With the earlier particle/base-library products available:
+
+```sh
+./devtools/bin/vpc /osx64 +blobulator /mksln blobulator_osx64 /nop4add
+xcodebuild -project blobulator_osx64.xcodeproj -scheme All \
+  -configuration Release -derivedDataPath build/xcode-intel \
+  -destination 'generic/platform=macOS' CODE_SIGNING_ALLOWED=NO build
+xcodebuild -project blobulator_osx64.xcodeproj -scheme All \
+  -configuration Debug -derivedDataPath build/xcode-intel \
+  -destination 'generic/platform=macOS' CODE_SIGNING_ALLOWED=NO build
+python3 devtools/test_blobulator_macos.py --configuration Release
+python3 devtools/test_blobulator_macos.py --configuration Debug
+```
+
+Both builds and both smoke tests passed without assertions. The tests exercise
+nearby-particle candidates and distant-cell exclusion, cache clearing, repeated
+multi-tile iteration, aligned free-list exhaustion/release, atomic-stack
+push/pop/reset at addresses above 4 GiB, bounded section transfer size, and
+the real light-bucket renderer factory's parameter calculations, pooling,
+allocation and cleanup. The renderer lifecycle check does not submit geometry
+or use a graphics context. Reports/binaries are in `build/blobulator-tests`.
+
+The runner also invokes `test_particles_macos.py --with-blobulator`. This mode
+links the real archives and registers all built-in simulation and rendering
+operator groups, then repeats the binary/text PCF emission, motion and decay
+checks. Its artifacts are separate under
+`build/particles-tests/{Debug,Release}/with-blobulator`; the original CPU-only
+test remains available without the flag.
+
+The original `#undef USE_BLOBULATOR` before the experimental Lennard-Jones force
+in `builtin_particle_forces.cpp` is preserved. That force was already disabled
+in the source; building Blobulator does not enable it. Full gel physics,
+surface polygonization/drawing, portal clipping and client integration have
+not been verified here. The launcher still lacks the client module. No
+replacement material system, mesh or other engine provider was added.
+
 ## Bootstrap implementation
 
 Compatibility changes in this directory affect VPC's private copies of tier0,

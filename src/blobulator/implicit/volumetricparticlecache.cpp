@@ -282,7 +282,7 @@ void VolumetricParticleCache::insertIntoCache(ImpParticle* p, float cw, float fi
 					}
 					else
 					{
-						pcache_YZ_t e = {i,j};
+						pcache_YZ_t e = { static_cast<cube_index_t>( i ), static_cast<cube_index_t>( j ) };
 						clearList.pushAutoSize(e);
 					}
 					*planeElem = elem;

@@ -116,7 +116,8 @@ class PhysParticleCache
 	int clearCount;
 
 	int check_list_size;
-	CheckListItem check_list[MAX_CHECKLIST_SIZE];
+	// The default radius/cube ratio can generate more than 125 cells.
+	SmartArray<CheckListItem, false, MAX_CHECKLIST_SIZE> check_list;
 
 	//int check_list2_size;
 	//int check_list2[MAX_CHECKLIST_SIZE];
