@@ -27,6 +27,7 @@ mat_fullbright 1 doesn't work properly on alpha materials in testroom_standards
 #include "shaderapidx8.h"
 #include "shaderapidx8_global.h"
 #include "shadershadowdx8.h"
+#include "shadertexturelist.h"
 #include "locald3dtypes.h"												   
 #include "utlvector.h"
 #include "ihardwareconfiginternal.h"
@@ -1775,7 +1776,8 @@ private:
 	unsigned char m_ModifyTextureLockedFace;
 
 	// Stores all textures
-	CUtlFixedLinkedList< Texture_t >	m_Textures;
+	// Stable texture addresses with the existing 32-bit public texture IDs.
+	CShaderTextureList< Texture_t > m_Textures;
 #ifdef _PS3
 	CUtlVector< ShaderAPITextureHandle_t > m_ArtificialTextureHandles;
 	struct DepthBufferCacheEntry_t
@@ -2112,6 +2114,7 @@ CShaderAPIDx8::CShaderAPIDx8() :
 	m_pBackBufferSurfaces[0] = NULL;
 	m_pBackBufferSurfaces[1] = NULL;
 
+	COMPILE_TIME_ASSERT( sizeof(m_Textures.Head()) == sizeof(ShaderAPITextureHandle_t) );
 	ClearStdTextureHandles();
 
 #ifdef _GAMECONSOLE
@@ -14243,14 +14246,14 @@ int CShaderAPIDx8::CompareSnapshots( StateSnapshot_t snapshot0, StateSnapshot_t 
 	const ShadowShaderState_t &shader0 = m_TransitionTable.GetSnapshotShader(snapshot0);
 	const ShadowShaderState_t &shader1 = m_TransitionTable.GetSnapshotShader(snapshot1);
 
-	int dVertex = shader0.m_VertexShader - shader1.m_VertexShader;
+	int dVertex = (shader0.m_VertexShader > shader1.m_VertexShader) - (shader0.m_VertexShader < shader1.m_VertexShader);
 	if ( dVertex )
 		return dVertex;
 	int dVCombo = shader0.m_nStaticVshIndex - shader1.m_nStaticVshIndex;
 	if ( dVCombo)
 		return dVCombo;
 
-	int dPixel = shader0.m_PixelShader - shader1.m_PixelShader;
+	int dPixel = (shader0.m_PixelShader > shader1.m_PixelShader) - (shader0.m_PixelShader < shader1.m_PixelShader);
 	if ( dPixel )
 		return dPixel;
 	int dPCombo = shader0.m_nStaticPshIndex - shader1.m_nStaticPshIndex;

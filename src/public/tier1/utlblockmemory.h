@@ -78,7 +78,8 @@ public:
 
 	// Can we use this index?
 	bool IsIdxValid( I i ) const;
-	static I InvalidIndex() { return ( I )-1; }
+	enum { INVALID_INDEX = -1 };
+	static I InvalidIndex() { return ( I )INVALID_INDEX; }
 
 	void Swap( CUtlBlockMemory< T, I > &mem );
 

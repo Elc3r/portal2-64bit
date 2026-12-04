@@ -129,6 +129,9 @@ private:
 #endif
 
 	bool m_bAdapterInfoIntialized : 1;
+#if defined(DX_TO_GL_ABSTRACTION)
+	bool m_bToGLConnected;
+#endif
 };
 
 extern CShaderDeviceMgrDx8* g_pShaderDeviceMgrDx8;

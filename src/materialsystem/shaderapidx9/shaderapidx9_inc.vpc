@@ -84,6 +84,7 @@ $Project
 			$File	"$SHADERAPIDX9DIR\meshbase.h"
 			$File	"$SHADERAPIDX9DIR\imeshdx8.h"
 			$File	"$SHADERAPIDX9DIR\locald3dtypes.h"
+			$File "$SHADERAPIDX9DIR\shadertexturelist.h"
 			$File	"$SHADERAPIDX9DIR\recording.h"
 			$File	"$SHADERAPIDX9DIR\shaderapidx8.h"
 			$File	"$SHADERAPIDX9DIR\shaderdevicebase.h"

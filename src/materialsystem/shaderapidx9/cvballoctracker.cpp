@@ -8,6 +8,7 @@
 #include "imeshdx8.h"
 #include "convar.h"
 #include "tier1/utlhash.h"
+#include "tier1/utlmap.h"
 #include "tier1/utlstack.h"
 
 #include "materialsystem/ivballoctracker.h"
@@ -80,7 +81,7 @@ public:
 };
 
 typedef CUtlHashFixed	< CounterData, 64	>	CCounterTable;
-typedef CUtlHashFixed	< AllocData, 4096	>	CAllocTable;
+typedef CUtlMap<uintp, AllocData, int> CAllocTable;
 typedef CUtlStack		< short				>	CAllocNameHashes;
 
 #endif // ENABLE_VB_ALLOC_TRACKER
@@ -102,7 +103,7 @@ public:
 
 private:
 
-	UtlHashFixedHandle_t	TrackAlloc( void * buffer, int   bufferSize, VertexFormat_t   fmt, int   numVerts, short   allocatorHash );
+	int					TrackAlloc( void * buffer, int   bufferSize, VertexFormat_t   fmt, int   numVerts, short   allocatorHash );
 	bool					KillAlloc(  void * buffer, int & bufferSize, VertexFormat_t & fmt, int & numVerts, short & allocatorHash );
 
 	UtlHashFixedHandle_t	GetCounterHandle( const char * allocatorName, short allocatorHash );
@@ -245,15 +246,16 @@ EXPOSE_SINGLE_INTERFACE_GLOBALVAR( CVBAllocTracker, IVBAllocTracker,
 CVBAllocTracker::CVBAllocTracker()
 {
 	COMPILE_TIME_ASSERT( VERTEX_ELEMENT_NUMELEMENTS == ARRAYSIZE( elementTable ) );
+	m_VBAllocTable.SetLessFunc( DefLessFunc(uintp) );
 	m_bSuperSpew = false;
 	m_MeshAllocatorName[0] = 0;
 }
 
-UtlHashFixedHandle_t CVBAllocTracker::TrackAlloc( void * buffer, int bufferSize, VertexFormat_t fmt, int numVerts, short allocatorHash )
+int CVBAllocTracker::TrackAlloc( void * buffer, int bufferSize, VertexFormat_t fmt, int numVerts, short allocatorHash )
 {
 	AllocData newData( buffer, bufferSize, fmt, numVerts, allocatorHash );
-	UtlHashFixedHandle_t handle = m_VBAllocTable.Insert( (int)buffer, newData );
-	if ( handle == m_VBAllocTable.InvalidHandle() )
+	int handle = m_VBAllocTable.Insert( reinterpret_cast<uintp>(buffer), newData );
+	if ( handle == m_VBAllocTable.InvalidIndex() )
 	{
 		Warning( "[VBMEM] VBMemAllocTable hash collision (grow table).\n" );
 	}
@@ -262,8 +264,8 @@ UtlHashFixedHandle_t CVBAllocTracker::TrackAlloc( void * buffer, int bufferSize,
 
 bool CVBAllocTracker::KillAlloc( void * buffer, int & bufferSize, VertexFormat_t & fmt, int & numVerts, short & allocatorHash )
 {
-	UtlHashFixedHandle_t handle = m_VBAllocTable.Find( (int)buffer );
-	if ( handle != m_VBAllocTable.InvalidHandle() )
+	int handle = m_VBAllocTable.Find( reinterpret_cast<uintp>(buffer) );
+	if ( handle != m_VBAllocTable.InvalidIndex() )
 	{
 		AllocData & data = m_VBAllocTable.Element( handle );
 		bufferSize		= data.m_bufferSize;

@@ -1002,16 +1002,19 @@ bool CMDLCache::Connect( CreateInterfaceFn factory )
 
 void CMDLCache::Disconnect()
 {
-	if ( g_pMaterialSystem && m_bConnected )
+	// Both exposed app-system interfaces share one connection.
+	if ( !m_bConnected )
+		return;
+	if ( g_pMaterialSystem )
 	{
 		g_pMaterialSystem->RemoveReleaseFunc( ::ReleaseMaterialSystemObjects );
 		g_pMaterialSystem->RemoveRestoreFunc( ::RestoreMaterialSystemObjects );
 #ifdef PLATFORM_WINDOWS_PC
 		g_pMaterialSystem->RemoveEndFrameCleanupFunc( ::CleanupMaterialSystemObjects );
 #endif
-		m_bConnected = false;
 	}
 
+	m_bConnected = false;
 	BaseClass::Disconnect();
 }
 

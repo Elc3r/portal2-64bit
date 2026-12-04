@@ -130,6 +130,9 @@ CShaderDeviceMgrDx8::CShaderDeviceMgrDx8()
 {
 	m_pD3D = NULL;
 	m_bAdapterInfoIntialized = false;
+#if defined(DX_TO_GL_ABSTRACTION)
+	m_bToGLConnected = false;
+#endif
 
 #if defined( PIX_INSTRUMENTATION ) && defined ( DX_TO_GL_ABSTRACTION ) && defined( _WIN32 )
 	m_hD3D9 = NULL;
@@ -160,6 +163,7 @@ bool CShaderDeviceMgrDx8::Connect( CreateInterfaceFn factory )
 
 #if defined ( DX_TO_GL_ABSTRACTION )
 	gGL = ToGLConnectLibraries( factory );
+	m_bToGLConnected = true;
 #endif
 
 #if defined( DO_DX9_HOOK )
@@ -224,7 +228,11 @@ void CShaderDeviceMgrDx8::Disconnect()
 	}
 
 #if defined ( DX_TO_GL_ABSTRACTION )
-	ToGLDisconnectLibraries();
+	if ( m_bToGLConnected )
+	{
+		ToGLDisconnectLibraries();
+		m_bToGLConnected = false;
+	}
 #endif
 
 	BaseClass::Disconnect();
@@ -635,7 +643,7 @@ bool CShaderDeviceMgrDx8::ComputeCapsFromD3D( HardwareCaps_t *pCaps, int nAdapte
 		if ( pVendorID )
 		{
 			int nVendorID = V_atoi( pVendorID );	// use V_atoi for hex support
-			if ( pVendorID > 0 )
+			if ( nVendorID > 0 )
 			{
 				ident.VendorId = nVendorID;
 			}

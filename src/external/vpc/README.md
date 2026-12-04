@@ -1014,6 +1014,76 @@ shader API is supplied. Full engine initialization, UI rendering, every language
 and complete DLC/VPK/ZIP localization layering remain unverified; the tested
 fallback layering uses loose files. This is still an Intel/Rosetta port.
 
+## Intel shader API (TOGL/OpenGL)
+
+`shaderapidx9.dylib` now builds for macOS x86-64 in Debug and Release using the
+existing VPC-selected Cocoa TOGL/OpenGL path (`DX_TO_GL_ABSTRACTION`). It retains
+Portal 2's shader API and shader-loading implementation. No empty shader API,
+replacement renderer, SDL migration or new graphics stubs were added. The older
+`source-engine` checkout at `158e32ae` provided the reference for pointer-sized
+private shader IDs, invalid sentinels and shader-file-cache indices.
+
+```sh
+./devtools/bin/vpc /osx64 +tier0 +tier1 +interfaces +vstdlib +mathlib +tier2 +togl +bitmap +vtf +videocfg +bzip2 +shaderapidx9 /mksln shaderapidx9_osx64 /nop4add
+xcodebuild -project shaderapidx9_osx64.xcodeproj -scheme All \
+  -configuration Release -derivedDataPath build/xcode-intel \
+  -destination 'generic/platform=macOS' CODE_SIGNING_ALLOWED=NO build
+python3 devtools/test_shaderapidx9_macos.py --configuration Release --launcher
+```
+
+Replace `Release` with `Debug` to build/test that configuration. The dylib is in
+`build/xcode-intel/Build/Products/{Debug,Release}` and published to
+`../game/bin/shaderapidx9.dylib`. It links the already built `libtogl.dylib`,
+tier0/vstdlib and system frameworks. Projects, binaries and test staging roots
+remain ignored. This is still Intel/Rosetta, not a native ARM64 renderer.
+
+Private vertex/pixel shader IDs and shader-file-cache indices now retain the
+full pointer-sized indices of CUtlFixedLinkedList. The private invalid shader
+sentinel is pointer-sized -1, and snapshot ordering compares complete IDs rather
+than narrowing an address difference to int. The -force_vendor_id override now
+checks the parsed integer instead of comparing its string pointer with zero.
+
+The public ShaderAPITextureHandle_t remains a 32-bit ID with zero invalid. The
+private texture list now maps positive IDs to stable CUtlBlockLinkedList slots;
+list growth cannot move existing texture records or truncate their addresses.
+The allocator's missing INVALID_INDEX constant was added for compatibility with
+CUtlLinkedList's existing compile-time checks. The module checks the ID width
+at compile time. Debug vertex-allocation tracking uses complete addresses as
+map keys, including buffers with identical lower 32 bits, rather than truncating
+pointers into its former unsigned-int hash keys.
+
+The test loads the real dylib with RTLD_NOW and checks seven factories:
+ShaderDeviceMgr001, ShaderDevice001, ShaderApi029, ShaderShadow010,
+MaterialSystemHardwareConfig013, DebugTextureInfo001 and VBAllocTracker001.
+It checks manager/hardware QueryInterface agreement, unknown-interface rejection,
+initial inactive-device state, invalid texture IDs, and missing-dependency
+rejection without assertions. A direct test of the actual texture-slot storage
+checks nonzero IDs, stable addresses through growth, iteration and purge. Debug
+also checks distinct vertex-allocation identities sharing their lower 32 bits.
+TOGL disconnect now only runs if its matching connect was reached, including
+when the shader device manager rejects dependencies before creating a device.
+
+With all previous runtime modules built, --launcher stages the real modules in
+a temporary game root without game assets. The launcher now loads shaderapidx9,
+connects the app systems and reaches search-path setup, where the intentionally
+absent GameInfo.txt produces exit 255. The Cocoa TOGL path enumerates native
+renderer/display capabilities on this Mac; no graphics provider is substituted.
+The Debug test also rejects assertions during cleanup.
+
+This path exposed an existing CMDLCache disconnect imbalance: MDLCache004 and
+VStudioDataCache005 share one object and one guarded Connect, but both interfaces
+previously ran the base Disconnect. Disconnect now uses the same connection
+guard and clears it even when the material-system pointer is absent. Rebuild
+`datacache_osx64.xcodeproj` in Debug and Release for the launcher test. The
+existing datacache smoke test now exercises both Connect/Disconnect interfaces
+without initializing model rendering, and verifies that no assertion occurs.
+
+These checks do not set a rendering mode, upload GPU textures, translate/link
+actual game shaders, draw a frame through IShaderAPI, or initialize the complete
+engine. The standard shader DLLs are a separate remaining stage. Startup with
+real game search paths/assets, full shader-cache loading, queued rendering and
+Portal 2-specific visual effects still need integration testing.
+
 ## Bootstrap implementation
 
 Compatibility changes in this directory affect VPC's private copies of tier0,

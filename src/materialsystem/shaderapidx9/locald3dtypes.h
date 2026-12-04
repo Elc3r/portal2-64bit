@@ -8,6 +8,8 @@
 #ifndef LOCALD3DTYPES_H
 #define LOCALD3DTYPES_H
 
+#include "tier0/platform.h"
+
 #ifdef _WIN32
 #pragma once
 #endif
@@ -113,13 +115,13 @@ typedef void *HardwareShader_t;
 //-----------------------------------------------------------------------------
 // The vertex and pixel shader type
 //-----------------------------------------------------------------------------
-typedef int VertexShader_t;
-typedef int PixelShader_t;	
+typedef intp VertexShader_t;
+typedef intp PixelShader_t;
 
 //-----------------------------------------------------------------------------
 // Bitpattern for an invalid shader
 //-----------------------------------------------------------------------------
-#define INVALID_SHADER	( 0xFFFFFFFF )
+#define INVALID_SHADER	( static_cast<intp>(-1) )
 #define INVALID_HARDWARE_SHADER ( NULL )
 
 #define D3DSAMP_NOTSUPPORTED					D3DSAMP_FORCE_DWORD
