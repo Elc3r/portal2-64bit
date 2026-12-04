@@ -1,0 +1,45 @@
+$Macro SRCDIR "../.."
+$Include "$SRCDIR/vpc_scripts/source_lib_base.vpc"
+
+$Configuration
+{
+    $Compiler
+    {
+        $AdditionalIncludeDirectories "$BASE;$SRCDIR/public/libpng;."
+        $CompileAs "Compile as C Code (/TC)"
+        // The legacy Xcode generator classifies .c files as C++.
+        $GCC_ExtraCompilerFlags "$BASE -x c -std=gnu99"
+    }
+}
+
+$Project "png"
+{
+    $Folder "Source Files"
+    {
+        $File "png.c"
+        $File "pngerror.c"
+        $File "pngget.c"
+        $File "pngmem.c"
+        $File "pngpread.c"
+        $File "pngread.c"
+        $File "pngrio.c"
+        $File "pngrtran.c"
+        $File "pngrutil.c"
+        $File "pngset.c"
+        $File "pngtrans.c"
+        $File "pngwio.c"
+        $File "pngwrite.c"
+        $File "pngwtran.c"
+        $File "pngwutil.c"
+    }
+    $Folder "Headers"
+    {
+        $File "pngdebug.h"
+        $File "pnginfo.h"
+        $File "pngpriv.h"
+        $File "pngstruct.h"
+        $File "$SRCDIR/public/libpng/png.h"
+        $File "$SRCDIR/public/libpng/pngconf.h"
+        $File "$SRCDIR/public/libpng/pnglibconf.h"
+    }
+}

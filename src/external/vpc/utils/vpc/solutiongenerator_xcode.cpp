@@ -1848,7 +1848,7 @@ void CSolutionGenerator_Xcode::GenerateSolutionFile( const char *pSolutionFilena
                         ++m_nIndent;
                         {
                             Write( "isa = PBXTargetDependency;\n" );
-                            Write( "target = %024llX /* %s */;\n", makeoid( projects[iProject], EOIDTypeNativeTarget ), projects[iProject]->m_ProjectName.String() );
+                            Write( "target = %024llX /* %s */;\n", makeoid( projects[iTestProject], EOIDTypeNativeTarget ), projects[iTestProject]->m_ProjectName.String() );
                             Write( "targetProxy = %024llX /* PBXContainerItemProxy */;\n", makeoid( projects[iProject], EOIDTypeContainerItemProxy, (uint16_t)iTestProject ) );
                         }
                         --m_nIndent;

@@ -941,6 +941,16 @@ $Project "particle_import"
 	"utils/particle_import/particle_import.vpc" [$WIN32]
 }
 
+$Project "png_link_smoke"
+{
+	"tests/png_link_smoke.vpc" [$OSX64]
+}
+
+$Project "png"
+{
+	"thirdparty/libpng-1.5.2/png.vpc" [$OSX64]
+}
+
 $Project "particles"
 {
 	"particles/particles.vpc" [$WIN32 || $X360 || $DEDICATED || $OSX32 || $OSX64 || $LINUX || $PS3]

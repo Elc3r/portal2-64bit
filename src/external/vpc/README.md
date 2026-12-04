@@ -1469,10 +1469,71 @@ OSX64 configurations. The local report is `build/client-config-audit.json`.
 Generated client game/platform markers are now ignored alongside other VPC
 outputs.
 
-Normal generation without `/nocheckfiles` currently stops at
-`lib/osx64/release/libpng.a`, referenced by `client_econ_base.vpc`. That Intel
-PNG dependency is the next preparation step. The client itself has not been
-compiled or loaded in this stage; the launcher's missing-client boundary remains.
+That diagnostic generation bypassed the absent
+`lib/osx64/release/libpng.a`, referenced by `client_econ_base.vpc`. The following
+libpng stage resolves this dependency and verifies normal generation. The client
+itself was not compiled or loaded by this configuration audit.
+
+## Intel libpng and normal client-project generation
+
+The `png` VPC project builds libpng 1.5.2 as `libpng.a` in both configurations
+and publishes `lib/public/osx64/png.a`. Its 15 C sources, four private headers,
+README and license come from the local `cstrike15_src/thirdparty/libpng-1.5.2`
+reference. The existing public headers/configuration in `public/libpng` match
+that reference after newline normalization and are used directly by the build.
+
+Two private headers adapt the original code to the current macOS SDK: use SDK
+zlib instead of an absent relative `zlib-1.2.5` header, and use `math.h` instead
+of the classic Mac `fp.h` path. The VPC projects explicitly select GNU C99
+because the legacy Xcode generator normally labels `.c` sources as C++.
+The PNG algorithms and public headers are unchanged. The OSX64 economy/client
+library list now links the `png` project product; other platforms retain their
+original prebuilt-library path. The client's existing system-zlib link remains.
+
+```sh
+./devtools/bin/vpc /osx64 +png /mksln png_osx64 /nop4add
+xcodebuild -project png_osx64.xcodeproj -scheme All \
+  -configuration Release -derivedDataPath build/xcode-intel \
+  -destination 'generic/platform=macOS' CODE_SIGNING_ALLOWED=NO build
+xcodebuild -project png_osx64.xcodeproj -scheme All \
+  -configuration Debug -derivedDataPath build/xcode-intel \
+  -destination 'generic/platform=macOS' CODE_SIGNING_ALLOWED=NO build
+python3 devtools/test_png_macos.py --configuration Release
+python3 devtools/test_png_macos.py --configuration Debug
+./devtools/bin/vpc /osx64 /portal2 +client +gcsdk +png /mksln client_osx64 /nop4add /force
+```
+
+Both Intel archives built and passed tests using the repository's public PNG
+headers. Independent Python fixtures cover RGB/RGBA, palette transparency,
+16-bit grayscale conversion, Adam7 interlacing and truncated input. C memory
+callbacks exercise addresses above 4 GiB and recover through libpng's error
+callback. Python also independently checks the writer's PNG signature, IHDR,
+chunk CRCs, zlib stream and exact RGBA pixels. Artifacts are isolated in
+`build/png-tests/{Debug,Release}`.
+
+Link auditing exposed an existing Xcode-generator bug: a target dependency's
+`target` field referenced its consumer instead of the required producer, while
+the corresponding proxy already referenced the producer. This field now uses
+the producer consistently. The generated client has PNG/GCSDK dependencies with
+no self-dependencies and links `BUILT_PRODUCTS_DIR/libpng.a`, so its selected
+configuration supplies the archive. A fresh standalone consumer build verified
+the real dependency ordering:
+
+```sh
+./devtools/bin/vpc /osx64 +png +png_link_smoke /mksln png_link_osx64 /nop4add /force
+xcodebuild -project png_link_osx64.xcodeproj -scheme png_link_smoke \
+  -configuration Release -derivedDataPath build/png-dependency-clean \
+  -destination 'generic/platform=macOS' CODE_SIGNING_ALLOWED=NO build
+build/png-dependency-clean/Build/Products/Release/png_link_smoke \
+  build/png-tests/Release build/png-tests/Release/encoded-xcode.png
+```
+
+That directory initially had no products; building only the consumer built PNG
+first, linked successfully and passed the same C PNG tests. The standalone C
+consumer uses the SDK allocator/zlib and has no engine-library dependency.
+Normal client generation now passes source-file validation without
+`/nocheckfiles`; the property list also passes `plutil -lint`. The complete
+client has not yet been compiled or loaded, and the launcher still lacks it.
 
 ## Bootstrap implementation
 
