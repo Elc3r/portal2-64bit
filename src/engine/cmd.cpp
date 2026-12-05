@@ -546,7 +546,7 @@ void _Cmd_Exec_f( const CCommand &args, bool bOnlyIfExists )
 	CCommandBuffer &rCommandBuffer = s_CommandBuffer[ eTarget ];
 
 	// check to make sure we're not going to overflow the cmd_text buffer
-	int hCommand = rCommandBuffer.GetNextCommandHandle();
+	CommandHandle_t hCommand = rCommandBuffer.GetNextCommandHandle();
 
 	// Execute each command immediately
 	const char *pszDataPtr = f;

@@ -331,7 +331,7 @@ inline void bf_write::WriteUBitLong( unsigned int curData, int numbits, bool bCh
 
 	// Mask in a dword.
 	unsigned int iDWord = iCurBit >> 5;
-	Assert( (iDWord*4 + sizeof(long)) <= (unsigned int)m_nDataBytes );
+	Assert( (iDWord*4 + sizeof(uint32)) <= (unsigned int)m_nDataBytes );
 
 	unsigned long iCurBitMasked = iCurBit & 31;
 
@@ -616,26 +616,12 @@ inline int old_bf_read::ReadOneBit()
 
 inline float old_bf_read::ReadBitFloat()
 {
-	long val;
-
-	Assert(sizeof(float) == sizeof(long));
-	Assert(sizeof(float) == 4);
-
-	if(CheckForOverflow(32))
-		return 0.0f;
-
-	int bit = m_iCurBit & 0x7;
-	int byte = m_iCurBit >> 3;
-	val = m_pData[byte] >> bit;
-	val |= ((int)m_pData[byte + 1]) << (8 - bit);
-	val |= ((int)m_pData[byte + 2]) << (16 - bit);
-	val |= ((int)m_pData[byte + 3]) << (24 - bit);
-	if (bit != 0)
-		val |= ((int)m_pData[byte + 4]) << (32 - bit);
-	m_iCurBit += 32;
-	return *((float*)&val);
+	uint32 val = ReadUBitLong(32);
+	float result;
+	Assert(sizeof(result) == sizeof(val));
+	memcpy( &result, &val, sizeof(result) );
+	return result;
 }
-
 
 inline unsigned int old_bf_read::ReadUBitLong( int numbits )
 {
@@ -1201,12 +1187,12 @@ FORCEINLINE int CBitRead::ReadSBitLong( int numbits )
 
 FORCEINLINE int CBitRead::ReadLong( void )
 {
-	return ( int ) ReadUBitLong( sizeof(long) << 3 );
+	return ( int ) ReadUBitLong( sizeof(uint32) << 3 );
 }
 
 FORCEINLINE float CBitRead::ReadFloat( void )
 {
-	uint32 nUval = ReadUBitLong( sizeof(long) << 3 );
+	uint32 nUval = ReadUBitLong( sizeof(uint32) << 3 );
 	return * ( ( float * ) &nUval );
 }
 

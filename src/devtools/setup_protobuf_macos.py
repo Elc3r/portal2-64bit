@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Build the vendored Protobuf 2.3.0 compiler and Intel runtime for VPC."""
 import argparse
+import json
 import os
 from pathlib import Path
 import platform
@@ -38,7 +39,9 @@ for name in ("host", args.configuration):
     if name == "host":
         flags += " -O2"
     else:
-        flags += " -arch x86_64 -mmacosx-version-min=12.0 -fPIC"
+        # Each game DLL links its own static runtime. Keep its globals and weak
+        # inline helpers local, as VPC does for the other engine libraries.
+        flags += " -arch x86_64 -mmacosx-version-min=12.0 -fPIC -fvisibility=hidden -fvisibility-inlines-hidden"
         flags += " -O0 -g" if name == "Debug" else " -O2 -DNDEBUG"
         env.update(CFLAGS="-arch x86_64 -mmacosx-version-min=12.0", LDFLAGS="-arch x86_64 -mmacosx-version-min=12.0")
     env["CXXFLAGS"] = flags
@@ -46,8 +49,16 @@ for name in ("host", args.configuration):
                "--disable-shared", "--enable-static", "--disable-dependency-tracking", "--without-zlib"]
     if name != "host":
         command.append("--host=x86_64-apple-darwin")
-    if not (directory / "Makefile").is_file():
+    settings = {"configure": command, **{key: env.get(key, "") for key in ("CC", "CXX", "CFLAGS", "CXXFLAGS", "LDFLAGS")}}
+    stamp = directory / "configure-settings.json"
+    previous = json.loads(stamp.read_text()) if stamp.is_file() else None
+    configured = (directory / "Makefile").is_file()
+    if not configured or previous != settings:
         subprocess.run(command, cwd=directory, env=env, check=True)
+        # Automake doesn't rebuild existing objects when only CXXFLAGS change.
+        if configured:
+            subprocess.run(["make", "-C", "src", "clean"], cwd=directory, check=True)
+        stamp.write_text(json.dumps(settings, indent=2) + "\n")
     subprocess.run(["make", "-C", "src", jobs, "protoc" if name == "host" else "libprotobuf.la"], cwd=directory, check=True)
 version = subprocess.run([str(work / "host/src/protoc"), "--version"], capture_output=True, text=True)
 # This release reports informational --version/--help as exit 1.

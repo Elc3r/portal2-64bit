@@ -337,8 +337,8 @@ bool bf_write::WriteBits(const void *pInData, int nBits)
 			// copy in DWORD blocks
 			while(nBitsLeft >= iBitsChanging )
 			{
-				unsigned long curData = LittleDWord( *(unsigned long*)pIn );
-				pIn += sizeof(unsigned long);
+				uint32 curData = LittleDWord( *(uint32*)pIn );
+				pIn += sizeof(uint32);
 
 				outWord |= curData << iBitsRight;
 				StoreLittleDWord( (uint32*)m_pData, iDWord, outWord );
@@ -356,8 +356,8 @@ bool bf_write::WriteBits(const void *pInData, int nBits)
 			// write remaining DWORD 
 			if( nBitsLeft >= 32 )
 			{
-				WriteUBitLong( LittleDWord(*((unsigned long*)pIn)), 32, false );
-				pIn += sizeof(unsigned long);
+				WriteUBitLong( LittleDWord(*((uint32*)pIn)), 32, false );
+				pIn += sizeof(uint32);
 				nBitsLeft -= 32;
 			}
 		}
@@ -537,12 +537,12 @@ void bf_write::WriteBitCoord(const float f)
 
 void bf_write::WriteBitFloat(float val)
 {
-	long intVal;
+	uint32 intVal;
 
-	Assert(sizeof(long) == sizeof(float));
+	Assert(sizeof(intVal) == sizeof(float));
 	Assert(sizeof(float) == 4);
 
-	intVal = *((long*)&val);
+	Q_memcpy( &intVal, &val, sizeof(intVal) );
 	WriteUBitLong( intVal, 32 );
 }
 
@@ -633,7 +633,7 @@ void bf_write::WriteWord( unsigned int val )
 
 void bf_write::WriteLong(long val)
 {
-	WriteSBitLong(val, sizeof(long) << 3);
+	WriteSBitLong(val, sizeof(uint32) << 3);
 }
 
 void bf_write::WriteLongLong(int64 val)
@@ -643,8 +643,8 @@ void bf_write::WriteLongLong(int64 val)
 	// Insert the two DWORDS according to network endian
 	const short endianIndex = 0x0100;
 	byte *idx = (byte*)&endianIndex;
-	WriteUBitLong(pLongs[*idx++], sizeof(long) << 3);
-	WriteUBitLong(pLongs[*idx], sizeof(long) << 3);
+	WriteUBitLong(pLongs[*idx++], sizeof(uint32) << 3);
+	WriteUBitLong(pLongs[*idx], sizeof(uint32) << 3);
 }
 
 void bf_write::WriteFloat(float val)
@@ -808,8 +808,8 @@ void old_bf_read::ReadBits(void *pOutData, int nBits)
 		// read dwords
 		while ( nBitsLeft >= 32 )
 		{
-			*((unsigned long*)pOut) = ReadUBitLong(32);
-			pOut += sizeof(unsigned long);
+			*((uint32*)pOut) = ReadUBitLong(32);
+			pOut += sizeof(uint32);
 			nBitsLeft -= 32;
 		}
 	}
@@ -1210,7 +1210,7 @@ int old_bf_read::ReadWord()
 
 long old_bf_read::ReadLong()
 {
-	return ReadSBitLong(sizeof(long) << 3);
+	return ReadSBitLong(sizeof(uint32) << 3);
 }
 
 int64 old_bf_read::ReadLongLong()
@@ -1221,8 +1221,8 @@ int64 old_bf_read::ReadLongLong()
 	// Read the two DWORDs according to network endian
 	const short endianIndex = 0x0100;
 	byte *idx = (byte*)&endianIndex;
-	pLongs[*idx++] = ReadUBitLong(sizeof(long) << 3);
-	pLongs[*idx] = ReadUBitLong(sizeof(long) << 3);
+	pLongs[*idx++] = ReadUBitLong(sizeof(uint32) << 3);
+	pLongs[*idx] = ReadUBitLong(sizeof(uint32) << 3);
 
 	return retval;
 }

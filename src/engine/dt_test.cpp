@@ -797,7 +797,7 @@ bool CompareDTTest(DTTestClient *pClient, DTTestServer *pServer)
 	{
 		if(!g_VarTestInfos[iVar].m_CompareFn(pClient, pServer))
 		{
-			Assert( !"CompareDTTest: comparison failed. There is a new datatable bug." );
+			AssertMsg1( false, "CompareDTTest: comparison failed for field %d", iVar );
 			return false;
 		}
 	}
@@ -872,8 +872,34 @@ void TestDeltaBitEncoders()
 	Assert( nCurProp == nSamples );
 }
 
+// Integer proxies must transfer four bytes even on LP64 hosts. Keep canaries
+// on both sides of the destination and in the unused part of the variant.
+static void TestDataTableInt32Proxies()
+{
+	COMPILE_TIME_ASSERT( sizeof(((DVariant*)0)->m_Int) == 4 );
+	const uint32 values[] = { 0, 1, 0x7FFFFFFFu, 0x80000000u, 0xFFFFFFFFu };
+	for ( int i = 0; i < ARRAYSIZE(values); ++i )
+	{
+		struct { uint32 value, guard; } source = { values[i], 0x12345678u };
+		DVariant encoded;
+		memset( &encoded, 0xA5, sizeof(encoded) );
+		g_StandardSendProxies.m_UInt32ToInt32( NULL, &source, &source.value, &encoded, 0, 0 );
+		Assert( (uint32)encoded.m_Int == values[i] );
+		for ( size_t byte = sizeof(uint32); byte < sizeof(encoded); ++byte )
+			Assert( ((const unsigned char*)&encoded)[byte] == 0xA5 );
+
+		CRecvProxyData data;
+		data.m_Value = encoded;
+		struct { uint32 before, value, after; } dest = { 0x89ABCDEFu, 0, 0x12345678u };
+		g_StandardRecvProxies.m_Int32ToInt32( &data, &dest, &dest.value );
+		Assert( dest.value == values[i] );
+		Assert( dest.before == 0x89ABCDEFu && dest.after == 0x12345678u );
+	}
+}
+
 void RunDataTableTest()
 {
+	TestDataTableInt32Proxies();
 	TestDeltaBitEncoders();
 
 

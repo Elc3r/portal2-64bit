@@ -2271,24 +2271,21 @@ python3 devtools/test_matchmaking_macos.py --configuration Debug
 
 The server fixture also accepts `--with-client`, loading the client first and
 then the server with the engine's actual `dlopen(..., RTLD_NOW)` scope. This
-passes in Release but currently reproduces a Debug crash during Protobuf static
+initially passed in Release but exposed a Debug crash during Protobuf static
 initialization (`OnShutdown` / `InitGeneratedPool` / `MutexLock`). The individual
 module checks from the preceding stage did not exercise this coexistence case.
-The failure is retained in `build/server-tests/Debug/with-client/report.json`;
-it must be resolved before claiming that Debug engine startup works.
+That failure led to the static-runtime isolation fix in the next section.
 
-After the Steam-user guard, the Release launcher advances through the shared
-appsystem group into `Host_Init` and `CEngineVGui::Init`. A late process sample
-shows it staying in `VPanel::SetParent` during console parenting until the
-120-second timeout. The game-console parent interface still takes `int` while
-`VPANEL` is native width; this path needs further investigation. Release startup
-is also not a passing result, despite successful combined module loading.
+After the Steam-user guard, the initial Release probe advanced through the
+shared appsystem group into `Host_Init` and `CEngineVGui::Init`, then stayed in
+`VPanel::SetParent` during console parenting until timeout. This exposed the
+integer parent interface addressed in the next section.
 
 ```sh
 python3 devtools/test_server_macos.py --configuration Release --with-client
-# Known failure while loading the second module:
+# The original Debug reproducer, now passing after the isolation fix:
 python3 devtools/test_server_macos.py --configuration Debug --with-client
-# Diagnostic integration probe; currently not a passing startup test:
+# Complete-module startup/quit probe:
 python3 devtools/test_stdshaders_macos.py --configuration Release --launcher --with-server
 ```
 
@@ -2296,8 +2293,122 @@ python3 devtools/test_stdshaders_macos.py --configuration Release --launcher --w
 existing asset sandbox. It requires a queued echo marker and clean quit after
 initialization, and reports crashes, assertions and timeouts as failures. Logs
 and results live under the existing `stdshaders-tests` hierarchy in a separate
-`with-server` directory. Successful cache/module checks do not establish full
-engine initialization, menu startup or map loading.
+`with-server` directory. Cache/module checks alone do not establish engine
+initialization, menu rendering or map loading; use the complete-module probe.
+
+## Static Protobuf isolation and native startup interfaces
+
+The Intel Protobuf runtime now uses `-fvisibility=hidden` and
+`-fvisibility-inlines-hidden`, matching VPC's engine-library settings. Each DLL
+owns its static Protobuf globals and inline initialization helpers. Previously
+the exported weak helpers could be coalesced between client and server while
+their shutdown/descriptor state remained separate, causing Debug to dereference
+an uninitialized mutex. The vendored Protobuf version and wire format are
+unchanged. The setup helper records configure settings and cleans old objects
+when they change; unchanged settings reuse existing objects.
+
+The combined server fixture can now load matchmaking, client and server in the
+engine's actual order and loader scope. It also checks that none of these DLLs
+exports Protobuf symbols. Both configurations pass, including the original
+packet, protocol, profile, client-class and server-class checks:
+
+```sh
+python3 devtools/test_server_macos.py --configuration Debug --with-matchmaking
+python3 devtools/test_matchmaking_macos.py --configuration Debug
+python3 devtools/test_client_macos.py --configuration Debug
+# Repeat with --configuration Release.
+```
+
+The next startup fixes preserve native handles and keep shared interfaces
+consistent:
+
+- `IGameConsole::SetParent` and all four implementations take `vgui::VPANEL`
+  instead of `int`. Rebuild both engine and client to use the same signature.
+- `OnRequestFocus` sends safe VGUI handles and resolves them back to native
+  panels before dispatch. The `MESSAGE_FUNC_HANDLE_HANDLE` macro, dispatch case
+  and sender conversion come from the local `source-engine` fork at `158e32ae`.
+  This retains the existing handle lifetime checks and avoids putting raw
+  64-bit panel addresses into integer KeyValues fields.
+- OSX64 engine builds now match the existing client exclusion of PuzzleMaker.
+  Its sources are missing from this tree. The flag changes the `IBaseClientDLL`
+  vtable; previously the engine called the absent `PuzzleMakerRequestQuitGame`
+  slot when processing `quit`. Other platform conditions remain as before.
+- MP3 source construction and startup-data reads use `FileBinaryHandle_t` for
+  their file handles. Two `int` locals truncated real filesystem pointers; Debug
+  consistently stopped when its sound-cache build reached the first MP3. The
+  constructor also tests the actual null invalid-handle value from the reader.
+- Config execution saves its queue boundary as `CommandHandle_t`, matching the
+  pointer-based command list. An `int` copy lost upper bits, causing nested
+  `exec` calls to run past their original queue boundary and assert in Debug.
+- Data-table integer variants and their standard send/receive proxies use
+  exactly 32 bits. The old `unsigned long` receive store overwrote neighbouring
+  client fields on LP64, as the engine's existing Debug data-table test exposed.
+  The variant/proxy corrections follow the local `source-engine` fork. Float bit
+  serialization also uses a four-byte representation copied with `memcpy`;
+  the legacy reader now uses its bounded 32-bit read. Wire widths are unchanged.
+  The Debug data-table self-test remains enabled and now also checks unsigned
+  boundary values and canaries around proxy destinations and variant storage.
+- Packed buffer block copies advance by four-byte words, rather than host
+  `unsigned long` size. This fixes skipped input bytes and overwritten output
+  in data-table strings. Both bit readers also keep `Long`/`Float` at 32 wire
+  bits and `LongLong` at two 32-bit words. Public `long` method signatures remain
+  unchanged; the wire width is independent of the host type's size.
+
+Regenerate the engine project with the native dependency command from the
+engine section above, including `/force`. For each configuration, prepare
+Protobuf, rebuild matchmaking, then engine, server and client. Use the existing
+configuration-matching helpers for the game DLLs:
+
+```sh
+python3 devtools/setup_protobuf_macos.py --configuration Debug
+xcodebuild -quiet -jobs 8 -project matchmaking_osx64.xcodeproj -scheme All -configuration Debug -derivedDataPath build/xcode-intel -destination 'generic/platform=macOS' CODE_SIGNING_ALLOWED=NO GCC_WARN_INHIBIT_ALL_WARNINGS=YES build
+xcodebuild -quiet -jobs 8 -project engine_osx64.xcodeproj -scheme All -configuration Debug -derivedDataPath build/xcode-intel -destination 'generic/platform=macOS' CODE_SIGNING_ALLOWED=NO GCC_WARN_INHIBIT_ALL_WARNINGS=YES build
+python3 devtools/build_server_macos.py --configuration Debug --errors-only
+python3 devtools/build_client_macos.py --configuration Debug --errors-only
+```
+
+Run the configurations sequentially because publication paths and DerivedData
+are shared. The startup fixture now checks actual engine/client compiler
+responses for matching PuzzleMaker flags before making virtual calls across
+`IBaseClientDLL`. Its complete-module probe enables the existing `-profile`
+instrumentation and preserves `timestamped-*.log`, including the last startup
+checkpoint, beside the launcher log/result. This distinguishes initialization
+progress from a successful queued echo and clean process exit.
+
+Console output is captured with `-condebug -conclearlog`, separately from stdout,
+so the queued marker and runtime assertions are checked in both streams.
+Assertion detection includes native source-file/line diagnostics: custom
+`AssertMsg` text does not necessarily contain `Assertion Failed:`. Each run's
+detected assertion lines are recorded in `launcher-result.json`. The
+success return is compiled from `common/engine_launcher_api.h` into
+`runtime-constants.json`: Source's `RUN_OK` is currently **3**, not Unix status 0.
+Only that value plus execution of the queued marker counts as a successful
+startup/quit probe. The Debug timeout allows up to 300 seconds for a fresh
+sound-cache build; Release allows 120 seconds.
+
+The tier1 fixture checks exact IEEE float wire bytes at all 32 starting bit
+offsets and reads them through both readers. Cases include negative zero,
+subnormal values, infinities and a NaN payload. Raw copies also cover all source
+and destination byte alignments, partial bytes, word boundaries and surrounding
+canaries; explicit reference bytes check the 32/64/32-bit Long/LongLong/Float
+wire layout:
+
+```sh
+python3 devtools/test_tier1_macos.py --configuration Debug
+python3 devtools/test_stdshaders_macos.py --configuration Debug --launcher --with-server
+# Repeat with --configuration Release after rebuilding its dependencies.
+```
+
+Both configurations now pass the complete-module startup/quit probe with no
+runtime assertions. The profile logs confirm completion of server `DLLInit`,
+client `Init` and game-system `PostInit` before the queued echo and normal
+`RUN_OK` exit. Rebuild matchmaking too: besides engine and the game DLLs, it is
+the other staged module that contains its own packed-buffer implementation.
+
+This verifies initialization and exit with the real game data. Menu rendering,
+GPU shader compatibility and map loading remain unverified. Shutdown still logs
+nonfatal resource/cleanup warnings (including three remaining VGUI panels in
+Debug); passing this probe does not establish leak-free teardown.
 
 ## Bootstrap implementation
 

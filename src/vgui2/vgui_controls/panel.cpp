@@ -3382,7 +3382,7 @@ void Panel::RequestFocus(int direction)
 //-----------------------------------------------------------------------------
 void Panel::OnRequestFocus(VPANEL subFocus, VPANEL defaultPanel)
 {
-	CallParentFunction(new KeyValues("OnRequestFocus", "subFocus", subFocus, "defaultPanel", defaultPanel));
+	CallParentFunction(new KeyValues("OnRequestFocus", "subFocus", ivgui()->PanelToHandle( subFocus ), "defaultPanel", ivgui()->PanelToHandle( defaultPanel )));
 }
 
 //-----------------------------------------------------------------------------
@@ -5561,6 +5561,13 @@ void Panel::OnMessage(const KeyValues *params, VPANEL ifromPanel)
 							typedef void (Panel::*MessageFunc_HandleConstCharPtr_t)(VPANEL, const wchar_t *);
 							VPANEL vp = ivgui()->HandleToPanel( param1->GetInt() );
 							(this->*((MessageFunc_HandleConstCharPtr_t)pMap->func))( vp, param2->GetWString() );
+						}
+						else if ( (DATATYPE_HANDLE == pMap->firstParamType) && (DATATYPE_HANDLE == pMap->secondParamType) )
+						{
+							typedef void (Panel::*MessageFunc_HandleHandle_t)(VPANEL, VPANEL);
+							VPANEL vp1 = ivgui()->HandleToPanel( param1->GetInt() );
+							VPANEL vp2 = ivgui()->HandleToPanel( param2->GetInt() );
+							(this->*((MessageFunc_HandleHandle_t)pMap->func))( vp1, vp2 );
 						}
 						else
 						{
