@@ -108,6 +108,7 @@
 #include "vfadeouttoeconui.h"
 #include "materialsystem/materialsystem_config.h"
 #include "utlmap.h"
+#include "../gcsdk/steamextra/rtime.h"
 
 #if defined( PORTAL2_PUZZLEMAKER )
 #include "gc_clientsystem.h"
@@ -116,7 +117,6 @@
 #include "vratemapdialog.h"
 #include "vplaytestdemosdialog.h"
 #include "vplaytestuploadwait.h"
-#include "../gcsdk/steamextra/rtime.h"
 #include "vpuzzlemakermenu.h"
 #include "vpuzzlemakermychambers.h"
 #include "vpuzzlemakerexitconfirmation.h"
@@ -2521,7 +2521,7 @@ void CBaseModPanel::OnEvent( KeyValues *pEvent )
 					CUIGameData::Get()->OpenWaitScreen( szWaitScreenText, 0.0f, pSettings );
 
 					KeyValues *kvParamsMigrate = new KeyValues( "MigrateHostToClient" );
-					kvParamsMigrate->SetUint64( "session", (uint64)(uint32)pIMatchSession );
+					kvParamsMigrate->SetPtr( "session", pIMatchSession );
 					kvParamsMigrate->SetUint64( "clxuid", clxuid );
 					this->PostMessage( this, kvParamsMigrate );
 					return;
@@ -2580,7 +2580,7 @@ void CBaseModPanel::OnKeyCodePressed( KeyCode code )
 void CBaseModPanel::MigrateHostToClient( KeyValues *params )
 {
 	IMatchSession *pIMatchSession = g_pMatchFramework->GetMatchSession();
-	if ( !pIMatchSession || ( (uint64)(uint32)pIMatchSession != params->GetUint64( "session" ) ) )
+	if ( !pIMatchSession || ( pIMatchSession != params->GetPtr( "session" ) ) )
 		return;
 
 	// Relinquish the host rights
@@ -5476,7 +5476,9 @@ void CBaseModPanel::Steam_OnEnumerateWorkshopFiles( RemoteStorageEnumerateWorksh
 		}
 		ConColorMsg( rgbaCommunityDebug, "-------END MY HISTORY\n" );
 
+#if defined( PORTAL2_PUZZLEMAKER )
 		g_CommunityCoopManager.Dev_SpewParterHistory();
+#endif // PORTAL2_PUZZLEMAKER
 	}
 		
 	// Work through all the returned entries we received
@@ -5494,12 +5496,14 @@ void CBaseModPanel::Steam_OnEnumerateWorkshopFiles( RemoteStorageEnumerateWorksh
 				continue;
 			}
 
+#if defined( PORTAL2_PUZZLEMAKER )
 			// Filter out maps that the partner has already visited
 			if ( g_CommunityCoopManager.IsInPartnerHistoryQueue( fileID ) )
 			{
 				if( cm_community_debug_spew.GetBool() ) ConColorMsg( rgbaCommunityDebug, "DISCARDED - Already in THEIR history\n");
 				continue;
 			}
+#endif // PORTAL2_PUZZLEMAKER
 		}
 
 		if( cm_community_debug_spew.GetBool() ) ConColorMsg( rgbaCommunityDebug, "ACCEPTED\n");

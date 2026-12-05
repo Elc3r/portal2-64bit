@@ -1735,6 +1735,70 @@ reports are recorded in `build/predictioncopy-tests/client-build-results.json`.
 The client has not yet linked or loaded; actual wall/physics gameplay remains
 unverified.
 
+## Intel client build and module loading
+
+The remaining eight `basemodpanel.cpp` compile errors are fixed. The local
+`MigrateHostToClient` KeyValues message now stores and compares a full-width
+pointer with `SetPtr`/`GetPtr`; the XUID remains a 64-bit integer. The existing
+GCSDK `CRTime` header is available to workshop code outside PuzzleMaker, and the
+two community co-op manager references now follow the same PuzzleMaker guard
+as the manager's declaration and implementation. This does not enable the
+editor or supply a replacement co-op manager.
+
+The generated standalone client project links 20 external static archives from
+shared `lib/{public,common}/osx64` paths. Those paths can otherwise contain a
+mixture of Debug and Release products. The build helper reads the generated
+project's actual archive references, publishes the selected configuration's
+existing products, and checks their SHA-256 hashes after the build. PNG and
+GCSDK remain native dependencies in the generated project. Build only one
+configuration at a time; the publication paths are still shared. This helper
+requires the dependency products to have been built already.
+
+After changing `particles.cpp`, rebuild its archive and dependencies first:
+
+```sh
+xcodebuild -quiet -jobs 8 -project particles_osx64.xcodeproj -scheme All \
+  -configuration Release -derivedDataPath build/xcode-intel \
+  -destination 'generic/platform=macOS' CODE_SIGNING_ALLOWED=NO \
+  GCC_WARN_INHIBIT_ALL_WARNINGS=YES build
+python3 devtools/build_client_macos.py --configuration Release --errors-only
+python3 devtools/test_client_macos.py --configuration Release
+python3 devtools/test_particles_macos.py --configuration Release --with-blobulator
+```
+
+Repeat these commands with `Debug` for that configuration. For an Xcode GUI
+build, run `devtools/build_client_macos.py --configuration Debug --prepare-only`
+(or `Release`) before building the matching client configuration. The optional
+`--errors-only` flag suppresses compiler warnings only for that build invocation;
+the standalone CPU tests retain normal warning settings.
+
+Both configurations build an x86-64 `client.dylib`. The client fixture loads it
+with immediate symbol binding, resolves `VClient016`, render-target, prediction
+and shared-appsystem interfaces, rejects an unknown interface, and enumerates
+270 unique network classes including the Portal player and projected wall.
+Its shared-system declarations request `VSoundEmitter003` and
+`SceneFileCache002`. The fixture exits normally with the module still loaded,
+so static destruction is exercised too.
+
+That exit exposed a particle-manager lifetime bug: the legacy client manager
+could uncache sheets after the newer static manager's members had been
+destroyed. The newer manager now clears its global pointer when it is destroyed,
+and the legacy manager checks that pointer before uncaching. Both load tests
+now complete normal process teardown without a crash. The real particle CPU
+tests also pass with Blobulator registration and binary/text PCF simulation.
+
+The separate local-message test checks copied KeyValues messages with a real
+pointer above 4 GiB, differences in the upper pointer bits, null sessions and
+64-bit XUID preservation. It also checks the actual linked GCSDK clock against
+system time. Both client fixtures pass without assertions in Debug and Release.
+Build commands and dependency hashes are recorded in
+`build/client-build/{Debug,Release}/report.json`; client test commands and exit
+codes are in `build/client-tests/{Debug,Release}/report.json`.
+
+This verifies client compilation, linking, module loading, factory registration
+and process teardown before `Connect`/`Init`. Engine startup with this client,
+rendering, maps, gameplay and live workshop/session migration remain unverified.
+
 ## Bootstrap implementation
 
 Compatibility changes in this directory affect VPC's private copies of tier0,

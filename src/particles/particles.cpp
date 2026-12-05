@@ -3538,6 +3538,11 @@ CParticleSystemMgr::~CParticleSystemMgr()
 		delete m_pParticleSystemDictionary;
 		m_pParticleSystemDictionary = NULL;
 	}
+	// Static clients may shut down after this manager's members are destroyed.
+	if ( g_pParticleSystemMgr == this )
+	{
+		g_pParticleSystemMgr = NULL;
+	}
 }
 
 

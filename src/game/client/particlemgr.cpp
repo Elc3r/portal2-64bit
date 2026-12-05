@@ -1036,7 +1036,10 @@ void CParticleMgr::Term()
 	}
 	m_SubTextureGroups.PurgeAndDeleteElements();
 
-	g_pParticleSystemMgr->UncacheAllParticleSystems();
+	if ( g_pParticleSystemMgr )
+	{
+		g_pParticleSystemMgr->UncacheAllParticleSystems();
+	}
 	if ( m_pMaterialSystem )
 	{
 		m_pMaterialSystem->UncacheUnusedMaterials();
