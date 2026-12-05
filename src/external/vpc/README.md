@@ -1897,6 +1897,62 @@ stage. The server has not yet linked or loaded. Full-build diagnostics and
 links to the successful checks are recorded in
 `build/ai-taskfailure-tests/server-build-results.json`.
 
+## Further Intel server pointer and cache fixes
+
+Physics-wind noise now takes the object address modulo 15 at native width and
+converts only the bounded result to `int`, keeping the resulting noise factor
+in the intended 5..19 range. Dust-color initialization explicitly converts
+the integer alpha to its existing eight-bit color channel. Neither path adds
+a replacement physics implementation or changes the color storage layout.
+
+`QueryCacheKey_t::ComputeHashIndex` had an array-indexing bug: it added the
+address of `m_nOffsetMode` on every iteration. It now adds `m_nOffsetMode[i]`.
+Matching keys therefore retain the same bucket when copied to another address.
+The update-interval bit pattern is copied into a `uint32` with `memcpy`, keeping
+the existing hash input without a type-punned float read. Cache matching,
+tracing and asynchronous update algorithms remain as before.
+
+The server's interned classname hash now hashes a native-width address. Global
+and per-entity output lookup apply datamap offsets directly to byte pointers.
+Water-touch events decode their integer contents-mask payload through `intp`;
+the actual producers in `physics.cpp` pass the mask in the opaque event value.
+The variant-to-string compile-time check expects pointer-sized `string_t`,
+following the local older port; its formatting and save descriptions are
+unchanged. The Debug think-callback check also expects the GNU/PS3
+member-function-pointer representation to span two native pointer words,
+consistently with the earlier server touch/use/blocked checks.
+
+```sh
+python3 devtools/test_querycache_macos.py --configuration Release
+python3 devtools/test_querycache_macos.py --configuration Debug
+```
+
+Both Intel CPU fixtures compile the actual query-cache and base entity-list
+sources with the generated server settings and normal compiler warnings. They
+use a real, empty `CBaseEntityList`; no live entities, traces or update jobs are
+created. Unused trace/update functions are dead-stripped, while the actual
+hashing, matching and cache ConVar remain linked.
+
+Tests pass without assertions for keys with one, two and three active points,
+32 heap copies per key above 4 GiB, every active offset mode, ignored inactive
+slots, and distinct trace masks that intentionally share a bucket. Commands
+and successful runtime results are in
+`build/querycache-tests/{Debug,Release}/report.json`. Wind simulation, dust
+rendering, live entity-output lookup, water events and full cache tracing are
+unverified. A separate Release regression check reproducing the older fork's
+pointer-width-only array cast fails at the copied-key hash check as expected;
+its diagnostic is in `build/querycache-tests/Release/before-fix/report.json`.
+
+Both full server configurations now compile all seven changed translation
+units and stop at `game/server/ai_squad.cpp:128`. Its `DEFINE_BITSTRING` macro
+in `game/shared/saverestore_bitstring.h` initializes the datamap's integer
+offset with an unconverted `size_t` from `offsetof`, which C++11 rejects.
+That save-description macro remains unchanged in this stage. The server has
+not yet linked or loaded. Full-build diagnostics, current object timestamps,
+source hashes and test-report references are stored in
+`build/querycache-tests/server-build-results.json`, with copies of both build
+logs alongside it.
+
 ## Bootstrap implementation
 
 Compatibility changes in this directory affect VPC's private copies of tier0,
