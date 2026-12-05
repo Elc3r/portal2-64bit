@@ -1660,6 +1660,81 @@ consumers and runtime-test results. It distinguishes Xcode-built objects from
 isolated compilations with the real generated settings (the impact-effect
 consumer and the latest Debug detail-object change).
 
+## Intel projected-wall pointer prediction
+
+The projected wall's active `CPhysCollide *` now uses an opaque
+`FIELD_CHARACTER` array with exactly `sizeof(CPhysCollide *)` elements in its
+local prediction table. The constructor initializes it to null; history lookup
+validates the flattened byte-field count/size and copies `sizeof(pointer)` back
+into a pointer variable. The compile-time size check now checks the byte-array
+representation. No pointer is sent over the network, and existing field-type
+IDs and the public datamap layout are unchanged.
+
+The existing byte-array prediction path already copies and compares every byte.
+Its packed storage may be unaligned, so history lookup uses `memcpy`. Two bugs
+exposed by this layout are also fixed in the real `CPredictionCopy` backend:
+
+- Copy runs must be contiguous in both normal and packed layouts. A packed-only
+  alignment gap now ends the run, preventing the following field from being
+  written at the wrong packed offset.
+- Field description/comparison now uses destination offsets for the destination
+  and source offsets for the source, rather than swapping these when one side
+  is packed.
+
+```sh
+python3 devtools/test_predictioncopy_macos.py --configuration Release
+python3 devtools/test_predictioncopy_macos.py --configuration Debug
+```
+
+The standalone fixture compiles the actual `game/shared/predictioncopy.cpp`
+using the selected configuration's most recently generated client C++ response
+file and links the real mathlib/tier2/tier1/interfaces and tier0/vstdlib products.
+A test-only prefix leaves its ConVars/backend intact but does not register the
+entity-inspection console command; the unused command body is dead-stripped.
+The fixture provides a real clock and null model/entity services, which the
+covered byte/int/float paths do not call. It does not instantiate a game wall,
+create physics collisions or run the engine.
+
+Both Intel fixtures pass without assertions: a real address above 4 GiB survives
+packing/history lookup/restoration, a change only in the upper 32 bits is
+reported, null round trips clear all bytes, and packed alignment gaps/object
+padding/buffer guards remain untouched. Tests cover all four copy layouts,
+local/network/all copy groups and all three comparison/description operations.
+Commands and successful runtime results are stored in
+`build/predictioncopy-tests/{Debug,Release}/report.json`.
+
+Subsequent client compilation also fixes bounded member-offset conversions in
+the paint-power, sound-patch and instructor-symbol descriptor macros, consistently
+with the existing `int` metadata offset. Base-animation model locking/unlocking
+now decodes the packed 16-bit virtual-model handle through `uintp` before masking.
+
+The full client checks used:
+
+```sh
+xcodebuild -project client_osx64.xcodeproj -scheme 'client (portal 2)' \
+  -configuration Release -derivedDataPath build/xcode-intel \
+  -destination 'generic/platform=macOS' CODE_SIGNING_ALLOWED=NO build
+xcodebuild -quiet -jobs 8 -project client_osx64.xcodeproj -scheme 'client (portal 2)' \
+  -configuration Debug -derivedDataPath build/xcode-intel \
+  -destination 'generic/platform=macOS' CODE_SIGNING_ALLOWED=NO \
+  GCC_WARN_INHIBIT_ALL_WARNINGS=YES build
+```
+
+The final Debug compile-error check suppresses warnings for that invocation to
+avoid minutes of Xcode printing repeated template/assert warnings. The CPU test
+fixtures use the normal generated settings. Required pointer-narrowing and
+C++11 initializer-narrowing errors were separately confirmed to remain errors
+with warning inhibition.
+
+Both full configurations now pass the changed source files and stop at the same
+eight errors in `basemodpanel.cpp`: session-pointer narrowing, `CRTime` visibility
+and references to the community co-op manager while PuzzleMaker is disabled.
+These UI paths remain unchanged in this stage. Current object timestamps,
+shared-header consumers, both error lists and links to the successful runtime
+reports are recorded in `build/predictioncopy-tests/client-build-results.json`.
+The client has not yet linked or loaded; actual wall/physics gameplay remains
+unverified.
+
 ## Bootstrap implementation
 
 Compatibility changes in this directory affect VPC's private copies of tier0,

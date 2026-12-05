@@ -857,8 +857,8 @@ void CPredictionCopy::DescribeFields( const CUtlVector< const datamap_t * > &vec
 		const byte * RESTRICT pOutputData;
 		const byte * RESTRICT pInputData;
 
-		fieldOffsetDest = pField->flatOffset[ m_nSrcOffsetIndex ];
-		fieldOffsetSrc	= pField->flatOffset[ m_nDestOffsetIndex ];
+		fieldOffsetDest = pField->flatOffset[ m_nDestOffsetIndex ];
+		fieldOffsetSrc	= pField->flatOffset[ m_nSrcOffsetIndex ];
 		fieldSize = pField->fieldSize;
 
 		pOutputData = (m_pDest + fieldOffsetDest );
@@ -1166,6 +1166,7 @@ static void BuildDataRuns( datamap_t *dmap )
 		int nRunStartField = 0;
 		int nCurrentRunStartOffset = 0;
 		int	nLastFieldEndOffset = 0;
+		int nLastPackedFieldEndOffset = 0;
 
 		CUtlVector< datarun_t > &vecRuns = runs->m_vecRuns;
 
@@ -1179,6 +1180,7 @@ static void BuildDataRuns( datamap_t *dmap )
 				nRunStartField = i;
 				nLastFieldEndOffset = offset;
 				nCurrentRunStartOffset = offset;
+				nLastPackedFieldEndOffset = td->flatOffset[ TD_OFFSET_PACKED ];
 			}
 
 			if ( td->fieldType == FIELD_EMBEDDED )
@@ -1187,7 +1189,8 @@ static void BuildDataRuns( datamap_t *dmap )
 				continue;
 			}
 
-			if ( nLastFieldEndOffset != offset )
+			// A run must be contiguous in both the object and the packed snapshot.
+			if ( nLastFieldEndOffset != offset || nLastPackedFieldEndOffset != td->flatOffset[ TD_OFFSET_PACKED ] )
 			{
 				datarun_t run;
 				run.m_nStartFlatField = nRunStartField;
@@ -1212,6 +1215,7 @@ static void BuildDataRuns( datamap_t *dmap )
 				nCurrentRunStartOffset = offset;
 			}
 			nLastFieldEndOffset = td->flatOffset[ TD_OFFSET_NORMAL ] + td->fieldSizeInBytes;
+			nLastPackedFieldEndOffset = td->flatOffset[ TD_OFFSET_PACKED ] + td->fieldSizeInBytes;
 		}
 
 		// Close off last run

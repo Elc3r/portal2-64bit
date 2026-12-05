@@ -201,7 +201,7 @@ private:
 // OMFG HACK: A macro to individually add embedded types from arrays because the current macros don't handle arrays of embedded types properly
 // OMFG TODO: Write a generic macro to work with templatized classes.
 #define DEFINE_EMBEDDED_ARRAY_ELEMENT( elementType, arrayName, arrayIndex )						\
-	{ FIELD_EMBEDDED, #arrayName"["#arrayIndex"]", offsetof(classNameTypedef, arrayName[arrayIndex]), 1, FTYPEDESC_SAVE | FTYPEDESC_KEY, NULL, NULL, NULL, &elementType::m_PredMap }
+	{ FIELD_EMBEDDED, #arrayName"["#arrayIndex"]", int(offsetof(classNameTypedef, arrayName[arrayIndex])), 1, FTYPEDESC_SAVE | FTYPEDESC_KEY, NULL, NULL, NULL, &elementType::m_PredMap }
 
 
 // OMFG HACK: Define the prediction table. The current macros don't work with templatized classes.

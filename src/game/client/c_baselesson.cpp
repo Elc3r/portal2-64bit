@@ -1023,7 +1023,7 @@ void CIconLesson::UpdateLocatorTarget( CLocatorTarget *pLocatorTarget, C_BaseEnt
 
 // Data desc
 #define DEFINE_GAMEINSTRUCTOR_SYMBOL(name) \
-	{ FIELD_CUSTOM, #name, offsetof(classNameTypedef,name), 1, FTYPEDESC_SAVE, NULL, GetGameInstructorSymbolSaveRestoreOps( ), NULL }
+	{ FIELD_CUSTOM, #name, int(offsetof(classNameTypedef,name)), 1, FTYPEDESC_SAVE, NULL, GetGameInstructorSymbolSaveRestoreOps( ), NULL }
 
 #define LESSON_VARIABLE_DATADESC_INFO( _varEnum, _varName, _varType ) \
 	DEFINE_FIELD( _varName, LessonParamTypeFromString( #_varType ) ),

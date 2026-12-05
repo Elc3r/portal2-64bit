@@ -101,7 +101,7 @@ BEGIN_PREDICTION_DATA( C_ProjectedWallEntity )
 	DEFINE_PRED_FIELD( m_vWorldSpace_WallMins, FIELD_FLOAT, FTYPEDESC_INSENDTABLE ),
 	DEFINE_PRED_FIELD( m_vWorldSpace_WallMaxs, FIELD_FLOAT, FTYPEDESC_INSENDTABLE ),
 
-	DEFINE_FIELD( m_pActiveCollideable, FIELD_INTEGER ), //there is no generic pointer field type. Use integer based on the assumption that it's the same size (compile time asserted below) and a memcpy
+	DEFINE_ARRAY( m_pActiveCollideable, FIELD_CHARACTER, sizeof( CPhysCollide * ) ), // Opaque process-local pointer bytes for prediction.
 	DEFINE_FIELD( m_flParticleUpdateTime, FIELD_FLOAT ),
 END_PREDICTION_DATA()
 
@@ -114,6 +114,7 @@ C_ProjectedWallEntity::C_ProjectedWallEntity()
 {
 	m_pBodyMaterial = NULL;
 	m_pSideRailMaterial = NULL;
+	m_pActiveCollideable = NULL;
 
 	for( int i = 0; i < PAINT_POWER_TYPE_COUNT; ++i )
 	{
@@ -986,7 +987,8 @@ void C_ProjectedWallEntity::PostDataUpdate( DataUpdateType_t updateType )
 			if( s_iActiveCollideableFlatFieldOffset == -1 )
 			{
 				const typedescription_t *tdPredictedCollideable = CPredictionCopy::FindFlatFieldByName( "m_pActiveCollideable", GetPredDescMap() );
-				Assert( (tdPredictedCollideable != NULL) && (tdPredictedCollideable->fieldType == FIELD_INTEGER) );
+				Assert( tdPredictedCollideable && tdPredictedCollideable->fieldType == FIELD_CHARACTER &&
+					tdPredictedCollideable->fieldSize == sizeof( CPhysCollide * ) && tdPredictedCollideable->fieldSizeInBytes == sizeof( CPhysCollide * ) );
 
 				if( tdPredictedCollideable )
 				{
@@ -1004,7 +1006,7 @@ void C_ProjectedWallEntity::PostDataUpdate( DataUpdateType_t updateType )
 				
 					//grab the pointer from the predicted frame
 					CPhysCollide *pPredictedCollide;
-					Q_memcpy( &pPredictedCollide, predictedFrame + s_iActiveCollideableFlatFieldOffset, sizeof( int ) );
+					Q_memcpy( &pPredictedCollide, predictedFrame + s_iActiveCollideableFlatFieldOffset, sizeof( pPredictedCollide ) );
 
 					if( pPredictedCollide )
 					{
@@ -1254,7 +1256,7 @@ void C_ProjectedWallEntity::ProjectWall( void )
 		// use that bounding area as localspace size
 		SetSize( vSetMins, vSetMaxs );
 
-		COMPILE_TIME_ASSERT( FIELD_SIZE( FIELD_INTEGER ) == sizeof( CPhysCollide * ) );
+		COMPILE_TIME_ASSERT( FIELD_SIZE( FIELD_CHARACTER ) * sizeof( CPhysCollide * ) == sizeof( m_pActiveCollideable ) );
 		m_pActiveCollideable = m_WallCollideables[iValidIndex].pCollideable;
 	}
 
