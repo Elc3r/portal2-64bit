@@ -1,0 +1,13 @@
+{
+  "source_checkout": "https://github.com/Elc3r/source-engine",
+  "upstream": "https://github.com/lieff/minimp3",
+  "files": {
+    "minimp3.h": "d8c6b204151cf45c481e7f290f7c4a85a8710995d9de4147637cc35f942fdf6d",
+    "minimp3_ex.h": "ff39ad4e7664ebae23765fd07cdcb6432c7d73ff0e50d6ee8ce9307ee592d418",
+    "LICENSE": "6a1ee543e5282cd9061881edf462e6fdab181f328da71fc2c9a6950a80e94d01"
+  },
+  "dependency_repository_commit": "c5b901ecef515ea068fa8b8a19ca5cd5353905cb",
+  "source_engine_commit": "158e32aef945977623a45666a4e548f737796d96",
+  "dependency_repository": "https://github.com/nillerusr/source-thirdparty",
+  "dependency_path": "minimp3"
+}

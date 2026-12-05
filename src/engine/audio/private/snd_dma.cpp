@@ -744,11 +744,19 @@ void VAudioInit()
 			g_pFileSystem->GetLocalCopy( "mss32.dll" ); // vaudio_miles.dll will load this...
 		}
 		
+#if defined(OSX) && defined(PLATFORM_64BITS)
+		g_pVAudioModule = FileSystem_LoadModule( "vaudio_minimp3" );
+#else
 		g_pVAudioModule = FileSystem_LoadModule( "vaudio_miles" );
+#endif
 		if ( g_pVAudioModule )
 		{
 			CreateInterfaceFn vaudioFactory = Sys_GetFactory( g_pVAudioModule );
 			vaudio = (IVAudio *)vaudioFactory( VAUDIO_INTERFACE_VERSION, NULL );
+#if defined(OSX) && defined(PLATFORM_64BITS)
+			if ( vaudio )
+				DevMsg( "VAudio: using native minimp3 decoder\n" );
+#endif
 		}
 	}
 }

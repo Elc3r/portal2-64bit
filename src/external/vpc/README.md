@@ -2560,13 +2560,68 @@ Debug and Release builds and regression checks pass; graphical verification
 here covers Release only. It does not establish full gameplay, movement,
 save/load, later maps or Portal 2 physics compatibility.
 
-Known remaining runtime issues include voice WAV playback failing with
-`Can't create mixer` (the runtime also lacks `vaudio_miles`), some missing
+At that stage, remaining runtime issues included voice WAV playback failing
+with `Can't create mixer` (the runtime also lacked `vaudio_miles`), some missing
 materials and the previously documented provisional vphysics extensions.
+The MP3 speech stage below addresses that voice playback failure.
 No additional physics stubs were introduced by this stage. Commands, build
 results, model checks, source/product hashes and debugger logs are saved under
 ignored `build/studio-porting`; `verification-final.json` records this probe's
 scope and outcome.
+
+## Intel MP3 speech decoding
+
+The Steam `sound/vo/announcer/openingexercise01.wav` and `02.wav` assets are
+raw MP3 streams despite their filenames. The previous native runtime could
+play PCM audio but could not create these MP3 mixers because it had no
+64-bit `vaudio_miles` provider.
+
+macOS x86-64 now loads `vaudio_minimp3` through the existing `VAudio002` ABI.
+Other platform selections retain the Miles project. VPC's native project
+selection and the `port`/`everything` groups include the new provider. The minimp3 headers and
+CC0 license are copied unchanged from the local `source-engine` port at
+`158e32ae`, with hashes in `thirdparty/minimp3/source-reference.json`.
+The wrapper retains Portal 2's complete interface; its Miles device entry
+points report that a Miles device is unavailable. The macOS engine continues
+using its existing AudioQueue device and only calls the MP3 decoder methods.
+
+Each decoder owns its stream buffers and releases them on failure and normal
+teardown. Providers are heap-owned because `S_Shutdown` deletes them before
+unloading the module. Reads preserve the signed byte-offset callback ABI,
+coalesce short input reads, and bound PCM output to complete frames. Saved
+positions use consumed compressed bytes rather than the input read-ahead
+cursor or decoded sample indices. Rewind restores the initial audio offset
+and encoder delay for ID3/Xing-tagged MP3 files.
+
+```sh
+./devtools/bin/vpc /osx64 +tier0 +tier1 +interfaces +vstdlib +vaudio_minimp3 \
+  /mksln vaudio_minimp3_osx64 /nop4add
+xcodebuild -project vaudio_minimp3_osx64.xcodeproj -scheme All \
+  -configuration Release -derivedDataPath build/xcode-intel \
+  -destination 'generic/platform=macOS' CODE_SIGNING_ALLOWED=NO build
+python3 devtools/test_vaudio_minimp3_macos.py --configuration Release
+# Repeat the build and test with Debug, and rebuild engine for each configuration.
+```
+
+The test uses an independent installed FFmpeg CLI (`--ffmpeg` can select it)
+to generate reference PCM and a tagged stereo fixture. Actual Steam speech
+is extracted into ignored build output with VPK length/CRC checks; game data
+is unchanged. Both configurations decode both voices and the stereo fixture
+with the same sample counts as FFmpeg and a maximum PCM difference of one
+16-bit quantization step. The fixture also exercises partial reads, bounded
+output, EOF, invalid input, compressed-byte seeks, rewind and normal provider
+and module teardown. Reports and decoded samples remain under
+`build/vaudio-tests/<configuration>`.
+
+The Release first-map probe loads the new provider and the native AudioQueue
+device, reaches `Map Load Complete`, and starts active sound channels for
+`openingexercise01` through `08` without the former mixer-creation failure.
+`snd_showstart` diagnostics are emitted after successful mixer creation;
+these are actual active-channel reports, not merely requested sound events.
+The isolated probe uses `sv_cheats 1` only to enable that diagnostic cvar.
+Logs and the verification report remain under ignored `build/audio-porting`.
+This change covers in-game MP3 sounds; the separate, unavailable Speex voice-chat
+codec is not provided by this module, and existing physics limitations remain.
 
 ## Bootstrap implementation
 
