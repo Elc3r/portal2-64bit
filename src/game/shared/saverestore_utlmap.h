@@ -40,20 +40,20 @@ public:
 				NULL, 
 				NULL,
 				pKeyDatamap,
-				sizeof(KEY_TYPE),
+				int(sizeof(typename UTLMAP::KeyType_t)),
 			},
 			
 			{
 				(fieldtype_t)FIELD_TYPE, 
 				"T", 
-				offsetof(typename UTLMAP::Node_t, elem),
+				int(offsetof(typename UTLMAP::Node_t, elem)),
 				1, 
 				FTYPEDESC_SAVE, 
 				NULL, 
 				NULL, 
 				NULL,
 				pFieldDatamap,
-				sizeof(FIELD_TYPE),
+				int(sizeof(typename UTLMAP::ElemType_t)),
 			}
 		};
 		
@@ -105,20 +105,20 @@ public:
 				NULL, 
 				NULL,
 				pKeyDatamap,
-				sizeof(KEY_TYPE),
+				int(sizeof(typename UTLMAP::KeyType_t)),
 			},
 			
 			{
 				(fieldtype_t)FIELD_TYPE, 
 				"T", 
-				offsetof(typename UTLMAP::Node_t, elem),
+				int(offsetof(typename UTLMAP::Node_t, elem)),
 				1, 
 				FTYPEDESC_SAVE, 
 				NULL, 
 				NULL, 
 				NULL,
 				pFieldDatamap,
-				sizeof(FIELD_TYPE),
+				int(sizeof(typename UTLMAP::ElemType_t)),
 			}
 		};
 		
@@ -190,7 +190,7 @@ public:
 //-------------------------------------
 
 #define DEFINE_UTLMAP(name,keyType,fieldtype) \
-	{ FIELD_CUSTOM, #name, offsetof(classNameTypedef,name), 1, FTYPEDESC_SAVE, NULL, CUtlMapDataopsInstantiator<keyType, fieldtype>::GetDataOps(&(((classNameTypedef *)0)->name)), NULL }
+	DEFINE_CUSTOM_FIELD( name, ( CUtlMapDataopsInstantiator<keyType, fieldtype>::GetDataOps(&(((classNameTypedef *)0)->name)) ) )
 
 
 #endif // SAVERESTORE_UTLMAP_H

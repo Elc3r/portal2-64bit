@@ -748,7 +748,7 @@ Obstacle_t CAI_PlaneSolver::AddGlobalObstacle( const Vector &center, float radiu
 
 void CAI_PlaneSolver::RemoveGlobalObstacle( Obstacle_t hObstacle )
 {
-	s_GlobalObstacles.Remove( (int)hObstacle );
+	s_GlobalObstacles.Remove( (intp)hObstacle );
 }
 
 void CAI_PlaneSolver::RemoveGlobalObstacles( void )
@@ -758,7 +758,7 @@ void CAI_PlaneSolver::RemoveGlobalObstacles( void )
 
 bool CAI_PlaneSolver::IsSegmentBlockedByGlobalObstacles( const Vector &vecStart, const Vector &vecEnd )
 {
-	for ( int i = s_GlobalObstacles.Head(); i != s_GlobalObstacles.InvalidIndex(); i = s_GlobalObstacles.Next( i ) )
+	for ( intp i = s_GlobalObstacles.Head(); i != s_GlobalObstacles.InvalidIndex(); i = s_GlobalObstacles.Next( i ) )
 	{
 		const CircleObstacles_t& obstacle = s_GlobalObstacles[i];
 		if ( obstacle.type == AIMST_MOVE )
@@ -895,7 +895,7 @@ bool CAI_PlaneSolver::GenerateCircleObstacleSuggestions( const AILocalMoveGoal_t
 	m_Obstacles.RemoveAll();
 
 	// Global obstacles
-	for ( int i = s_GlobalObstacles.Head(); i != s_GlobalObstacles.InvalidIndex(); i = s_GlobalObstacles.Next( i ) )
+	for ( intp i = s_GlobalObstacles.Head(); i != s_GlobalObstacles.InvalidIndex(); i = s_GlobalObstacles.Next( i ) )
 	{
 		if ( GenerateCircleObstacleSuggestion( s_GlobalObstacles[i], moveGoal, probeDist, npcLoc, radiusNpc ) )
 		{

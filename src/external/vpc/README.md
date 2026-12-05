@@ -2058,6 +2058,62 @@ snapshots, source/header hashes, the current Debug object, the isolated
 Release compiler check and runtime-test report references are recorded in
 `build/ai-senses-iterator-tests/server-build-results.json`.
 
+## Intel map metadata and global obstacle handles
+
+`DEFINE_UTLMAP` and `DEFINE_STDSTRING` now delegate to the common
+`DEFINE_CUSTOM_FIELD` macro. Map-node value offsets use the same explicit
+integer conversion as the other datamap helpers. Both save and restore now
+describe the actual `KeyType_t` and `ElemType_t` byte sizes; the previous
+`sizeof(KEY_TYPE)`/`sizeof(FIELD_TYPE)` expressions measured integer field-type
+codes, including a four-byte size for a native eight-byte string key.
+Field names, types, save flags, traversal order and insertion behavior remain
+unchanged.
+
+Global plane-solver obstacles use `CUtlFixedLinkedList`, whose indices are
+native node addresses. Removal and both global-list loops now retain `intp`
+indices throughout. The public opaque handle and invalid value are unchanged.
+
+```sh
+python3 devtools/test_utlmap_saverestore_macos.py --configuration Release
+python3 devtools/test_utlmap_saverestore_macos.py --configuration Debug
+python3 devtools/test_ai_obstacles_macos.py --configuration Release
+python3 devtools/test_ai_obstacles_macos.py --configuration Debug
+```
+
+Both configurations pass the map/string field-operation fixtures without
+assertions. They instantiate the real `CUtlMap` save/restore templates and
+`std::string` operations. Metadata-driven test streams snapshot node fields
+and strings to test native offsets, eight-byte keys, aligned embedded values
+with scalar/array fields, sorted traversal, independent source storage, empty
+maps, stream boundaries and neighboring owner guards above 4 GiB. These test
+streams do not implement or verify the engine's savegame file codec. A Release
+regression variant retaining the old field-type-code sizes, with its offset
+conversions already repaired, fails the native key-size check as expected.
+
+The obstacle fixtures compile actual `ai_planesolver.cpp`, initialize the real
+math library and exercise the real global list. Native handles above 4 GiB
+survive copying, middle-node removal, neighboring removals, node-storage reuse
+and remove-all. Real segment queries verify blocking/unblocking and preserve
+the existing nonblocking behavior of `AIMST_MOVE` suggestions. Both fixtures
+pass without assertions. They do not instantiate an NPC or run the movement
+solver's suggestion path.
+
+Successful commands and runtime results are in
+`build/utlmap-saverestore-tests/{Debug,Release}/report.json` and
+`build/ai-obstacles-tests/{Debug,Release}/report.json`; the metadata regression
+control is under `build/utlmap-saverestore-tests/Release/before-fix`.
+
+Both configurations pass the changed source/header compiler checks. An isolated
+Release compile also validates the current `ai_playerally.cpp` using the real
+generated settings (warnings inhibited for that diagnostic check only).
+Both full server builds now stop at `ai_networkmanager.cpp:1150`:
+`ThreadedBuildJob` returns `unsigned int`, while
+the existing `CreateSimpleThread` API expects a native-width `ThreadFunc_t`
+return value. That worker remains unchanged in this stage. The server has not
+yet linked or loaded. Full-build diagnostics and log snapshots, current
+consumer objects, source/header hashes and runtime-report references are in
+`build/utlmap-saverestore-tests/server-build-results.json`.
+
 ## Bootstrap implementation
 
 Compatibility changes in this directory affect VPC's private copies of tier0,

@@ -81,6 +81,6 @@ inline ISaveRestoreOps *GetStdStringDataOps()
 //-------------------------------------
 
 #define DEFINE_STDSTRING(name) \
-	{ FIELD_CUSTOM, #name, offsetof(classNameTypedef,name), 1, FTYPEDESC_SAVE, NULL, GetStdStringDataOps(), NULL }
+	DEFINE_CUSTOM_FIELD( name, GetStdStringDataOps() )
 
 #endif // STDSTRING_H
