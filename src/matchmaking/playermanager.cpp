@@ -997,8 +997,13 @@ void PlayerManager::OnGameUsersChanged()
 	}
 #else
 	#if !defined( NO_STEAM )
-// 	if ( !steamapicontext->SteamUser() )
-// 		return;
+	// Steam initialization can fail before the player manager connects.
+	// Keep the signed-in player list empty until a real Steam user exists.
+	if ( !steamapicontext->SteamUser() )
+	{
+		EnableFriendsUpdate( false );
+		return;
+	}
 	#endif
 
 	PlayerLocal * player = new PlayerLocal( 0 );

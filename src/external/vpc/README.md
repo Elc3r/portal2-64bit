@@ -2226,6 +2226,79 @@ the module loaded, like the launcher. Reports are under
 `soundemittersystem / VSoundEmitter003` and `scenefilecache / SceneFileCache002`;
 the scene cache and actual engine/server initialization still need verification.
 
+## Intel scene cache and combined game-module startup probe
+
+`scenefilecache` builds from its existing source and exports `SceneFileCache002`
+in Debug and Release. No replacement cache implementation or scene-data format
+conversion is needed. Generate its tier dependencies in the same project so
+the static libraries and runtime producers use the selected configuration:
+
+```sh
+./devtools/bin/vpc /osx64 +tier0 +tier1 +vstdlib +interfaces +scenefilecache /mksln scenefilecache_osx64 /nop4add /force
+xcodebuild -quiet -jobs 8 -project scenefilecache_osx64.xcodeproj -scheme All -configuration Release -derivedDataPath build/xcode-intel -destination 'generic/platform=macOS' CODE_SIGNING_ALLOWED=NO GCC_WARN_INHIBIT_ALL_WARNINGS=YES build
+python3 devtools/test_scenefilecache_macos.py --configuration Release
+# Repeat build and test with --configuration / -configuration Debug.
+```
+
+The fixture uses the real filesystem and cache DLL. A separate Python reader
+decodes the VSIF v3 image layout and Valve LZMA payloads using `struct` and
+Python's LZMA decoder. It compares all bytes of 69 scenes referenced by the
+local Portal 2 scripts: 67 compressed and two raw scenes, including summaries
+and sound-table references. Two synthetic entries also cover both compression
+paths. Checks include exact sizes, bounded prefix reads with surrounding
+canaries, case/slash/extension normalization, missing lookups, shutdown and
+reloading. Both configurations pass without runtime assertions. This tests
+cached scene data, not choreography playback or audio rendering.
+
+The real-image mount exposes only the independently decoded base
+`portal2/scenes/scenes.image`. Mounting the entire `portal2` directory would
+automatically add DLC overrides and compare different revisions. References,
+image hashes and successful reports are under
+`build/scenefilecache-tests/{Debug,Release}`; original game assets are read only.
+
+Connecting the real matchmaking framework without a Steam user exposed an
+existing null dereference in `PlayerLocal` construction. `OnGameUsersChanged`
+now checks `SteamUser()` after clearing old players, and disables friend updates
+while no user exists. It keeps the player list empty rather than synthesizing
+an identity. The real-manager regression sends repeated profile-change events
+before Steam initialization, and passes with the existing GCSDK/wire checks in
+both configurations:
+
+```sh
+python3 devtools/test_matchmaking_macos.py --configuration Release
+python3 devtools/test_matchmaking_macos.py --configuration Debug
+```
+
+The server fixture also accepts `--with-client`, loading the client first and
+then the server with the engine's actual `dlopen(..., RTLD_NOW)` scope. This
+passes in Release but currently reproduces a Debug crash during Protobuf static
+initialization (`OnShutdown` / `InitGeneratedPool` / `MutexLock`). The individual
+module checks from the preceding stage did not exercise this coexistence case.
+The failure is retained in `build/server-tests/Debug/with-client/report.json`;
+it must be resolved before claiming that Debug engine startup works.
+
+After the Steam-user guard, the Release launcher advances through the shared
+appsystem group into `Host_Init` and `CEngineVGui::Init`. A late process sample
+shows it staying in `VPanel::SetParent` during console parenting until the
+120-second timeout. The game-console parent interface still takes `int` while
+`VPANEL` is native width; this path needs further investigation. Release startup
+is also not a passing result, despite successful combined module loading.
+
+```sh
+python3 devtools/test_server_macos.py --configuration Release --with-client
+# Known failure while loading the second module:
+python3 devtools/test_server_macos.py --configuration Debug --with-client
+# Diagnostic integration probe; currently not a passing startup test:
+python3 devtools/test_stdshaders_macos.py --configuration Release --launcher --with-server
+```
+
+`--with-server` stages matching client/server DLLs and the scene cache in the
+existing asset sandbox. It requires a queued echo marker and clean quit after
+initialization, and reports crashes, assertions and timeouts as failures. Logs
+and results live under the existing `stdshaders-tests` hierarchy in a separate
+`with-server` directory. Successful cache/module checks do not establish full
+engine initialization, menu startup or map loading.
+
 ## Bootstrap implementation
 
 Compatibility changes in this directory affect VPC's private copies of tier0,
