@@ -14,7 +14,7 @@
 
 class CAI_BaseNPC;
 class CAI_Enemies;
-typedef int AI_TaskFailureCode_t;
+#include "ai_task.h"
 struct Task_t;
 
 //-----------------------------------------------------------------------------

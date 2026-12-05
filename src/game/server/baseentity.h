@@ -1079,7 +1079,7 @@ public:
 	ENTITYFUNCPTR TouchSet( ENTITYFUNCPTR func, char *name ) 
 	{ 
 #ifdef GNUC
-		COMPILE_TIME_ASSERT( sizeof(func) == 8 );
+		COMPILE_TIME_ASSERT( sizeof(func) == 2 * sizeof(void *) );
 #elif !defined( _PS3 )
 		COMPILE_TIME_ASSERT( sizeof(func) == 4 );
 #endif
@@ -1090,7 +1090,7 @@ public:
 	USEPTR	UseSet( USEPTR func, char *name ) 
 	{ 
 #ifdef GNUC
-		COMPILE_TIME_ASSERT( sizeof(func) == 8 );
+		COMPILE_TIME_ASSERT( sizeof(func) == 2 * sizeof(void *) );
 #elif !defined( _PS3 )
 		COMPILE_TIME_ASSERT( sizeof(func) == 4 );
 #endif
@@ -1101,7 +1101,7 @@ public:
 	ENTITYFUNCPTR	BlockedSet( ENTITYFUNCPTR func, char *name ) 
 	{ 
 #ifdef GNUC
-		COMPILE_TIME_ASSERT( sizeof(func) == 8 );
+		COMPILE_TIME_ASSERT( sizeof(func) == 2 * sizeof(void *) );
 #elif !defined( _PS3 )
 		COMPILE_TIME_ASSERT( sizeof(func) == 4 );
 #endif

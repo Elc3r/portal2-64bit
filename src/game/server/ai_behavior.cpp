@@ -30,7 +30,7 @@ BEGIN_SIMPLE_DATADESC( AIChannelScheduleState_t )
 	DEFINE_FIELD( fTaskStatus,			FIELD_INTEGER ),
 	DEFINE_FIELD( timeStarted,			FIELD_TIME ),
 	DEFINE_FIELD( timeCurTaskStarted,	FIELD_TIME ),
-	DEFINE_FIELD( taskFailureCode,		FIELD_INTEGER ),
+	DEFINE_CUSTOM_FIELD( taskFailureCode, g_pTaskFailureCodeSaveRestoreOps ),
 	DEFINE_FIELD( bScheduleWasInterrupted, FIELD_BOOLEAN ),
 END_DATADESC()
 

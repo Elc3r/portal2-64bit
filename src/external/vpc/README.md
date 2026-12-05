@@ -1835,6 +1835,68 @@ prints existing material-reference and Steam shutdown-trace warnings. Client
 remain beyond this boundary. The next required game module is the Portal 2
 server; the client also declares `SceneFileCache002` for later initialization.
 
+## Initial Intel Portal 2 server compilation
+
+Generate the server project with its existing GCSDK and PNG dependencies:
+
+```sh
+./devtools/bin/vpc /osx64 /portal2 +server +gcsdk +png /mksln server_osx64 /nop4add /force
+xcodebuild -quiet -jobs 8 -project server_osx64.xcodeproj -scheme 'server (portal 2)' \
+  -configuration Release -derivedDataPath build/xcode-intel \
+  -destination 'generic/platform=macOS' CODE_SIGNING_ALLOWED=NO \
+  GCC_WARN_INHIBIT_ALL_WARNINGS=YES build
+```
+
+The first shared AI/navigation header errors are fixed:
+
+- `AI_TaskFailureCode_t` and `MakeFailCode` retain a complete pointer-sized value.
+  The duplicate type declarations in component/navigation headers now include
+  the authoritative task header. Built-in numeric failure codes are unchanged.
+- The agent, NPC and behavior-channel save descriptions use real custom
+  save/restore operations for that runtime value. Numeric failures still write
+  exactly the original four-byte integer payload. Process-local diagnostic
+  pointers are saved as `FAIL_NO_TARGET`, without changing the live failure;
+  restore also discards out-of-range or negative legacy pointer-like integers.
+  Emptying/restoring a field overwrites its full native width.
+- Navigation visibility-pair hashing uses two `uintp` values and hashes their
+  full size, retaining the original pointer-plus-opposite-area-ID mixing. The
+  32-bit key stays eight bytes; the 64-bit key is sixteen. This follows the
+  older local port's full-width approach without its pointer arithmetic.
+- Debug entity callback checks now expect GNU member-function pointers to span
+  two native pointer words, preserving the check on both 32- and 64-bit hosts.
+
+The server's generated project input and generated Protobuf directory are
+ignored alongside the existing client equivalents.
+
+```sh
+python3 devtools/test_ai_taskfailure_macos.py --configuration Release
+python3 devtools/test_ai_taskfailure_macos.py --configuration Debug
+```
+
+Both CPU fixtures compile the actual `game/server/ai_task.cpp` with the selected
+configuration's generated server settings and normal compiler warnings. Unused
+NPC task-registration functions are dead-stripped. Integer-only `ISave`/`IRestore`
+test streams record the actual operations' four-byte payload; every other stream
+API aborts if called. Tests cover a readable diagnostic pointer above 4 GiB,
+every built-in numeric failure, path-failure classification, normalization of
+pointer diagnostics, invalid legacy saved values, full-width restore/empty and
+neighboring field guards. Commands and successful runtime results are in
+`build/ai-taskfailure-tests/{Debug,Release}/report.json`. These are field-operation
+tests, not an engine savegame round trip or live NPC behavior test.
+
+The changed agent/NPC/behavior save-description translation units also pass
+isolated syntax checks with their real server settings in both configurations;
+those diagnostic checks suppress warnings. Reports and logs are in
+`build/ai-taskfailure-tests/consumer-checks`. Navigation and callback changes
+pass the generated server compilation; runtime navigation is unverified.
+
+Both full server builds now pass the original shared-header errors and stop at
+`game/server/triggers.cpp:4963`, where physics-wind noise derives a small value
+by narrowing an object pointer to `int`. That path remains unchanged in this
+stage. The server has not yet linked or loaded. Full-build diagnostics and
+links to the successful checks are recorded in
+`build/ai-taskfailure-tests/server-build-results.json`.
+
 ## Bootstrap implementation
 
 Compatibility changes in this directory affect VPC's private copies of tier0,

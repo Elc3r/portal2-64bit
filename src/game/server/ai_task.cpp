@@ -46,6 +46,39 @@ const char * g_ppszTaskFailureText[] =
 	"Too frozen",									 // FAIL_FROZEN
 };
 
+// Diagnostic strings only live in the current process. Keep the saved field's
+// four-byte payload and restore policy independent of the runtime pointer width.
+class CTaskFailureCodeSaveRestoreOps : public CDefSaveRestoreOps
+{
+public:
+	void Save( const SaveRestoreFieldInfo_t &fieldInfo, ISave *pSave ) override
+	{
+		AI_TaskFailureCode_t code = *(AI_TaskFailureCode_t *)fieldInfo.pField;
+		int saved = ( code >= NO_TASK_FAILURE && code < NUM_FAIL_CODES ) ? (int)code : FAIL_NO_TARGET;
+		pSave->WriteInt( &saved );
+	}
+
+	void Restore( const SaveRestoreFieldInfo_t &fieldInfo, IRestore *pRestore ) override
+	{
+		int saved = pRestore->ReadInt();
+		*(AI_TaskFailureCode_t *)fieldInfo.pField =
+			( saved >= NO_TASK_FAILURE && saved < NUM_FAIL_CODES ) ? saved : FAIL_NO_TARGET;
+	}
+
+	bool IsEmpty( const SaveRestoreFieldInfo_t &fieldInfo ) override
+	{
+		return *(AI_TaskFailureCode_t *)fieldInfo.pField == NO_TASK_FAILURE;
+	}
+
+	void MakeEmpty( const SaveRestoreFieldInfo_t &fieldInfo ) override
+	{
+		*(AI_TaskFailureCode_t *)fieldInfo.pField = NO_TASK_FAILURE;
+	}
+};
+
+static CTaskFailureCodeSaveRestoreOps s_TaskFailureCodeSaveRestoreOps;
+ISaveRestoreOps *g_pTaskFailureCodeSaveRestoreOps = &s_TaskFailureCodeSaveRestoreOps;
+
 const char *TaskFailureToString( AI_TaskFailureCode_t code )
 {
 	const char *pszResult;

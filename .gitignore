@@ -25,3 +25,7 @@
 /matchmaking/matchmaking_osx64_portal2
 /game/client/client_osx64_portal2
 /game/client/client_osx32_portal2
+
+# Generated Portal 2 server project input and Protobuf messages
+/game/server/server_osx64_portal2
+/game/server/portal2/generated_proto/
