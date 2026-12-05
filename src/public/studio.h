@@ -88,6 +88,36 @@ struct studiohdr_t;
 //Adrian - Remove this when we completely phase out the old event system.
 #define NEW_EVENT_STYLE ( 1 << 10 )
 
+// Native pointer slots consume reserved disk bytes; their alignment stays four.
+#pragma pack( push, 4 )
+template < class T >
+struct ALIGN4 serializedstudioptr_t
+{
+	T* m_pData;
+#ifndef PLATFORM_64BITS
+	int32 padding;
+#endif
+
+	serializedstudioptr_t()
+	{
+		m_pData = NULL;
+		#if _DEBUG && !defined( PLATFORM_64BITS )
+			padding = 0;
+		#endif
+	}
+
+	inline operator       T*()             { return m_pData; }
+	inline operator const T*() const       { return m_pData; }
+
+	inline       T* operator->( )          { return m_pData; }
+	inline const T* operator->( ) const    { return m_pData; }
+
+	inline T* operator=( T* ptr )          { return m_pData = ptr; }
+
+} ALIGN4_POST;
+
+#pragma pack( pop )
+
 struct mstudiodata_t
 {
 	int		count;
@@ -1402,6 +1432,9 @@ private:
 };
 
 // skin info
+#ifdef PLATFORM_64BITS
+#pragma pack(push, 4)
+#endif
 struct mstudiotexture_t
 {
 	DECLARE_BYTESWAP_DATADESC();
@@ -1413,8 +1446,16 @@ struct mstudiotexture_t
 	mutable IMaterial		*material;  // fixme: this needs to go away . .isn't used by the engine, but is used by studiomdl
 	mutable void			*clientmaterial;	// gary, replace with client material pointer if used
 	
-	int						unused[10];
+	#ifdef PLATFORM_64BITS
+	int unused[8];
+#else
+	int unused[10];
+#endif
 };
+
+#ifdef PLATFORM_64BITS
+#pragma pack(pop)
+#endif
 
 // eyeball
 struct mstudioeyeball_t
@@ -1505,10 +1546,20 @@ struct mstudio_modelvertexdata_t
 	int					GetGlobalTangentIndex( int i ) const;
 
 	// base of external vertex data stores
-	const void			*pVertexData;
-	const void			*pTangentData;
+	#ifdef PLATFORM_64BITS
+	serializedstudioptr_t<const void> pVertexData;
+	serializedstudioptr_t<const void> pTangentData;
+#else
+	const void *pVertexData;
+	const void *pTangentData;
+#endif
+	const void *GetVertexData() const { return pVertexData; }
+	const void *GetTangentData() const { return pTangentData; }
 };
 
+#ifdef PLATFORM_64BITS
+#pragma pack(push, 4)
+#endif
 struct mstudio_meshvertexdata_t
 {
 	DECLARE_BYTESWAP_DATADESC();
@@ -1523,7 +1574,21 @@ struct mstudio_meshvertexdata_t
 	int					GetGlobalVertexIndex( int i ) const;
 
 	// indirection to this mesh's model's vertex data
-	const mstudio_modelvertexdata_t	*modelvertexdata;
+	#ifdef PLATFORM_64BITS
+	int index_ptr_modelvertexdata;
+#else
+	const mstudio_modelvertexdata_t *modelvertexdata;
+#endif
+	const mstudio_modelvertexdata_t *GetModelVertexData() const
+	{
+#ifdef PLATFORM_64BITS
+		const mstudio_modelvertexdata_t *result;
+		memcpy( &result, (const byte *)this + index_ptr_modelvertexdata, sizeof(result) );
+		return result;
+#else
+		return modelvertexdata;
+#endif
+	}
 
 	// used for fixup calcs when culling top level lods
 	// expected number of mesh verts at desired lod
@@ -1560,7 +1625,12 @@ struct mstudiomesh_t
 
 	mstudio_meshvertexdata_t vertexdata;
 
-	int					unused[8]; // remove as appropriate
+	#ifdef PLATFORM_64BITS
+	int unused[6];
+	const mstudio_modelvertexdata_t *real_modelvertexdata;
+#else
+	int unused[8]; // remove as appropriate
+#endif
 
 	mstudiomesh_t(){}
 private:
@@ -1604,12 +1674,20 @@ struct mstudiomodel_t
 
 	mstudio_modelvertexdata_t vertexdata;
 
-	int					unused[8];		// remove as appropriate
+	#ifdef PLATFORM_64BITS
+	int unused[6];
+#else
+	int unused[8]; // remove as appropriate
+#endif
 };
+
+#ifdef PLATFORM_64BITS
+#pragma pack(pop)
+#endif
 
 inline bool mstudio_modelvertexdata_t::HasTangentData( void ) const 
 {
-	return (pTangentData != NULL);
+	return (GetTangentData() != NULL);
 }
 
 inline int mstudio_modelvertexdata_t::GetGlobalVertexIndex( int i ) const
@@ -1628,7 +1706,7 @@ inline int mstudio_modelvertexdata_t::GetGlobalTangentIndex( int i ) const
 
 inline mstudiovertex_t *mstudio_modelvertexdata_t::Vertex( int i ) const 
 {
-	return (mstudiovertex_t *)pVertexData + GetGlobalVertexIndex( i );
+	return (mstudiovertex_t *)GetVertexData() + GetGlobalVertexIndex( i );
 }
 
 inline Vector *mstudio_modelvertexdata_t::Position( int i ) const 
@@ -1646,7 +1724,7 @@ inline Vector4D *mstudio_modelvertexdata_t::TangentS( int i ) const
 	// NOTE: The tangents vector is 16-bytes in a separate array
 	// because it only exists on the high end, and if I leave it out
 	// of the mstudiovertex_t, the vertex is 64-bytes (good for low end)
-	return (Vector4D *)pTangentData + GetGlobalTangentIndex( i );
+	return (Vector4D *)GetTangentData() + GetGlobalTangentIndex( i );
 }
 
 inline Vector2D *mstudio_modelvertexdata_t::Texcoord( int i ) const 
@@ -1666,7 +1744,7 @@ inline mstudiomodel_t *mstudiomesh_t::pModel() const
 
 inline bool mstudio_meshvertexdata_t::HasTangentData( void ) const
 {
-	return modelvertexdata->HasTangentData();
+	return GetModelVertexData()->HasTangentData();
 }
 
 inline const mstudio_meshvertexdata_t *mstudiomesh_t::GetVertexData( void *pModelData )
@@ -1674,9 +1752,14 @@ inline const mstudio_meshvertexdata_t *mstudiomesh_t::GetVertexData( void *pMode
 	// get this mesh's model's vertex data (allow for mstudiomodel_t::GetVertexData
 	// returning NULL if the data has been converted to 'thin' vertices)
 	this->pModel()->GetVertexData( pModelData );
+	#ifdef PLATFORM_64BITS
+	real_modelvertexdata = &( this->pModel()->vertexdata );
+	vertexdata.index_ptr_modelvertexdata = (const byte *)&real_modelvertexdata - (const byte *)&vertexdata;
+#else
 	vertexdata.modelvertexdata = &( this->pModel()->vertexdata );
+#endif
 
-	if ( !vertexdata.modelvertexdata->pVertexData )
+	if ( !vertexdata.GetModelVertexData()->GetVertexData() )
 		return NULL;
 
 	return &vertexdata;
@@ -1696,37 +1779,37 @@ inline int mstudio_meshvertexdata_t::GetModelVertexIndex( int i ) const
 
 inline int mstudio_meshvertexdata_t::GetGlobalVertexIndex( int i ) const
 {
-	return modelvertexdata->GetGlobalVertexIndex( GetModelVertexIndex( i ) );
+	return GetModelVertexData()->GetGlobalVertexIndex( GetModelVertexIndex( i ) );
 }
 
 inline Vector *mstudio_meshvertexdata_t::Position( int i ) const 
 {
-	return modelvertexdata->Position( GetModelVertexIndex( i ) ); 
+	return GetModelVertexData()->Position( GetModelVertexIndex( i ) );
 };
 
 inline Vector *mstudio_meshvertexdata_t::Normal( int i ) const 
 {
-	return modelvertexdata->Normal( GetModelVertexIndex( i ) ); 
+	return GetModelVertexData()->Normal( GetModelVertexIndex( i ) );
 };
 
 inline Vector4D *mstudio_meshvertexdata_t::TangentS( int i ) const
 {
-	return modelvertexdata->TangentS( GetModelVertexIndex( i ) );
+	return GetModelVertexData()->TangentS( GetModelVertexIndex( i ) );
 }
 
 inline Vector2D *mstudio_meshvertexdata_t::Texcoord( int i ) const 
 {
-	return modelvertexdata->Texcoord( GetModelVertexIndex( i ) ); 
+	return GetModelVertexData()->Texcoord( GetModelVertexIndex( i ) );
 };
 
 inline mstudioboneweight_t *mstudio_meshvertexdata_t::BoneWeights( int i ) const 
 {
-	return modelvertexdata->BoneWeights( GetModelVertexIndex( i ) ); 
+	return GetModelVertexData()->BoneWeights( GetModelVertexIndex( i ) );
 };
 
 inline mstudiovertex_t *mstudio_meshvertexdata_t::Vertex( int i ) const
 {
-	return modelvertexdata->Vertex( GetModelVertexIndex( i ) );
+	return GetModelVertexData()->Vertex( GetModelVertexIndex( i ) );
 }
 
 // a group of studio model data
@@ -2130,8 +2213,8 @@ struct vertexStreamFileHeader_t
 	DECLARE_BYTESWAP_DATADESC();
 	int		id;								// MODEL_STREAM_FILE_ID
 	int		version;						// MODEL_STREAM_FILE_VERSION
-	long	checksum;						// same as studiohdr_t, ensures sync
-	long	flags;							// flags
+	int32	checksum;						// same as studiohdr_t, ensures sync
+	int32	flags;							// flags
 	int		numVerts;						// number of vertices
 	int		uv2StreamStart;					// offset from base to uv2 stream
 	int		uv2ElementSize;					// size of each uv2 element
@@ -2169,7 +2252,7 @@ struct vertexFileHeader_t
 	DECLARE_BYTESWAP_DATADESC();
 	int		id;								// MODEL_VERTEX_FILE_ID
 	int		version;						// MODEL_VERTEX_FILE_VERSION
-	long	checksum;						// same as studiohdr_t, ensures sync
+	int32	checksum;						// same as studiohdr_t, ensures sync
 	int		numLODs;						// num of valid lods
 	int		numLODVertexes[MAX_NUM_LODS];	// num verts for desired root lod
 	int		numFixups;						// num of vertexFileFixup_t
@@ -2236,7 +2319,7 @@ inline const mstudio_modelvertexdata_t * mstudiomodel_t::GetVertexData( void *pM
 	vertexdata.pVertexData  = pVertexHdr->GetVertexData();
 	vertexdata.pTangentData = pVertexHdr->GetTangentData();
 
-	if ( !vertexdata.pVertexData )
+	if ( !vertexdata.GetVertexData() )
 		return NULL;
 
 	return &vertexdata;
@@ -2371,7 +2454,15 @@ struct studiohdr2_t
 	int m_nBoneFlexDriverIndex;
 	inline mstudioboneflexdriver_t *pBoneFlexDriver( int i ) const { Assert( i >= 0 && i < m_nBoneFlexDriverCount ); return (mstudioboneflexdriver_t *)(((byte *)this) + m_nBoneFlexDriverIndex) + i; }
 
+#ifdef PLATFORM_64BITS
+	mutable serializedstudioptr_t<void> runtimeVirtualModel;
+	mutable serializedstudioptr_t<void> runtimeAnimBlockModel;
+	mutable serializedstudioptr_t<void> runtimeVertexBase;
+	mutable serializedstudioptr_t<void> runtimeIndexBase;
+	int reserved[48];
+#else
 	int reserved[56];
+#endif
 };
 
 struct studiohdr_t
@@ -2380,7 +2471,7 @@ struct studiohdr_t
 	int					id;
 	int					version;
 
-	long				checksum;		// this has to be the same in the phy and vtx files to load!
+	int32				checksum;		// this has to be the same in the phy and vtx files to load!
 	
 	inline const char *	pszName( void ) const { if (studiohdr2index && pStudioHdr2()->pszName()) return pStudioHdr2()->pszName(); else return name; }
 	char				name[64];
@@ -2616,7 +2707,11 @@ struct studiohdr_t
 	const studiohdr_t	*FindModel( void **cache, char const *modelname ) const;
 
 	// implementation specific back pointer to virtual data
+	#ifdef PLATFORM_64BITS
+	int unused_virtualModel;
+#else
 	mutable void		*virtualModel;
+#endif
 	virtualmodel_t		*GetVirtualModel( void ) const;
 
 	// for demand loaded animation blocks
@@ -2625,7 +2720,11 @@ struct studiohdr_t
 	int					numanimblocks;
 	int					animblockindex;
 	inline mstudioanimblock_t *pAnimBlock( int i ) const { Assert( i > 0 && i < numanimblocks); return (mstudioanimblock_t *)(((byte *)this) + animblockindex) + i; };
+	#ifdef PLATFORM_64BITS
+	int unused_animblockModel;
+#else
 	mutable void		*animblockModel;
+#endif
 	byte *				GetAnimBlock( int i, bool preloadIfMissing = true ) const;
 	bool				hasAnimBlockBeenPreloaded( int i ) const;
 
@@ -2634,8 +2733,16 @@ struct studiohdr_t
 
 	// used by tools only that don't cache, but persist mdl's peer data
 	// engine uses virtualModel to back link to cache pointers
+	#ifdef PLATFORM_64BITS
+	int unused_pVertexBase;
+#else
 	void				*pVertexBase;
+#endif
+	#ifdef PLATFORM_64BITS
+	int unused_pIndexBase;
+#else
 	void				*pIndexBase;
+#endif
 
 	// if STUDIOHDR_FLAGS_CONSTANT_DIRECTIONAL_LIGHT_DOT is set,
 	// this value is used to calculate directional components of lighting 
@@ -2688,6 +2795,94 @@ struct studiohdr_t
 	// or add your stuff to studiohdr2_t. See NumSrcBoneTransforms/SrcBoneTransform for the pattern to use.
 	int					unused2[1];
 
+	void *VirtualModel() const
+	{
+#ifdef PLATFORM_64BITS
+		return studiohdr2index ? (void *)pStudioHdr2()->runtimeVirtualModel : NULL;
+#else
+		return virtualModel;
+#endif
+	}
+	void SetVirtualModel(void *ptr) const
+	{
+#ifdef PLATFORM_64BITS
+		if ( !studiohdr2index )
+		{
+			if ( ptr ) Error("Studio runtime pointer requires a secondary model header\n");
+			return;
+		}
+		pStudioHdr2()->runtimeVirtualModel = ptr;
+#else
+		const_cast<studiohdr_t *>(this)->virtualModel = ptr;
+#endif
+	}
+
+	void *AnimBlockModel() const
+	{
+#ifdef PLATFORM_64BITS
+		return studiohdr2index ? (void *)pStudioHdr2()->runtimeAnimBlockModel : NULL;
+#else
+		return animblockModel;
+#endif
+	}
+	void SetAnimBlockModel(void *ptr) const
+	{
+#ifdef PLATFORM_64BITS
+		if ( !studiohdr2index )
+		{
+			if ( ptr ) Error("Studio runtime pointer requires a secondary model header\n");
+			return;
+		}
+		pStudioHdr2()->runtimeAnimBlockModel = ptr;
+#else
+		const_cast<studiohdr_t *>(this)->animblockModel = ptr;
+#endif
+	}
+
+	void *VertexBase() const
+	{
+#ifdef PLATFORM_64BITS
+		return studiohdr2index ? (void *)pStudioHdr2()->runtimeVertexBase : NULL;
+#else
+		return pVertexBase;
+#endif
+	}
+	void SetVertexBase(void *ptr) const
+	{
+#ifdef PLATFORM_64BITS
+		if ( !studiohdr2index )
+		{
+			if ( ptr ) Error("Studio runtime pointer requires a secondary model header\n");
+			return;
+		}
+		pStudioHdr2()->runtimeVertexBase = ptr;
+#else
+		const_cast<studiohdr_t *>(this)->pVertexBase = ptr;
+#endif
+	}
+
+	void *IndexBase() const
+	{
+#ifdef PLATFORM_64BITS
+		return studiohdr2index ? (void *)pStudioHdr2()->runtimeIndexBase : NULL;
+#else
+		return pIndexBase;
+#endif
+	}
+	void SetIndexBase(void *ptr) const
+	{
+#ifdef PLATFORM_64BITS
+		if ( !studiohdr2index )
+		{
+			if ( ptr ) Error("Studio runtime pointer requires a secondary model header\n");
+			return;
+		}
+		pStudioHdr2()->runtimeIndexBase = ptr;
+#else
+		const_cast<studiohdr_t *>(this)->pIndexBase = ptr;
+#endif
+	}
+
 	studiohdr_t() {}
 
 private:
@@ -2696,6 +2891,16 @@ private:
 
 	friend struct virtualmodel_t;
 };
+
+
+COMPILE_TIME_ASSERT(sizeof(studiohdr_t) == 408);
+COMPILE_TIME_ASSERT(sizeof(studiohdr2_t) == 256);
+COMPILE_TIME_ASSERT(sizeof(mstudiobone_t) == 216);
+COMPILE_TIME_ASSERT(sizeof(mstudiotexture_t) == 64);
+COMPILE_TIME_ASSERT(sizeof(mstudiomesh_t) == 116);
+COMPILE_TIME_ASSERT(sizeof(mstudiomodel_t) == 148);
+COMPILE_TIME_ASSERT(sizeof(vertexFileHeader_t) == 64);
+COMPILE_TIME_ASSERT(sizeof(vertexStreamFileHeader_t) == 32);
 
 
 

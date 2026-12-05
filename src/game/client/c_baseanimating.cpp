@@ -971,7 +971,7 @@ void C_BaseAnimating::LockStudioHdr()
 
 			if ( pStudioHdrContainer && pStudioHdrContainer->GetVirtualModel() )
 			{
-				MDLHandle_t hVirtualModel = (MDLHandle_t)( (uintp)pStudioHdrContainer->GetRenderHdr()->virtualModel & 0xffff );
+				MDLHandle_t hVirtualModel = (MDLHandle_t)( (uintp)pStudioHdrContainer->GetRenderHdr()->VirtualModel() & 0xffff );
 				mdlcache->LockStudioHdr( hVirtualModel );
 			}
 			m_pStudioHdr = pStudioHdrContainer; // must be last to ensure virtual model correctly set up
@@ -989,7 +989,7 @@ void C_BaseAnimating::UnlockStudioHdr()
 			mdlcache->UnlockStudioHdr( m_hStudioHdr );
 			if ( m_pStudioHdr->GetVirtualModel() )
 			{
-				MDLHandle_t hVirtualModel = (MDLHandle_t)( (uintp)m_pStudioHdr->GetRenderHdr()->virtualModel & 0xffff );
+				MDLHandle_t hVirtualModel = (MDLHandle_t)( (uintp)m_pStudioHdr->GetRenderHdr()->VirtualModel() & 0xffff );
 				mdlcache->UnlockStudioHdr( hVirtualModel );
 			}
 		}

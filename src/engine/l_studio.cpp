@@ -791,7 +791,7 @@ public:
 
 	inline vertexFileHeader_t *CacheVertexData() 
 	{
-		return g_pMDLCache->GetVertexData( VoidPtrToMDLHandle( m_pStudioHdr->virtualModel ) );
+		return g_pMDLCache->GetVertexData( VoidPtrToMDLHandle( m_pStudioHdr->VirtualModel() ) );
 	}
 
 	bool Init();
@@ -4472,7 +4472,7 @@ bool CModelRender::UpdateStaticPropColorData( IHandleEntity *pProp, ModelInstanc
 	if ( !bDebugColor )
 	{
 		// vertexes must be available for lighting calculation
-		vertexFileHeader_t *pVertexHdr = g_pMDLCache->GetVertexData( VoidPtrToMDLHandle( pStudioHdr->virtualModel ) );
+		vertexFileHeader_t *pVertexHdr = g_pMDLCache->GetVertexData( VoidPtrToMDLHandle( pStudioHdr->VirtualModel() ) );
 		if ( !pVertexHdr )
 		{
 			// data not available yet

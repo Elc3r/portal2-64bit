@@ -42,7 +42,7 @@ BEGIN_RECV_TABLE_NOBASE(C_TestTraceline, DT_TestTraceline)
 	RecvPropFloat( RECVINFO_NAME( m_angNetworkAngles[0], m_angRotation[0] ) ),
 	RecvPropFloat( RECVINFO_NAME( m_angNetworkAngles[1], m_angRotation[1] ) ),
 	RecvPropFloat( RECVINFO_NAME( m_angNetworkAngles[2], m_angRotation[2] ) ),
-	RecvPropInt( RECVINFO_NAME(m_hNetworkMoveParent, moveparent), 0, RecvProxy_IntToMoveParent ),
+	RecvPropEHandle( RECVINFO_NAME(m_hNetworkMoveParent, moveparent), RecvProxy_IntToMoveParent ),
 END_RECV_TABLE()
 
 

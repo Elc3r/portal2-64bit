@@ -65,7 +65,8 @@ RecvProp RecvPropEHandle(
 	int sizeofVar,
 	RecvVarProxyFn proxyFn )
 {
-	return RecvPropInt( pVarName, offset, sizeofVar, 0, proxyFn );
+	// The proxy writes the native handle; its wire value remains 32-bit.
+	return RecvPropInt( pVarName, offset, sizeof(int32), 0, proxyFn );
 }
 
 

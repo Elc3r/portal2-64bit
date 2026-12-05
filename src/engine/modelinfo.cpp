@@ -291,7 +291,7 @@ const studiohdr_t *CModelInfo::FindModel( void *cache ) const
 //-----------------------------------------------------------------------------
 virtualmodel_t *CModelInfo::GetVirtualModel( const studiohdr_t *pStudioHdr ) const
 {
-	MDLHandle_t handle = VoidPtrToMDLHandle( pStudioHdr->virtualModel );
+	MDLHandle_t handle = VoidPtrToMDLHandle( pStudioHdr->VirtualModel() );
 	return g_pMDLCache->GetVirtualModelFast( pStudioHdr, handle );
 }
 
@@ -300,7 +300,7 @@ virtualmodel_t *CModelInfo::GetVirtualModel( const studiohdr_t *pStudioHdr ) con
 //-----------------------------------------------------------------------------
 byte *CModelInfo::GetAnimBlock( const studiohdr_t *pStudioHdr, int nBlock, bool bPreloadIfMissing ) const
 {
-	MDLHandle_t handle = VoidPtrToMDLHandle( pStudioHdr->virtualModel );
+	MDLHandle_t handle = VoidPtrToMDLHandle( pStudioHdr->VirtualModel() );
 	return g_pMDLCache->GetAnimBlock( handle, nBlock, bPreloadIfMissing );
 }
 
@@ -309,13 +309,13 @@ byte *CModelInfo::GetAnimBlock( const studiohdr_t *pStudioHdr, int nBlock, bool 
 //-----------------------------------------------------------------------------
 bool CModelInfo::HasAnimBlockBeenPreloaded( const studiohdr_t *pStudioHdr, int nBlock ) const
 {
-	MDLHandle_t handle = VoidPtrToMDLHandle( pStudioHdr->virtualModel );
+	MDLHandle_t handle = VoidPtrToMDLHandle( pStudioHdr->VirtualModel() );
 	return g_pMDLCache->HasAnimBlockBeenPreloaded( handle, nBlock );
 }
 
 int CModelInfo::GetAutoplayList( const studiohdr_t *pStudioHdr, unsigned short **pAutoplayList ) const
 {
-	MDLHandle_t handle = VoidPtrToMDLHandle( pStudioHdr->virtualModel );
+	MDLHandle_t handle = VoidPtrToMDLHandle( pStudioHdr->VirtualModel() );
 	return g_pMDLCache->GetAutoplayList( handle, pAutoplayList );
 }
 
@@ -335,22 +335,22 @@ virtualmodel_t *studiohdr_t::GetVirtualModel( void ) const
 {
 	if ( numincludemodels == 0 )
 		return NULL;
-	return g_pMDLCache->GetVirtualModelFast( this, VoidPtrToMDLHandle( virtualModel ) );
+	return g_pMDLCache->GetVirtualModelFast( this, VoidPtrToMDLHandle( VirtualModel() ) );
 }
 
 byte *studiohdr_t::GetAnimBlock( int i, bool preloadIfMissing ) const
 {
-	return g_pMDLCache->GetAnimBlock( VoidPtrToMDLHandle( virtualModel ), i, preloadIfMissing );
+	return g_pMDLCache->GetAnimBlock( VoidPtrToMDLHandle( VirtualModel() ), i, preloadIfMissing );
 }
 
 bool studiohdr_t::hasAnimBlockBeenPreloaded( int i ) const
 {
-	return g_pMDLCache->HasAnimBlockBeenPreloaded( VoidPtrToMDLHandle( virtualModel ), i );
+	return g_pMDLCache->HasAnimBlockBeenPreloaded( VoidPtrToMDLHandle( VirtualModel() ), i );
 }
 
 int	studiohdr_t::GetAutoplayList( unsigned short **pOut ) const
 {
-	return g_pMDLCache->GetAutoplayList( VoidPtrToMDLHandle( virtualModel ), pOut );
+	return g_pMDLCache->GetAutoplayList( VoidPtrToMDLHandle( VirtualModel() ), pOut );
 }
 
 const studiohdr_t *virtualgroup_t::GetStudioHdr( void ) const

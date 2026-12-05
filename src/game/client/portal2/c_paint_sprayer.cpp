@@ -11,7 +11,7 @@
 IMPLEMENT_CLIENTCLASS_DT( C_PaintSprayer, DT_PaintSprayer, CPaintSprayer )
 
 	RecvPropVector( RECVINFO_NAME( m_vecNetworkOrigin, m_vecOrigin ) ),
-	RecvPropInt( RECVINFO_NAME( m_hNetworkMoveParent, moveparent ), 0, RecvProxy_IntToMoveParent ),
+	RecvPropEHandle( RECVINFO_NAME( m_hNetworkMoveParent, moveparent ), RecvProxy_IntToMoveParent ),
 	RecvPropQAngles( RECVINFO_NAME( m_angNetworkAngles, m_angRotation ) ),
 
 	RecvPropBool( RECVINFO( m_bActive ) ),

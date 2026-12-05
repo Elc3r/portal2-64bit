@@ -19,14 +19,14 @@ virtualmodel_t *studiohdr_t::GetVirtualModel( void ) const
 		return NULL;
 	}
 
-	virtualmodel_t *pVModel = (virtualmodel_t *)virtualModel;
+	virtualmodel_t *pVModel = (virtualmodel_t *)VirtualModel();
 
 	if (pVModel == NULL)
 	{
 		pVModel = new virtualmodel_t;
 
 		// !!! Set cache handle?  Set pointer to local virtual model??
-		virtualModel = (void *)pVModel;
+		SetVirtualModel((void *)pVModel);
 
 		int group = pVModel->m_group.AddToTail( );
 		pVModel->m_group[ group ].cache = (void *)this;
@@ -61,12 +61,12 @@ const studiohdr_t *virtualgroup_t::GetStudioHdr( void ) const
 
 byte *studiohdr_t::GetAnimBlock( int i ) const
 {
-	byte *hdr = (byte *)animblockModel;
+	byte *hdr = (byte *)AnimBlockModel();
 
 	if (!hdr)
 	{
 		hdr = (byte *)FindOrLoadGroupFile( pszAnimBlockName() );
-		animblockModel = hdr;
+		SetAnimBlockModel(hdr);
 	}
 
 	return hdr + pAnimBlock( i )->datastart;

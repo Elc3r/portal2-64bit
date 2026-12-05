@@ -2442,11 +2442,11 @@ Both configurations pass all eleven real records, including vertex/triangle
 bounds. Rebuild engine, the vphysics wrapper and both game DLLs for each
 configuration with the existing VPC projects and configuration-matching helpers.
 
-The next Release map probe passes `CollisionBSPData_LoadDispInfo` and the
-remaining BSP lumps. It stops later in model loading:
+The Release map probe for this BSP stage passes `CollisionBSPData_LoadDispInfo`
+and the remaining BSP lumps. It stops later in model loading:
 `StudioHdrLookupSurfaceProps` calls `CPhysicsSurfaceProps::GetSurfaceIndex`
-with an invalid bone surface-property string. The studio-model disk structures
-still contain host-sized `long` fields and embedded native pointers. Their
+with an invalid bone surface-property string. At that stage, the studio-model
+disk structures still contain host-sized `long` fields and embedded native pointers. Their
 native header is 440 rather than 408 bytes. A checked, extracted `error.mdl`
 contains one bone at byte 664; the current native fields instead interpret that
 as 664 bones starting at zero. Their binary layout and runtime pointer storage
@@ -2454,6 +2454,119 @@ need a separate port; this stage
 does not change them or substitute missing model/physics behavior. The map has
 **not** reached playable state. Diagnosis, LLDB traces and build/test results
 are saved under the ignored `build/map-porting` directory.
+
+## Intel studio model disk layouts and runtime pointers
+
+MDL checksums, VVD/VSI checksum/flag fields, VTX checksums and PHY checksums now
+use `int32`, independent of the host's `long`. Compile-time assertions preserve
+the original record sizes: MDL 408, secondary MDL header 256, VVD 64, VSI 32,
+textures 64, models 148 and meshes 116 bytes. VTX and PHY headers are 36 and 16
+bytes respectively, checked by the regression fixture.
+
+The pointer-storage approach follows `source-engine` at `158e32ae` while
+retaining this tree's Portal 2 fields and methods. On 64-bit hosts, the four
+old pointer slots in the main MDL header remain four-byte placeholders. Full
+native pointers occupy reserved secondary-header bytes and are accessed with
+`VirtualModel`, `AnimBlockModel`, `VertexBase` and `IndexBase` getters/setters.
+The reserved-word count shrinks to preserve the secondary header's size.
+Non-null pointer storage requires a secondary header; it fails explicitly if
+one is absent instead of truncating the pointer. The original 32-bit storage
+and access behavior remain available on 32-bit builds.
+
+Texture, model and mesh records retain four-byte disk alignment and their
+original strides, using spare fields for additional native pointer bytes.
+A mesh stores a relative offset to its own reserved full-width model-pointer
+slot. That slot is read with `memcpy`: an instrumented test caught an unaligned
+eight-byte pointer dereference in the donor-style getter. Runtime pointer
+assignments preserve the main disk header and secondary-header metadata;
+relocation tests verify that copied records still resolve their pointers.
+Engine, cache, game, tier3 and tool consumers use the same accessors, and the
+byte-swap descriptors match the adjusted reserved regions.
+
+The fixture reads real Steam assets from loose files or CRC-checked VPK entries
+without changing the original game data. It validates bone and surface-property
+strings, table bounds/strides, matching MDL/VVD/VTX/PHY checksums, and native
+pointer round trips above 4 GiB. Extracted assets and reports remain ignored:
+
+```sh
+python3 devtools/test_studio_macos.py --configuration Release --sanitize-alignment \
+  --model models/error --model models/props/metal_box \
+  --model models/npcs/personality_sphere/personality_sphere
+# Repeat with --configuration Debug.
+```
+
+Both instrumented configurations pass the three models, including Wheatley's
+56 bones and three meshes. Logs are under `build/studio-tests/<configuration>`;
+alignment instrumentation has its own `alignment` subdirectory.
+
+After the model-layout port, the real first-map probe loads the prop model
+dictionary and reaches static-prop insertion. This exposed private voxel-tree
+indices that still narrowed pointer-backed fixed-list nodes to `int`. Those
+fields, hash values and traversal locals now use `intp`, following the donor's
+spatial-partition changes. This checkout also distinguishes compact fast-hash
+handles from pointer-backed fixed-hash handles: voxel references use the actual
+`UtlHashFixedHandle_t`, rather than the unrelated 32-bit `UtlHashFastHandle_t`.
+
+The engine-load fixture has an optional `--spatial` mode. It calls the real
+partition interface, initializes both trees, inserts 1,024 multi-voxel entities,
+moves/hides/unhides/removes them, then checks reuse after reinitialization. It
+does not replace the implementation or require full engine initialization:
+
+```sh
+python3 devtools/test_engine_load_macos.py --configuration Release --spatial
+# Repeat with --configuration Debug.
+```
+
+The next graphical probe finishes prop insertion and renderer level
+initialization, then reaches client sign-on. It exposed an EHandle schema
+mismatch: the receive helper inferred `DPT_Int64` from the eight-byte native
+handle storage, while the server advertised a logical integer ID. Both EHandle
+helpers now explicitly declare the existing 32-bit wire representation and
+retain the custom proxies that read/write the native handle. Native handle
+storage and array strides are unchanged. Client/server load fixtures inspect
+the real `DT_BaseEntity/m_hOwnerEntity` metadata and require `DPT_Int` on both
+sides before initialization; the old receive DLL fails this check. Custom
+`moveparent` receive declarations use the EHandle helper with their existing
+proxy as well. The combined fixture checks 2,855 shared property declarations,
+including nested tables. It skips uninitialized array-element templates and
+uses the engine's first-name-match rule when resolving receive properties.
+This verifies declared types before DLL initialization, not packet decoding or
+successful map sign-on; those still require the graphical map probe.
+
+The EHandle-fixed map probe reaches sign-on state 6 and `Map Load Complete`,
+then exposes a separate local-transfer crash. Explicit datatable routes use an
+all-ones pointer as an unresolved cache sentinel; the old comparisons only
+recognized `0xffffffff`. They now compare against `(uintp)-1`, matching the
+pointer-sized initialization, as in the older port's `dt_stack.h`.
+The shared engine fixture exercises the production route resolver with
+uncached/cached paths, a shared parent and a null child. The old header fails
+the test; the fixed header passes in Debug and Release. This is a route-cache
+regression test, not a substitute for the full local entity-transfer path.
+
+After the route fix, the native Release map probe visibly renders the motel
+room in `sp_a1_intro1`, with world textures, lighting and prop models. It then
+exposes another pointer-index narrowing in `CL_FireEvents`: the fixed linked
+list uses pointer-sized indices, but its traversal locals were `int`. The
+traversal and diagnostic slot parameter now use `intp`, following the older
+port. Debug event output uses `%p` so the diagnostic does not narrow the node
+handle or pass a pointer-sized integer to an integer format specifier.
+
+The final Release probe with all of these fixes reaches sign-on state 6 and
+`Map Load Complete`, renders the motel room, lighting, models and Czech
+subtitles, and responds to Escape by opening the pause menu and returning to
+the scene. The former event-list crash no longer occurs during this short
+probe. LLDB is detached cleanly and the isolated game instance remains running.
+Debug and Release builds and regression checks pass; graphical verification
+here covers Release only. It does not establish full gameplay, movement,
+save/load, later maps or Portal 2 physics compatibility.
+
+Known remaining runtime issues include voice WAV playback failing with
+`Can't create mixer` (the runtime also lacks `vaudio_miles`), some missing
+materials and the previously documented provisional vphysics extensions.
+No additional physics stubs were introduced by this stage. Commands, build
+results, model checks, source/product hashes and debugger logs are saved under
+ignored `build/studio-porting`; `verification-final.json` records this probe's
+scope and outcome.
 
 ## Bootstrap implementation
 
