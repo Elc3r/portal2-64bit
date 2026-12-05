@@ -1227,6 +1227,8 @@ void CollisionBSPData_LoadDispInfo( CCollisionBSPData *pBSPData, texinfo_t *pTex
 {
 	// How many displacements in the map?
 	CMapLoadHelper lhDispInfo( LUMP_DISPINFO );
+	if ( lhDispInfo.LumpSize() % sizeof(ddispinfo_t) )
+		Sys_Error( "CollisionBSPData_LoadDispInfo: bad displacement lump size!" );
 	int coreDispCount = lhDispInfo.LumpSize() / sizeof( ddispinfo_t );
 	if ( coreDispCount == 0 )
 		return;	
@@ -1321,6 +1323,8 @@ void CollisionBSPData_LoadDispInfo( CCollisionBSPData *pBSPData, texinfo_t *pTex
 		// Load up the dispinfo and create the CCoreDispInfo from it.
 		ddispinfo_t dispInfo;
 		lhDispInfo.LoadLumpElement( i, sizeof(ddispinfo_t), &dispInfo );
+		if ( dispInfo.power < MIN_MAP_DISP_POWER || dispInfo.power > MAX_MAP_DISP_POWER )
+			Sys_Error( "CollisionBSPData_LoadDispInfo: invalid displacement power %d", dispInfo.power );
 
 		// Read in the vertices.
 		int nVerts = NUM_DISP_POWER_VERTS( dispInfo.power );

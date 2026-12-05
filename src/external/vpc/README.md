@@ -2406,9 +2406,54 @@ client `Init` and game-system `PostInit` before the queued echo and normal
 the other staged module that contains its own packed-buffer implementation.
 
 This verifies initialization and exit with the real game data. Menu rendering,
-GPU shader compatibility and map loading remain unverified. Shutdown still logs
+GPU shader compatibility and map loading are outside this probe's scope.
+Shutdown still logs
 nonfatal resource/cleanup warnings (including three remaining VGUI panels in
 Debug); passing this probe does not establish leak-free teardown.
+
+## Intel BSP displacement records and the first map-loading crash
+
+A separate manual Release run of `472652ee` rendered the real OpenGL main menu,
+including Czech text and the background movie. Starting `sp_a1_intro1` then
+crashed in `CCoreDispInfo::GenerateDispSurfNormals`, while loading collision
+displacements. The macOS crash report and an LLDB reproduction identify the
+same invalid access; this was not simply a slow map load.
+
+`ddispinfo_t::m_AllowedVerts` now uses `uint32`, following the local
+`source-engine` fork at `158e32ae`. This is a disk-format bitmask with ten
+four-byte words. An LP64 `unsigned long` expanded each record from **176 to
+216 bytes**, changing the loader's record count and offsets. The actual first
+map has a 1,936-byte displacement lump: eleven valid records, rather than eight
+misaligned records plus a remainder. Reading with the old stride produced
+invalid displacement powers and out-of-bounds vertex accesses.
+
+A compile-time assertion fixes the disk record size at 176 bytes. Collision
+loading also rejects incomplete records and powers outside the supported range
+before allocating or indexing displacement vertices. The existing engine-base
+fixture checks two independent disk records and high-bit vertex masks, and can
+validate every displacement in a real, loose, uncompressed BSP:
+
+```sh
+python3 devtools/test_engine_base_macos.py --configuration Debug --bsp ../game/portal2/maps/sp_a1_intro1.bsp
+python3 devtools/test_engine_base_macos.py --configuration Release --bsp ../game/portal2/maps/sp_a1_intro1.bsp
+```
+
+Both configurations pass all eleven real records, including vertex/triangle
+bounds. Rebuild engine, the vphysics wrapper and both game DLLs for each
+configuration with the existing VPC projects and configuration-matching helpers.
+
+The next Release map probe passes `CollisionBSPData_LoadDispInfo` and the
+remaining BSP lumps. It stops later in model loading:
+`StudioHdrLookupSurfaceProps` calls `CPhysicsSurfaceProps::GetSurfaceIndex`
+with an invalid bone surface-property string. The studio-model disk structures
+still contain host-sized `long` fields and embedded native pointers. Their
+native header is 440 rather than 408 bytes. A checked, extracted `error.mdl`
+contains one bone at byte 664; the current native fields instead interpret that
+as 664 bones starting at zero. Their binary layout and runtime pointer storage
+need a separate port; this stage
+does not change them or substitute missing model/physics behavior. The map has
+**not** reached playable state. Diagnosis, LLDB traces and build/test results
+are saved under the ignored `build/map-porting` directory.
 
 ## Bootstrap implementation
 
