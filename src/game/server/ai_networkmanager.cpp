@@ -1227,7 +1227,7 @@ void CAI_NetworkManager::FixupHints()
 	}
 }
 
-unsigned CAI_NetworkManager::ThreadedBuildJob( /* (ThreadedGraphBuildData *) */ void *pBuildData )
+uintp CAI_NetworkManager::ThreadedBuildJob( /* (ThreadedGraphBuildData *) */ void *pBuildData )
 {
 	ThreadedGraphBuildData * RESTRICT pBuild = reinterpret_cast<ThreadedGraphBuildData *>(pBuildData);
 	pBuild->mutex.Lock();

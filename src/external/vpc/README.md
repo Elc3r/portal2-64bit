@@ -2114,6 +2114,66 @@ yet linked or loaded. Full-build diagnostics and log snapshots, current
 consumer objects, source/header hashes and runtime-report references are in
 `build/utlmap-saverestore-tests/server-build-results.json`.
 
+## Intel server source compilation and response-rule link boundary
+
+The AI graph worker now declares and defines a `uintp` return value, matching
+`ThreadFunc_t` without a function-pointer cast. Its mutex, graph-building body,
+completion state and zero return value are unchanged.
+
+A diagnostic scan of the remaining Release translation units identified six
+more source files with errors. Those fixes preserve the existing behavior:
+
+- Hint indices and path-node tokens convert through signed `intp`; enemy-memory
+  map iterators use unsigned `uintp` before converting to their existing
+  eight-bit map index. End markers retain their signed/unsigned conventions.
+- The two single-argument route-failure calls explicitly select the native-width
+  `AI_TaskFailureCode_t` overload instead of competing with the boolean overload.
+- Lead flags explicitly convert to `unsigned`. The standoff default's implicit
+  conversion from `1.5` to a boolean is written as `true`, retaining its old
+  value and all remaining defaults.
+- The movement solver's local `round` helper has a distinct name so it does not
+  conflict with the current C++ library. Desktop rounding retains the original
+  `int(f + 0.5)` calculation; the PS3 path still delegates to its SDK function.
+
+```sh
+python3 devtools/test_ai_movesolver_macos.py --configuration Release
+python3 devtools/test_ai_movesolver_macos.py --configuration Debug
+```
+
+Both Intel runtime fixtures compile actual `ai_movesolver.cpp` with normal
+compiler warnings and link the existing native math/tier libraries. They
+initialize the real math library and pass without assertions: empty input,
+all 360 unregulated integer directions, competing suggestions, blocked paths,
+regulation insertion/clearing, preservation of caller input, arc widths around
+rounding-bin boundaries and angle wrap. No NPC, world trace or debug rendering
+is exercised. Commands and successful results are under
+`build/ai-movesolver-tests/{Debug,Release}`.
+
+All seven changed C++ translation units also pass current-source code generation
+in both configurations with the real generated settings; those diagnostic
+checks inhibit warnings. The original 54-source scan and the fourteen successful
+current-source checks are referenced in `build/server-ai-native-checks/report.json`.
+
+Both full generated Portal 2 server targets now reach the linker. The source
+inventory matches compiler objects and dependency files for all 657 source
+entries in Debug and Release, including Xcode's hashed object names. Linking
+stops because `lib/public/osx64/responserules_runtime.a` is absent. This checkout
+has response-rule headers and a Windows import/archive library, but no runtime
+source directory or VPC implementation at the path named in `projects.vgc`.
+The local CS:GO source checkout has runtime sources; its three public response
+headers match after newline normalization, while internal headers need further
+compatibility review. No runtime source has been imported in this stage.
+
+The external-archive audit also confirms that the fourteen existing shared
+server archives currently match Debug products, while Release needs matching
+publication before a successful link/load check. This is the same shared-path
+constraint already handled for the standalone client. The server DLL has not
+yet linked or loaded; live graph rebuilding and NPC perception remain unverified.
+
+Full-build diagnostics and log snapshots, the source inventory, archive audit,
+source hashes and compiler/runtime report references are recorded in
+`build/server-ai-native-checks/server-build-results.json`.
+
 ## Bootstrap implementation
 
 Compatibility changes in this directory affect VPC's private copies of tier0,

@@ -1231,14 +1231,14 @@ AI_PathNode_t CAI_Navigator::GetNearestNode()
 #if !defined( GNUC )
 	COMPILE_TIME_ASSERT( ((int)AIN_NO_NODE == (int)NO_NODE) );
 #endif
-	return (AI_PathNode_t)( GetPathfinder()->NearestNodeToNPC() );
+	return (AI_PathNode_t)(intp)( GetPathfinder()->NearestNodeToNPC() );
 }
 
 //-----------------------------------------------------------------------------
 
 Vector CAI_Navigator::GetNodePos( AI_PathNode_t node )
 {
-	return GetNetwork()->GetNode((int)node)->GetPosition(GetHullType());
+	return GetNetwork()->GetNode((int)(intp)node)->GetPosition(GetHullType());
 }
 
 //-----------------------------------------------------------------------------
@@ -3462,7 +3462,7 @@ bool CAI_Navigator::FindPath( bool fSignalTaskStatus, bool bDontIgnoreBadLinks )
 		if (m_timePathRebuildFail < gpGlobals->curtime)
 		{
 			if ( fSignalTaskStatus )
-				OnNavFailed( FAIL_NO_ROUTE );
+				OnNavFailed( AI_TaskFailureCode_t(FAIL_NO_ROUTE) );
 			else
 				OnNavFailed();
 			return false;
@@ -3495,7 +3495,7 @@ bool CAI_Navigator::FindPath( bool fSignalTaskStatus, bool bDontIgnoreBadLinks )
 	if (m_timePathRebuildMax == 0)
 	{
 		if ( fSignalTaskStatus )
-			OnNavFailed( FAIL_NO_ROUTE );
+			OnNavFailed( AI_TaskFailureCode_t(FAIL_NO_ROUTE) );
 		else
 			OnNavFailed();
 		return false;

@@ -95,7 +95,7 @@ private:
 
 		ThreadedGraphBuildData() : pBuildingNetwork(NULL), nBuildStage(BUILD_NOT_STARTED), job(NULL) {}
 	} m_ThreadedBuild;
-	static unsigned ThreadedBuildJob( /* (ThreadedGraphBuildData *) */ void *pBuildData );
+	static uintp ThreadedBuildJob( /* (ThreadedGraphBuildData *) */ void *pBuildData );
 };
 
 //-----------------------------------------------------------------------------
