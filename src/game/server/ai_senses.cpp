@@ -8,6 +8,7 @@
 #include "cbase.h"
 
 #include "ai_senses.h"
+#include "ai_senses_iterators.h"
 
 #include "soundent.h"
 #include "team.h"
@@ -38,21 +39,6 @@ const float AI_MISC_SEARCH_TIME  = 0.45;
 //-----------------------------------------------------------------------------
 
 CAI_SensedObjectsManager g_AI_SensedObjectsManager;
-
-//-----------------------------------------------------------------------------
-
-#pragma pack(push)
-#pragma pack(1)
-
-struct AISightIterVal_t
-{
-	char  array;
-	short iNext;
-	char  SeenArray;
-};
-
-#pragma pack(pop)
-
 
 //=============================================================================
 //
@@ -249,20 +235,21 @@ bool CAI_Senses::SeeEntity( CBaseEntity *pSightEnt )
 
 CBaseEntity *CAI_Senses::GetFirstSeenEntity( AISightIter_t *pIter, seentype_t iSeenType ) const
 { 
-	COMPILE_TIME_ASSERT( sizeof( AISightIter_t ) == sizeof( AISightIterVal_t ) );
+	COMPILE_TIME_ASSERT( sizeof( AISightIter_t ) == sizeof( uintp ) );
 	
-	AISightIterVal_t *pIterVal = (AISightIterVal_t *)pIter;
+	AISensesIterator::SightState state = {};
 	
 	// If we're searching for a specific type, start in that array
-	pIterVal->SeenArray = (char)iSeenType;
+	state.SeenArray = (char)iSeenType;
 	int iFirstArray = ( iSeenType == SEEN_ALL ) ? 0 : iSeenType;
 
 	for ( int i = iFirstArray; i < ARRAYSIZE( m_SeenArrays ); i++ )
 	{
 		if ( m_SeenArrays[i]->Count() != 0 )
 		{
-			pIterVal->array = i;
-			pIterVal->iNext = 1;
+			state.array = i;
+			state.iNext = 1;
+			*pIter = (AISightIter_t)AISensesIterator::EncodeSight( state );
 			return (*m_SeenArrays[i])[0];
 		}
 	}
@@ -275,25 +262,26 @@ CBaseEntity *CAI_Senses::GetFirstSeenEntity( AISightIter_t *pIter, seentype_t iS
 
 CBaseEntity *CAI_Senses::GetNextSeenEntity( AISightIter_t *pIter ) const	
 { 
-	if ( ((int)*pIter) != -1 )
+	if ( *pIter != (AISightIter_t)(intp)-1 )
 	{
-		AISightIterVal_t *pIterVal = (AISightIterVal_t *)pIter;
+		AISensesIterator::SightState state = AISensesIterator::DecodeSight( (uintp)*pIter );
 		
-		for ( int i = pIterVal->array;  i < ARRAYSIZE( m_SeenArrays ); i++ )
+		for ( int i = state.array;  i < ARRAYSIZE( m_SeenArrays ); i++ )
 		{
-			for ( int j = pIterVal->iNext; j < m_SeenArrays[i]->Count(); j++ )
+			for ( int j = state.iNext; j < m_SeenArrays[i]->Count(); j++ )
 			{
 				if ( (*m_SeenArrays[i])[j].Get() != NULL )
 				{
-					pIterVal->array = i;
-					pIterVal->iNext = j+1;
+					state.array = i;
+					state.iNext = j+1;
+					*pIter = (AISightIter_t)AISensesIterator::EncodeSight( state );
 					return (*m_SeenArrays[i])[j];
 				}
 			}
-			pIterVal->iNext = 0;
+			state.iNext = 0;
 
 			// If we're searching for a specific type, don't move to the next array
-			if ( pIterVal->SeenArray != SEEN_ALL )
+			if ( state.SeenArray != SEEN_ALL )
 				break;
 		}
 		(*pIter) = (AISightIter_t)(-1); 
@@ -567,11 +555,11 @@ CSound* CAI_Senses::GetFirstHeardSound( AISoundIter_t *pIter )
 
 	if ( iFirst == SOUNDLIST_EMPTY )
 	{
-		*pIter = (AISoundIter_t)SOUNDLIST_EMPTY;
+		*pIter = (AISoundIter_t)AISensesIterator::EncodeSound( SOUNDLIST_EMPTY );
 		return NULL;
 	}
 	
-	*pIter = (AISoundIter_t)iFirst;
+	*pIter = (AISoundIter_t)AISensesIterator::EncodeSound( iFirst );
 	return CSoundEnt::SoundPointerForIndex( iFirst );
 }
 
@@ -579,15 +567,15 @@ CSound* CAI_Senses::GetFirstHeardSound( AISoundIter_t *pIter )
 
 CSound* CAI_Senses::GetNextHeardSound( AISoundIter_t *pIter )
 {
-	int iCurrent = (int)*pIter;
+	int iCurrent = AISensesIterator::DecodeSound( (uintp)*pIter );
 	if ( iCurrent == SOUNDLIST_EMPTY )
 	{
-		*pIter = (AISoundIter_t)SOUNDLIST_EMPTY;
+		*pIter = (AISoundIter_t)AISensesIterator::EncodeSound( SOUNDLIST_EMPTY );
 		return NULL;
 	}
 	
 	iCurrent = CSoundEnt::SoundPointerForIndex( iCurrent )->m_iNextAudible;
-	*pIter = (AISoundIter_t)iCurrent;
+	*pIter = (AISoundIter_t)AISensesIterator::EncodeSound( iCurrent );
 	if ( iCurrent == SOUNDLIST_EMPTY )
 		return NULL;
 	

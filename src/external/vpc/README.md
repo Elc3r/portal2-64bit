@@ -2010,6 +2010,54 @@ both build logs, current squad object timestamps, the header hash and runtime
 and consumer-check report references are recorded in
 `build/bitstring-saverestore-tests/server-build-results.json`.
 
+## Intel AI senses iterator values
+
+Sight and sound iterators keep their existing public opaque-handle types.
+They carry local iterator values, not addresses of NPC or sound objects.
+The private sight state is still the packed four-byte array/index/filter
+record. Its helpers copy through a zero-initialized `uintp`, and iteration
+reads/writes a local state value instead of aliasing the pointer object with
+a smaller packed struct. Successful first/next results therefore initialize
+the entire native handle. The end check compares the complete opaque handle
+with the existing native `-1` marker.
+
+Sound-list indices now convert through signed `intp` on their way into and
+out of the opaque value. Index zero remains valid even though its handle
+value is null; `SOUNDLIST_EMPTY` remains the sign-extended `-1` marker.
+Array traversal order, filtering decisions and sound-pool lookups are
+unchanged. No iterator value is written to a savegame or network format.
+The private helper header is listed in the server VPC project.
+
+```sh
+python3 devtools/test_ai_senses_iterators_macos.py --configuration Release
+python3 devtools/test_ai_senses_iterators_macos.py --configuration Debug
+```
+
+Both Intel CPU fixtures compile the actual helpers and public handle types
+with the generated server settings and normal compiler warnings. They check
+all array/filter encodings, cursor boundaries through the current entity
+limit and `SHRT_MAX`, copied values after source overwrite, zeroed upper
+bytes, guards around real iterator storage above 4 GiB, every valid sound-pool
+index, index zero, signed integer limits and the existing end markers.
+Successful commands and runtime results are recorded in
+`build/ai-senses-iterator-tests/{Debug,Release}/report.json`.
+
+These are iterator-value tests, not live NPC perception or sound-pool
+iteration. No NPCs, traces or active sounds are created by the fixtures.
+
+Both full server configurations now pass the iterator compilation and stop at
+unconverted `offsetof` initializers in `ai_playerally.cpp` and
+`saverestore_utlmap.h`. Release also reports an opaque obstacle-handle-to-`int`
+conversion in `ai_planesolver.cpp`. Those paths remain unchanged in this stage.
+An isolated compilation of the current Release `ai_senses.cpp` also succeeds
+with the real generated settings; warnings are inhibited for that diagnostic
+check only.
+
+The server has not yet linked or loaded. Full-build diagnostics and log
+snapshots, source/header hashes, the current Debug object, the isolated
+Release compiler check and runtime-test report references are recorded in
+`build/ai-senses-iterator-tests/server-build-results.json`.
+
 ## Bootstrap implementation
 
 Compatibility changes in this directory affect VPC's private copies of tier0,

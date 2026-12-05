@@ -182,6 +182,7 @@ $Project
 		$file	"ai_scriptconditions.h"
 		$file	"ai_senses.cpp"
 		$file	"ai_senses.h"
+		$file	"ai_senses_iterators.h"
 		$file	"ai_sentence.cpp"
 		$file	"ai_sentence.h"
 		$file	"ai_speech.cpp"
