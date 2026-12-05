@@ -1,0 +1,41 @@
+{
+  "source": "local cstrike15_src/responserules/runtime checkout (no Git metadata available)",
+  "files": [
+    {
+      "file": "rrbase.h",
+      "sha256": "37610bfca4d526ef430b468de5fcbeafadb67d8af65420528aae1fa2e2c21c03"
+    },
+    {
+      "file": "rrrlib.cpp",
+      "sha256": "ced862550397ba96876a761a171cef95b0773ecaf929125d1493a6e7ff7f5a06"
+    },
+    {
+      "file": "response_types.cpp",
+      "sha256": "90e4519974afdeadee97b220ec0e19ef9773ccd86f88bd3e74c9e1a078e9179d"
+    },
+    {
+      "file": "response_types_internal.cpp",
+      "sha256": "1923348e7e5557ea27edb97d98c8bebbe8d0d3db1cfffa4ffc71f831f23edd92"
+    },
+    {
+      "file": "response_system.cpp",
+      "sha256": "a98d99a4ace3f1ca494de2f7ade4e25b09d60e00f22bd8de3115e39f1500bffa"
+    },
+    {
+      "file": "rr_speechconcept.cpp",
+      "sha256": "1b75988e648abb800224f7fd28bfd7c51c47d7dba7c6b60996dc1a451657bb98"
+    },
+    {
+      "file": "rr_response.cpp",
+      "sha256": "62df55e9468afdb9aa6aeaf8a5006ce09ba74a759202dc783ee33963bee812da"
+    },
+    {
+      "file": "criteriaset.cpp",
+      "sha256": "90f71adcfad61370e7d3c3209532e270d94dc2f7747fddd879eb4b0c9469925c"
+    },
+    {
+      "file": "responserules_runtime.vpc",
+      "sha256": "9b65777648ab9ad009077ab385da2efdacd2f614a5492ee7175797ae95ce1dd2"
+    }
+  ]
+}

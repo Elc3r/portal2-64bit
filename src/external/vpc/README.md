@@ -2174,6 +2174,58 @@ Full-build diagnostics and log snapshots, the source inventory, archive audit,
 source hashes and compiler/runtime report references are recorded in
 `build/server-ai-native-checks/server-build-results.json`.
 
+## Response Rules runtime and Intel server linking
+
+`responserules/runtime` now supplies the missing implementation from the local
+CS:GO checkout. Its original file hashes and local changes are recorded in
+`responserules/runtime/upstream.json` and `UPSTREAM.md`. The public response-rule
+headers match after newline normalization; internal header differences do not
+change layouts. The imported implementation uses this repository's Portal 2
+headers. No response functionality is replaced with stubs.
+
+The imported parser needed an EOF check in `ParseResponse`: a file ending in a
+response group otherwise loops indefinitely. The fixture covers that case in
+an include file, using the real filesystem and the imported parser/matcher.
+Its standalone host supplies tokenization, command-line access and a seeded
+real random stream; game precaching and response playback are not exercised.
+
+```sh
+./devtools/bin/vpc /osx64 +responserules_runtime /mksln responserules_osx64 /nop4add /force
+./devtools/bin/vpc /osx64 /portal2 +server +gcsdk +png +responserules_runtime /mksln server_osx64 /nop4add /force
+python3 devtools/build_server_macos.py --configuration Release --errors-only
+python3 devtools/test_responserules_macos.py --configuration Release
+python3 devtools/test_server_macos.py --configuration Release
+# Repeat the three Python commands with --configuration Debug.
+```
+
+Generate the server project with both `+gcsdk` and `+responserules_runtime` so
+VPC resolves them as native target dependencies in the selected configuration.
+Build all fourteen other server archive dependencies first. The server helper
+reads the actual generated link phase and publishes configuration-matched
+archives to the shared `lib/{public,common}/osx64` paths, checking their SHA-256
+hashes before and after the build. `--prepare-only` only publishes dependencies;
+`--errors-only` suppresses compiler warnings for that invocation. The helper
+rejects concurrent server-helper invocations. Run configurations, client builds
+and direct Xcode builds sequentially: their published archive paths and
+DerivedData are shared. Reports are under `build/server-build/{Debug,Release}`.
+
+The standalone response tests check script includes, required speaker/concept
+criteria, a numeric threshold and weighted rule scoring, unmatched queries,
+`matchonce`, sequential response exhaustion, and copying/redirecting world
+contexts while preserving values and weights. They retain normal compiler
+warnings and check for zero runtime assertions, including host shutdown.
+Commands and results are under `build/responserules-tests/{Debug,Release}`.
+
+The complete Intel server now links. Its isolated load fixture uses immediate
+symbol binding, queries `ServerGameDLL005`, entity/client interfaces and shared
+appsystem declarations, and checks 236 registered server network classes,
+including the Portal player and projected wall. It exits normally while keeping
+the module loaded, like the launcher. Reports are under
+`build/server-tests/{Debug,Release}`. This establishes module loading before
+`DLLInit`, not map loading or gameplay. The shared declarations require
+`soundemittersystem / VSoundEmitter003` and `scenefilecache / SceneFileCache002`;
+the scene cache and actual engine/server initialization still need verification.
+
 ## Bootstrap implementation
 
 Compatibility changes in this directory affect VPC's private copies of tier0,
