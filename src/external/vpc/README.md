@@ -1799,6 +1799,42 @@ This verifies client compilation, linking, module loading, factory registration
 and process teardown before `Connect`/`Init`. Engine startup with this client,
 rendering, maps, gameplay and live workshop/session migration remain unverified.
 
+## Intel engine startup with the client
+
+The existing isolated launcher probe can now stage the actual client too:
+
+```sh
+python3 devtools/test_stdshaders_macos.py --configuration Release --launcher --with-client
+python3 devtools/test_stdshaders_macos.py --configuration Debug --launcher --with-client
+```
+
+`--with-client` includes matchmaking and places both GAMEBIN modules in the
+sandbox's `portal2/bin`. Their loader-relative Steam/tier0/vstdlib dependencies
+point at the same configuration's staged runtime. Asset-only GAME mirrors still
+exclude the original `bin` directories; mutable configuration and platform files
+remain in the temporary sandbox.
+
+Both configurations load the client and return from its real `Connect` call
+before reaching the absent `server.dylib`. The engine calls `ClientDLL_Load`,
+`ClientDLL_Connect`, then `ServerDLL_Load`; the log includes the client's Steam
+context activation followed by the server search. With no server factory, the
+engine disconnects the client and appframework returns -1 (process exit 255).
+The probe requires that exit and the missing-server diagnostic, rejects earlier
+assertions and fatal engine errors, and fails on a crash or timeout. This is an
+expected incomplete-startup result, not a successful game launch.
+
+Logs and `launcher-result.json` are under
+`build/stdshaders-tests/{Debug,Release}/with-matchmaking/with-client`. The shader
+module checks still pass and the VCS audit still reports 277 matching counts;
+GPU shader compatibility is not established by that audit.
+
+Steam was not running during these probes; the client's Steam context reported
+logged-on state 0. Online features are unverified. The aborted startup also
+prints existing material-reference and Steam shutdown-trace warnings. Client
+`Init`, shared-appsystem initialization, gameplay and a full engine shutdown
+remain beyond this boundary. The next required game module is the Portal 2
+server; the client also declares `SceneFileCache002` for later initialization.
+
 ## Bootstrap implementation
 
 Compatibility changes in this directory affect VPC's private copies of tier0,
