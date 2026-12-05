@@ -1953,6 +1953,63 @@ source hashes and test-report references are stored in
 `build/querycache-tests/server-build-results.json`, with copies of both build
 logs alongside it.
 
+## Intel bitstring save/restore metadata
+
+`DEFINE_BITSTRING` now delegates to the existing `DEFINE_CUSTOM_FIELD` macro,
+so its datamap offset uses the same explicit integer conversion as other custom
+fields. The field type, count, save flags and typed operations are unchanged.
+The AI squad's bitstring save description now compiles for x86-64.
+
+Field-operation tests also exposed a restore bug shared by the older local
+port: the backend computed `readSize` for the destination capacity but passed
+the larger stream word count to `ReadInt`, then tried to skip those excess
+words again. Restore now reads only `readSize` into the field and consumes
+the remaining words once. The existing Debug assertion for an undersized
+fixed destination remains active. Zero-bit variable fields are now recognized
+as empty without calling the bit-vector empty check on absent storage.
+
+```sh
+python3 devtools/test_bitstring_saverestore_macos.py --configuration Release
+python3 devtools/test_bitstring_saverestore_macos.py --configuration Debug
+```
+
+Both Intel CPU fixtures use the actual bit-vector types, metadata macro and
+save/restore templates with the generated server settings and normal compiler
+warnings. Integer-only `ISave`/`IRestore` test streams record the count and
+32-bit payload words and abort on unexpected API calls. The tests exercise:
+
+- A real datamap owner above 4 GiB, the squad-sized 32-bit field, exact saved
+  words, typed operations and neighboring field guards.
+- Equal and larger fixed destinations, and variable fields with 0, 1, 31, 32,
+  33, 65 and 257 bits, including resize, empty detection and clearing.
+- A large variable field with 65,537 bits and a following stream marker that
+  verifies each restore consumes exactly its own payload.
+- In Release, a 96-bit stream restored into a 32-bit field, preserving the
+  adjacent guards and following marker. Debug skips this incompatible-size
+  input because its original size assertion is intentionally retained.
+
+Both fixtures pass without assertions. Before the backend fixes, the Release
+fixture failed its stream-boundary check; that executable, header snapshot
+and expected failure diagnostic are retained under
+`build/bitstring-saverestore-tests/Release/before-fix*`. Successful commands and
+runtime results are in
+`build/bitstring-saverestore-tests/{Debug,Release}/report.json`. These are
+field-operation tests; a full engine savegame round trip remains unverified.
+
+Both full server builds now compile `ai_squad.cpp` with the final header and
+stop at the same three errors in `ai_senses.cpp`. The sight iterator stores a
+four-byte packed value in an opaque handle that is eight bytes on this target;
+its size assertion fails, and sight/sound iteration also narrows opaque values
+to `int`. Those iterator paths remain unchanged in this stage. The header's
+other game consumer, `ai_basenpc.cpp`, passes isolated syntax checks in both
+configurations with the real generated settings (warnings inhibited for those
+diagnostic checks only).
+
+The server has not yet linked or loaded. Full-build diagnostics, copies of
+both build logs, current squad object timestamps, the header hash and runtime
+and consumer-check report references are recorded in
+`build/bitstring-saverestore-tests/server-build-results.json`.
+
 ## Bootstrap implementation
 
 Compatibility changes in this directory affect VPC's private copies of tier0,

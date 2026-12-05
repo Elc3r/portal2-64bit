@@ -46,7 +46,7 @@ public:
 		}
 		int numIntsInStream = CalcNumIntsForBits( numBits );
 		int readSize = MIN( pBitString->GetNumDWords(), numIntsInStream );
-		pRestore->ReadInt( pBitString->Base(), numIntsInStream );
+		pRestore->ReadInt( pBitString->Base(), readSize );
 
 		numIntsInStream -= readSize;
 		while ( numIntsInStream-- > 0 )
@@ -65,7 +65,7 @@ public:
 	virtual bool IsEmpty( const SaveRestoreFieldInfo_t &fieldInfo )
 	{
 		BITSTRING *pBitString = (BITSTRING *)fieldInfo.pField;
-		return pBitString->IsAllClear();
+		return pBitString->GetNumBits() == 0 || pBitString->IsAllClear();
 	}
 };
 
@@ -89,7 +89,7 @@ ISaveRestoreOps *GetBitstringDataOps(BITSTRING *)
 //-------------------------------------
 
 #define DEFINE_BITSTRING(name) \
-	{ FIELD_CUSTOM, #name, offsetof(classNameTypedef,name), 1, FTYPEDESC_SAVE, NULL, GetBitstringDataOps(&(((classNameTypedef *)0)->name)), NULL }
+	DEFINE_CUSTOM_FIELD( name, GetBitstringDataOps(&(((classNameTypedef *)0)->name)) )
 
 #endif // SAVERESTORE_BITSTRING_H
 
