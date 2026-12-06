@@ -278,6 +278,11 @@ public:
 
 	const IVP_Compact_Surface		*GetCompactSurface() const { return m_pCompactSurface; }
 	virtual const collidemap_t *GetCollideMap() const { return m_pCollideMap; }
+	// VPHYSICS_RECONSTRUCTED: compact surface GetAABBTree @ 0x0000c030.
+	// Reference: portal2-osx32-vphysics (RECONSTRUCTION.md); decompilation/xrefs.
+	// Coverage: native owned cache pointer. Debug/Release trace regressions passed.
+	virtual const CPhysCollideAABBTree *GetAABBTree() const { return m_pAABBTree; }
+	void BuildAABBTree() { m_pAABBTree = Trace_CreateAABBTree( this ); }
 
 private:
 
@@ -294,10 +299,12 @@ private:
 
 	void ComputeHullInfo_r( hullinfo_t *pOut, const IVP_Compact_Ledgetree_Node *node ) const;
 	void InitCollideMap();
+	void SetLedgeIndex( const IVP_Compact_Ledgetree_Node *pNode, const IVP_Compact_Ledge *pLedge, int index );
 
 	IVP_Compact_Surface		*m_pCompactSurface;
 	Vector					m_orthoAreas;
 	collidemap_t			*m_pCollideMap;
+	CPhysCollideAABBTree		*m_pAABBTree;
 };
 
 
@@ -438,6 +445,26 @@ void CPhysCollideMopp::OutputDebugInfo() const
 }
 #endif
 
+// VPHYSICS_RECONSTRUCTED: CPhysCollideCompactSurface::SetLedgeIndex @ 0x00007a80.
+// Reference: portal2-osx32-vphysics (RECONSTRUCTION.md); decompilation and xrefs.
+// Coverage: terminal-node leafmap hint; native pointers, original free_0 byte.
+// Verification: Debug/Release regressions passed; no live i386 parity test.
+void CPhysCollideCompactSurface::SetLedgeIndex( const IVP_Compact_Ledgetree_Node *pNode, const IVP_Compact_Ledge *pLedge, int index )
+{
+	if ( pNode->is_terminal() == IVP_TRUE )
+	{
+		if ( pNode->get_compact_ledge() == pLedge )
+			const_cast<IVP_Compact_Ledgetree_Node *>( pNode )->free_0 = static_cast<unsigned char>( index );
+		return;
+	}
+	SetLedgeIndex( pNode->left_son(), pLedge, index );
+	SetLedgeIndex( pNode->right_son(), pLedge, index );
+}
+
+// VPHYSICS_REFERENCE_CHECKED: InitCollideMap @ 0x00007af0.
+// Reference: portal2-osx32-vphysics (RECONSTRUCTION.md); decompilation and xrefs.
+// Coverage: retain imported leafmap builder, allow 64 ledges and set index hints.
+// Verification: Debug/Release regressions passed; leafmap FP parity unproven.
 void CPhysCollideCompactSurface::InitCollideMap()
 {
 	m_pCollideMap = NULL;
@@ -446,7 +473,7 @@ void CPhysCollideCompactSurface::InitCollideMap()
 		IVP_U_BigVector<IVP_Compact_Ledge> ledges;
 		GetAllLedges( ledges );
 		// don't make these for really large models because there's a linear search involved in using this atm.
-		if ( !ledges.len() || ledges.len() > 32 )
+		if ( !ledges.len() || ledges.len() > 64 )
 			return;
 		int allocSize = sizeof(collidemap_t) + ((ledges.len()-1) * sizeof(leafmap_t));
 		m_pCollideMap = (collidemap_t *)malloc(allocSize);
@@ -454,12 +481,14 @@ void CPhysCollideCompactSurface::InitCollideMap()
 		for ( int i = 0; i < ledges.len(); i++ )
 		{
 			InitLeafmap( ledges.element_at(i), &m_pCollideMap->leafmap[i] );
+			SetLedgeIndex( m_pCompactSurface->get_compact_ledge_tree_root(), ledges.element_at(i), i );
 		}
 	}
 }
 
 void CPhysCollideCompactSurface::Init( const char *pBuffer, unsigned int size, int index, bool bSwap )
 {
+	m_pAABBTree = NULL;
 	m_pCompactSurface = (IVP_Compact_Surface *)ivp_malloc_aligned( size, 32 );
 	memcpy( m_pCompactSurface, pBuffer, size );
 	if ( bSwap )
@@ -483,6 +512,7 @@ CPhysCollideCompactSurface::CPhysCollideCompactSurface( const compactsurfacehead
 
 CPhysCollideCompactSurface::CPhysCollideCompactSurface( IVP_Compact_Surface *pSurface )
 {
+	m_pAABBTree = NULL;
 	m_pCompactSurface = pSurface;
 	pSurface->dummy[2] = IVP_COMPACT_SURFACE_ID;
 	m_pCompactSurface->dummy[0] = 0;
@@ -497,6 +527,7 @@ CPhysCollideCompactSurface::~CPhysCollideCompactSurface()
 	{
 		free(m_pCollideMap);
 	}
+	Trace_DestroyAABBTree( m_pAABBTree );
 }
 
 IVP_SurfaceManager *CPhysCollideCompactSurface::CreateSurfaceManager( short &collideType ) const
@@ -1171,6 +1202,10 @@ CPhysCollide *CPhysicsCollision::ConvertConvexToCollide( CPhysConvex **pConvex, 
 	return ConvertConvexToCollideParams( pConvex, convexCount, convertParams );
 }
 
+// VPHYSICS_REFERENCE_CHECKED: ConvertConvexToCollideParams @ 0x00009f70.
+// Reference: portal2-osx32-vphysics (RECONSTRUCTION.md); decompilation/xrefs.
+// Coverage: opt-in AABB cache and ownership, not other conversion extensions.
+// Verification: Debug/Release regressions passed; no live i386 parity test.
 CPhysCollide *CPhysicsCollision::ConvertConvexToCollideParams( CPhysConvex **pConvex, int convexCount, const convertconvexparams_t &convertParams )
 {
 	if ( !convexCount || !pConvex )
@@ -1203,6 +1238,8 @@ CPhysCollide *CPhysicsCollision::ConvertConvexToCollideParams( CPhysConvex **pCo
 		{
 			pCollide->ComputeOrthographicAreas( convertParams.dragAreaEpsilon );
 		}
+		if ( convertParams.bBuildAABBTree )
+			static_cast<CPhysCollideCompactSurface *>( pCollide )->BuildAABBTree();
 
 		END_IVP_ALLOCATION();
 		return pCollide;
@@ -1554,11 +1591,18 @@ void CPhysicsCollision::SetConvexGameData( CPhysConvex *pConvex, unsigned int ga
 }
 
 
+// VPHYSICS_RECONSTRUCTED: CPhysicsCollision::TraceBoxAA @ 0x0000b000.
+// Reference: portal2-osx32-vphysics (see RECONSTRUCTION.md).
+// Evidence: independent Ghidra decompilation and targeted assembly checks.
+// Coverage: original tree dispatch and separate broadphase/trace-hit contracts.
+// Verification: Debug/Release regressions passed; no live i386 parity test.
 bool CPhysicsCollision::TraceBoxAA( const Ray_t &ray, const CPhysCollide *pCollide, trace_t *ptr )
 {
-	// Portal simulation supplies clipped collision geometry in world space.
+	const CPhysCollideAABBTree *pTree = pCollide->GetAABBTree();
+	if ( pTree )
+		return m_traceapi.SweepBoxAxisAlignedIVP( ray, pCollide, pTree, ptr );
 	TraceBox( ray, pCollide, vec3_origin, vec3_angle, ptr );
-	return ptr->DidHit();
+	return true;
 }
 
 void CPhysicsCollision::TraceBox( const Vector &start, const Vector &end, const Vector &mins, const Vector &maxs, const CPhysCollide *pCollide, const Vector &collideOrigin, const QAngle &collideAngles, trace_t *ptr )

@@ -22,6 +22,7 @@ struct Ray_t;
 class IVP_Compact_Surface;
 class IVP_Compact_Mopp;
 class IConvexInfo;
+class CPhysCollideAABBTree;
 enum
 {
 	COLLIDE_POLY = 0,
@@ -138,7 +139,14 @@ public:
 	virtual void ComputeOrthographicAreas( float epsilon ) {}
 	virtual void SetOrthographicAreas( const Vector &areas ) {}
 	virtual const collidemap_t *GetCollideMap() const { return NULL; }
+	// VPHYSICS_RECONSTRUCTED: CPhysCollide::GetAABBTree @ 0x00036bc0.
+	// Reference: portal2-osx32-vphysics (RECONSTRUCTION.md); decompilation/xrefs.
+	// Coverage: default no-tree path. Verified by Debug/Release trace regressions.
+	virtual const CPhysCollideAABBTree *GetAABBTree() const { return NULL; }
 };
+
+CPhysCollideAABBTree *Trace_CreateAABBTree( const CPhysCollide *pCollide );
+void Trace_DestroyAABBTree( CPhysCollideAABBTree *pTree );
 
 class ITraceObject
 {
@@ -161,6 +169,7 @@ public:
 	// Calculate the intersection of a swept box (mins/maxs) against an IVP object.  All coords are in HL space.
 	void SweepBoxIVP( const Vector &start, const Vector &end, const Vector &mins, const Vector &maxs, const CPhysCollide *pSurface, const Vector &surfaceOrigin, const QAngle &surfaceAngles, trace_t *ptr );
 	void SweepBoxIVP( const Ray_t &raySrc, unsigned int contentsMask, IConvexInfo *pConvexInfo, const CPhysCollide *pSurface, const Vector &surfaceOrigin, const QAngle &surfaceAngles, trace_t *ptr );
+	bool SweepBoxAxisAlignedIVP( const Ray_t &ray, const CPhysCollide *pCollide, const CPhysCollideAABBTree *pTree, trace_t *ptr );
 
 	// Calculate the intersection of a swept compact surface against another compact surface.  All coords are in HL space.
 	// NOTE: BUGBUG: swept surface must be single convex!!!

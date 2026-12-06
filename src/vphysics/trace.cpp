@@ -15,6 +15,7 @@
 #include "tier0/vprof.h"
 #include "mathlib/ssemath.h"
 #include "tier0/tslist.h"
+#include "collisionutils.h"
 // memdbgon must be the last include file in a .cpp file!!!
 #include "tier0/memdbgon.h"
 
@@ -383,7 +384,11 @@ public:
 			m_pVisitHash = AllocVisitHash();
 	}
 
-	void SetLedge( const IVP_Compact_Ledge *pLedge )
+	// VPHYSICS_REFERENCE_CHECKED: CTraceIVP::SetLedge @ 0x0003fab0.
+	// Reference: portal2-osx32-vphysics (RECONSTRUCTION.md); decompilation/xrefs.
+	// Coverage: leafmap hint and two-triangle cache; imported support-map helpers.
+	// Verification: Debug/Release regressions passed; full FP parity unproven.
+	void SetLedge( const IVP_Compact_Ledge *pLedge, int leafIndex = -1 )
 	{
 		m_pLedge = pLedge;
 		m_pLeafmap = NULL;
@@ -392,9 +397,29 @@ public:
 
 #if USE_VERT_CACHE
 		m_cacheCount = 0;
+		if ( !m_pCollideMap && pLedge->get_n_triangles() == 2 )
+		{
+			const IVP_Compact_Triangle *pTriangle = pLedge->get_first_triangle();
+			const IVP_Compact_Poly_Point *pPoints = pLedge->get_point_array();
+			const VectorAligned *p0 = reinterpret_cast<const VectorAligned *>( &pPoints[pTriangle->get_edge(0)->get_start_point_index()] );
+			const VectorAligned *p1 = reinterpret_cast<const VectorAligned *>( &pPoints[pTriangle->get_edge(1)->get_start_point_index()] );
+			const VectorAligned *p2 = reinterpret_cast<const VectorAligned *>( &pPoints[pTriangle->get_edge(2)->get_start_point_index()] );
+			m_cacheCount = 1;
+			m_vertCache[0].LoadAndSwizzleAligned( p0->Base(), p1->Base(), p2->Base(), p0->Base() );
+			FourVectors::RotateManyBy( m_vertCache, 1, m_ivpLocalToHLWorld );
+			return;
+		}
 #endif
 		if ( m_pCollideMap )
 		{
+			if ( leafIndex >= 0 && leafIndex < m_pCollideMap->leafCount &&
+				 m_pCollideMap->leafmap[leafIndex].pLeaf == pLedge )
+			{
+				m_pLeafmap = &m_pCollideMap->leafmap[leafIndex];
+				if ( !BuildLeafmapCache( m_pLeafmap ) )
+					AllocateVisitHash();
+				return;
+			}
 			for ( int i = 0; i < m_pCollideMap->leafCount; i++ )
 			{
 				if ( m_pCollideMap->leafmap[i].pLeaf == pLedge )
@@ -1030,6 +1055,25 @@ public:
 	virtual unsigned int GetContents( int convexGameData ) { return CONTENTS_SOLID; }
 };
 
+struct PhysAABBBounds_t
+{
+	fltx4 mins;
+	fltx4 maxs;
+};
+
+// Native storage, not an overlay of the reference binary's i386 layout.
+class CPhysCollideAABBTree
+{
+public:
+	CPhysCollideAABBTree() : m_pBounds( NULL ) {}
+	~CPhysCollideAABBTree() { if ( m_pBounds ) MemAlloc_FreeAligned( m_pBounds ); }
+	void Init( const CPhysCollide *pCollide );
+	fltx4 m_mins;
+	fltx4 m_maxs;
+	CUtlVector<const IVP_Compact_Ledgetree_Node *> m_nodes;
+	PhysAABBBounds_t *m_pBounds;
+};
+
 class CTraceSolver
 {
 public:
@@ -1047,7 +1091,7 @@ public:
 	}
 
 	bool SweepSingleConvex( void );
-	float SolveMeshIntersection( simplex_t &simplex );
+	bool SolveMeshIntersection( simplex_t &simplex, float *pDistance );
 	float SolveMeshIntersection2D( simplex_t &simplex );
 	virtual void DoSweep( void )
 	{
@@ -1076,6 +1120,54 @@ protected:
 private:
 	CTraceSolver( const CTraceSolver & );
 };
+
+class CTraceSolverAABBTree : public CTraceSolver
+{
+public:
+	CTraceSolverAABBTree( trace_t *ptr, ITraceObject *sweepObject, CTraceRay *ray,
+		CTraceIVP *obstacle, const Ray_t &queryRay, const CPhysCollideAABBTree *tree )
+		: CTraceSolver( ptr, sweepObject, ray, obstacle, queryRay.m_Start ),
+		m_pObstacleIVP( obstacle ), m_queryRay( queryRay ), m_pTree( tree ), m_hadCandidate( false ) {}
+	void DoSweep();
+	bool HadCandidate() const { return m_hadCandidate; }
+private:
+	CTraceIVP *m_pObstacleIVP;
+	Ray_t m_queryRay;
+	const CPhysCollideAABBTree *m_pTree;
+	bool m_hadCandidate;
+};
+
+// VPHYSICS_RECONSTRUCTED: CTraceSolverAABBTree::DoSweep @ 0x0003f800.
+// Reference: portal2-osx32-vphysics (RECONSTRUCTION.md); decompilation/assembly.
+// Coverage: ordered broadphase, independent candidate flag and ray shortening.
+// Verification: Debug/Release regressions passed; no live i386 parity test.
+void CTraceSolverAABBTree::DoSweep()
+{
+	for ( int i = 0; i < m_pTree->m_nodes.Count(); ++i )
+	{
+		const PhysAABBBounds_t &bounds = m_pTree->m_pBounds[i];
+		if ( !IsBoxIntersectingRay( bounds.mins, bounds.maxs, m_queryRay, Four_Zeros ) )
+			continue;
+		m_hadCandidate = true;
+		CM_ClearTrace( &m_trace );
+		const IVP_Compact_Ledgetree_Node *pNode = m_pTree->m_nodes[i];
+		m_pObstacleIVP->SetLedge( pNode->get_compact_ledge(), pNode->free_0 );
+		if ( !SweepSingleConvex() || !(m_traceLength < m_totalTraceLength) )
+			continue;
+		m_pTotalTrace->plane.normal = m_trace.plane.normal;
+		m_pTotalTrace->startsolid = m_trace.startsolid;
+		m_pTotalTrace->allsolid = m_trace.allsolid;
+		m_totalTraceLength = m_traceLength;
+		m_pTotalTrace->fraction = m_traceLength * m_ray->m_ooBaseLength;
+		m_pTotalTrace->contents = MASK_SOLID;
+		const float fraction = (m_traceLength + m_epsilon * 2) * m_ray->m_ooBaseLength;
+		if ( fraction < 1.0f )
+		{
+			m_queryRay.m_Delta = m_ray->m_delta * fraction;
+			m_ray->Reset( fraction );
+		}
+	}
+}
 
 class CTraceSolverSweptObject : public CTraceSolver
 {
@@ -1310,6 +1402,28 @@ void CTraceSolverSweptObject::DoSweep( void )
 	SweepLedgeTree_r( lt_node_root );
 }
 
+// VPHYSICS_RECONSTRUCTED: CPhysicsTrace::SweepBoxAxisAlignedIVP @ 0x00039870.
+// Reference: portal2-osx32-vphysics (RECONSTRUCTION.md); decompilation/assembly.
+// Coverage: root rejection, world-space sweep, trace finalization and bool contract.
+// Verification: Debug/Release regressions passed; no live i386 parity test.
+bool CPhysicsTrace::SweepBoxAxisAlignedIVP( const Ray_t &ray, const CPhysCollide *pCollide,
+	const CPhysCollideAABBTree *pTree, trace_t *ptr )
+{
+	CM_ClearTrace( ptr );
+	if ( !IsBoxIntersectingRay( pTree->m_mins, pTree->m_maxs, ray, Four_Zeros ) )
+		return false;
+	CTraceAABB box( -ray.m_Extents, ray.m_Extents, ray.m_IsRay );
+	CTraceIVP obstacle( pCollide, vec3_origin, vec3_angle );
+	CTraceRay traceRay( ray );
+	CTraceSolverAABBTree solver( ptr, &box, &traceRay, &obstacle, ray, pTree );
+	solver.DoSweep();
+	VectorAdd( ray.m_Start, ray.m_StartOffset, ptr->startpos );
+	VectorMA( ptr->startpos, ptr->fraction, ray.m_Delta, ptr->endpos );
+	if ( ptr->DidHit() )
+		ptr->plane.dist = DotProduct( ptr->endpos, ptr->plane.normal );
+	return solver.HadCandidate();
+}
+
 void CPhysicsTrace::SweepBoxIVP( const Vector &start, const Vector &end, const Vector &mins, const Vector &maxs, const CPhysCollide *pCollide, const Vector &surfaceOrigin, const QAngle &surfaceAngles, trace_t *ptr )
 {
 	Ray_t ray;
@@ -1429,6 +1543,10 @@ inline void VectorNormalize_FastLowPrecision( Vector &a )
 #define VectorNormalize_FastLowPrecision VectorNormalize
 #endif
 
+// VPHYSICS_REFERENCE_CHECKED: CTraceSolver::SweepSingleConvex @ 0x0003a420.
+// Reference: portal2-osx32-vphysics (RECONSTRUCTION.md); decompilation/assembly.
+// Coverage: imported GJK with original success/distance distinction in mesh branch.
+// Verification: Debug/Release regressions passed; full FP parity unproven.
 bool CTraceSolver::SweepSingleConvex( void )
 {
 	VPROF("TraceSolver::SweepSingleConvex");
@@ -1537,8 +1655,8 @@ bool CTraceSolver::SweepSingleConvex( void )
 			// now solve for t along the sweep
 			if ( m_ray->m_length != 0 )
 			{
-				float dist = SolveMeshIntersection( simplex );
-				if ( dist < m_ray->m_length && dist > 0.f )
+				float dist = 0.0f;
+				if ( SolveMeshIntersection( simplex, &dist ) && dist < m_ray->m_length )
 				{
 					m_traceLength = (m_ray->m_length - dist);
 					CalculateSeparatingPlane( &m_trace, m_sweepObject, m_ray, m_obstacle, simplex );
@@ -2269,12 +2387,16 @@ float simplex_t::ClipRayToTriangle( const Vector &dir, float epsilon )
 // when a triangle is found intersecting the ray, reduce the simplex to that triangle
 // and then re-expand it to a tetrahedron using the support point normal to the triangle (away from the origin)
 // iterate until no new points can be found.  That's the surface of the sum.
-float CTraceSolver::SolveMeshIntersection( simplex_t &simplex )
+// VPHYSICS_RECONSTRUCTED: CTraceSolver::SolveMeshIntersection @ 0x0003bc10.
+// Reference: portal2-osx32-vphysics (RECONSTRUCTION.md); decompilation/assembly.
+// Coverage: separate success and distance; retains imported support/clipping helpers.
+// Verification: Debug/Release regressions passed; full FP parity unproven.
+bool CTraceSolver::SolveMeshIntersection( simplex_t &simplex, float *pDistance )
 {
 	Vector tmp;
 	Assert( simplex.vertCount == 4 );
 	if ( simplex.vertCount < 4 )
-		return 0.0f;
+		return false;
 
 	Vector v = simplex.ClipRayToTetrahedronBase( m_ray->m_dir );
 
@@ -2303,7 +2425,8 @@ float CTraceSolver::SolveMeshIntersection( simplex_t &simplex )
 			// NOTE: This cancels out inside Clip()
 			//VectorNormalize( BCD );
 			// clip ray to triangle
-			return Clip( m_ray->m_dir, simplex.verts[0].position, BCD );
+			*pDistance = Clip( m_ray->m_dir, simplex.verts[0].position, BCD );
+			return true;
 		}
 
 		// add the new vert
@@ -2313,7 +2436,7 @@ float CTraceSolver::SolveMeshIntersection( simplex_t &simplex )
 	}
 
 	Assert(0);
-	return 0.0f;
+	return false;
 }
 
 // similar to SolveMeshIntersection, but solves projected into the 2D triangle simplex remaining
@@ -2334,6 +2457,84 @@ float CTraceSolver::SolveMeshIntersection2D( simplex_t &simplex )
 static const Vector g_xpos(1,0,0), g_xneg(-1,0,0);
 static const Vector g_ypos(0,1,0), g_yneg(0,-1,0);
 static const Vector g_zpos(0,0,1), g_zneg(0,0,-1);
+
+// VPHYSICS_RECONSTRUCTED: CPhysCollideAABBTree::Init @ 0x00039340.
+// Reference: portal2-osx32-vphysics (RECONSTRUCTION.md); decompilation/assembly.
+// Coverage: left-first terminal order, support bounds and fixed 1/32-unit padding.
+// Native adaptation: growable traversal stack instead of the original 512 slots.
+// Verification: Debug/Release regressions passed; support-map FP parity unproven.
+void CPhysCollideAABBTree::Init( const CPhysCollide *pCollide )
+{
+	const IVP_Compact_Ledgetree_Node *pNode = pCollide->GetCompactSurface()->get_compact_ledge_tree_root();
+	CUtlVectorFixedGrowable<const IVP_Compact_Ledgetree_Node *, 64> pending;
+	for ( ;; )
+	{
+		while ( pNode->is_terminal() != IVP_TRUE )
+		{
+			pending.AddToTail( pNode->right_son() );
+			pNode = pNode->left_son();
+		}
+		m_nodes.AddToTail( pNode );
+		if ( !pending.Count() )
+			break;
+		pNode = pending.Tail();
+		pending.Remove( pending.Count() - 1 );
+	}
+	m_pBounds = static_cast<PhysAABBBounds_t *>( MemAlloc_AllocAligned( sizeof(PhysAABBBounds_t) * m_nodes.Count(), 16 ) );
+	CTraceIVP obstacle( pCollide, vec3_origin, vec3_angle );
+	const Vector *directions[] = { &g_xneg, &g_yneg, &g_zneg, &g_xpos, &g_ypos, &g_zpos };
+	for ( int i = 0; i < m_nodes.Count(); ++i )
+	{
+		pNode = m_nodes[i];
+		obstacle.SetLedge( pNode->get_compact_ledge(), pNode->free_0 );
+		Vector mins( FLT_MAX, FLT_MAX, FLT_MAX ), maxs( -FLT_MAX, -FLT_MAX, -FLT_MAX );
+		for ( int axis = 0; axis < 6; ++axis )
+		{
+			Vector point;
+			obstacle.SupportMap( *directions[axis], &point );
+			if ( axis < 3 ) VectorMin( mins, point, mins );
+			else VectorMax( maxs, point, maxs );
+		}
+		m_pBounds[i].mins = SubSIMD( LoadUnaligned3SIMD( mins.Base() ), ReplicateX4( 0.03125f ) );
+		m_pBounds[i].maxs = AddSIMD( LoadUnaligned3SIMD( maxs.Base() ), ReplicateX4( 0.03125f ) );
+	}
+	m_mins = m_pBounds[0].mins;
+	m_maxs = m_pBounds[0].maxs;
+	for ( int i = 1; i < m_nodes.Count(); ++i )
+	{
+		m_mins = MinSIMD( m_mins, m_pBounds[i].mins );
+		m_maxs = MaxSIMD( m_maxs, m_pBounds[i].maxs );
+	}
+}
+
+// VPHYSICS_RECONSTRUCTED: Trace_CreateAABBTree @ 0x00039750.
+// Reference: portal2-osx32-vphysics (RECONSTRUCTION.md); decompilation/assembly.
+// Coverage: compact-surface gate, aligned native allocation and initialization.
+// Verification: Debug/Release regressions passed; no live i386 parity test.
+CPhysCollideAABBTree *Trace_CreateAABBTree( const CPhysCollide *pCollide )
+{
+	if ( !pCollide || !pCollide->GetCompactSurface() )
+		return NULL;
+	void *memory = MemAlloc_AllocAligned( sizeof(CPhysCollideAABBTree), 16 );
+#include "tier0/memdbgoff.h"
+	CPhysCollideAABBTree *tree = new ( memory ) CPhysCollideAABBTree;
+#include "tier0/memdbgon.h"
+	tree->Init( pCollide );
+	return tree;
+}
+
+// VPHYSICS_RECONSTRUCTED: Trace_DestroyAABBTree @ 0x000397e0.
+// Reference: portal2-osx32-vphysics (RECONSTRUCTION.md); decompilation/xrefs.
+// Coverage: free owned bounds/vector/tree without dereferencing borrowed ledges.
+// Verification: Debug/Release regressions passed; no live i386 parity test.
+void Trace_DestroyAABBTree( CPhysCollideAABBTree *pTree )
+{
+	if ( pTree )
+	{
+		pTree->~CPhysCollideAABBTree();
+		MemAlloc_FreeAligned( pTree );
+	}
+}
 
 void TraceGetAABB_r( Vector *pMins, Vector *pMaxs, const IVP_Compact_Ledgetree_Node *node, CTraceIVP &ivp )
 {

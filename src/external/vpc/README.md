@@ -532,8 +532,8 @@ macro in `vphysics/bringup_stubs.h`:
 - Object prediction interfaces, synchronization, alternate-gravity selection,
   collision hints, sphere-radius changes, optional welding and searching for
   new contacts. Existing contact rechecking remains active.
-- Collision-radius queries, vcollide user-data allocation/free/checking and
-  `TraceBoxAA` (reports no hit and initializes the trace).
+- Collision-radius queries and vcollide user-data allocation/free/checking.
+  `TraceBoxAA` is now reconstructed separately as documented below.
 - Player contact-state flags and Portal 2 ragdoll collision/friction metadata
   parsing (the parser advances past unsupported blocks).
 
@@ -2679,16 +2679,26 @@ Release app runtime contains the rebuilt, configuration-matched libraries.
 Portal movement uses `IPhysicsCollision::TraceBoxAA` against clipped world-space
 collision models near linked portals. The provisional implementation always
 reported a miss, so this path could discard the floor below the player.
-`TraceBoxAA` now uses the existing IVP box-sweep solver with zero origin and
-rotation, returning the actual hit/start-solid result and complete trace data.
-It does not replace clipped geometry with a bounding box or close portal holes.
+`TraceBoxAA` now follows the reference binary's optional AABB path rather than
+returning `DidHit()` as the entry point's bool. Convex conversion respects
+`bBuildAABBTree`; the native cache owns aligned per-ledge bounds and preserves
+left-first order, fixed 1/32-unit bounds padding, candidate filtering and ray
+shortening. No-tree calls return true even on a miss; tree calls return a
+broadphase candidate flag. The precise hit remains in the output trace.
+`SolveMeshIntersection` separately reports success and distance, so a valid
+zero distance is no longer conflated with failure. Reconstruction provenance,
+reference addresses, native adaptations and limits are recorded next to the
+functions and in `vphysics/RECONSTRUCTION.md`.
 
-The vphysics smoke fixture builds a compound floor at a nonzero world position
-with an opening. It checks a swept player hull's floor contact, fraction, normal
-and feet position, passage through the opening, stationary solid/clear queries,
-and a point-ray hit. A miss after a hit must clear the old contact data. The
-original stub fails the floor-contact check; Debug and Release pass with the
-real solver, alongside the existing gravity and physical floor-contact tests.
+The vphysics smoke fixture checks both dispatch paths using a world-space
+compound floor with an opening, point and asymmetric hull sweeps, stationary
+solid/clear states, root rejection, a bounding candidate that misses exact
+geometry, and endpoint contact. It also checks 50/70/600-ledge traversal,
+two-triangle cache use, serialization and cache destruction. The prior library
+fails the no-tree miss-return regression. Debug and Release pass with the
+reconstruction and with the existing gravity and physical floor-contact tests.
+The VPC project includes `public/collisionutils.cpp` for the shared SIMD test;
+regenerate it before rebuilding this change.
 
 ```sh
 python3 devtools/test_vphysics_macos.py --configuration Release
@@ -2713,6 +2723,15 @@ use cheats for setup, not noclip; cheats are disabled afterward. They do not
 certify the full campaign or every provisional physics extension. Evidence,
 engine test scripts, and the final report remain under ignored
 `build/portal-collision-porting`.
+
+The reconstructed AABB implementation was then verified separately in Release
+on `sp_a1_intro2`: all ten positions stayed fixed between two and four seconds,
+and a forward-movement probe crossed the linked portals and settled on the
+floor. The stationary repeat suppressed player movement inputs while keeping
+normal collision and gravity active. Evidence for this implementation is under
+ignored `build/traceboxaa-implementation`, distinct from the earlier adapter
+comparison above. No live differential execution against the i386 binary was
+performed.
 
 ## Bootstrap implementation
 
