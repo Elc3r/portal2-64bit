@@ -42,8 +42,9 @@ struct PhysBlockHeader_t
 };
 BEGIN_SIMPLE_DATADESC( PhysBlockHeader_t )
 	DEFINE_FIELD( nSaved,	FIELD_INTEGER ),
-	// NOTE: We want to save the actual address here for remapping, so use an integer
-	DEFINE_FIELD( pWorldObject, FIELD_INTEGER ),	
+	// This is an opaque identity for remapping, not a 32-bit entity index.
+	// Preserve every native pointer byte, as the vphysics pointer records do.
+	DEFINE_ARRAY( pWorldObject, FIELD_CHARACTER, sizeof(IPhysicsObject *) ),
 END_DATADESC()
 
 #if defined(_STATIC_LINKED) && defined(CLIENT_DLL)

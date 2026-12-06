@@ -697,10 +697,10 @@ bool CSave::ShouldSaveField( const void *pData, typedescription_t *pField )
 				Assert( 0 );
 			}
 
-			int *pEHandle = (int *)pData;
-			for ( int i = 0; i < pField->fieldSize; ++i, ++pEHandle )
+			const EHANDLE *pEHandle = (const EHANDLE *)pData;
+			for ( int i = 0; i < pField->fieldSize; ++i )
 			{
-				if ( (*pEHandle) != 0xFFFFFFFF )
+				if ( pEHandle[i].IsValid() )
 					return true;
 			}
 		}
@@ -1615,6 +1615,14 @@ void CRestore::EmptyFields( void *pBaseData, typedescription_t *pFields, int fie
 			}
 			break;
 
+		case FIELD_EHANDLE:
+			Assert( pField->fieldSizeInBytes == pField->fieldSize * sizeof(EHANDLE) );
+			// A native handle can be wider than its 32-bit invalid index. Filling
+			// all bytes with 0xFF does not produce INVALID_EHANDLE_INDEX on LP64.
+			for ( int nHandle = 0; nHandle < pField->fieldSize; ++nHandle )
+				((EHANDLE *)pFieldData)[nHandle].Term();
+			break;
+
 		default:
 			// NOTE: If you hit this assertion, you've got a bug where you're using 
 			// the wrong field type for your field
@@ -1623,7 +1631,7 @@ void CRestore::EmptyFields( void *pBaseData, typedescription_t *pFields, int fie
 				Warning("WARNING! Field %s is using the wrong FIELD_ type!\nFix this or you'll see a crash.\n", pField->fieldName );
 				Assert( 0 );
 			}
-			memset( pFieldData, (pField->fieldType != FIELD_EHANDLE) ? 0 : 0xFF, pField->fieldSize * gSizes[pField->fieldType] );
+			memset( pFieldData, 0, pField->fieldSize * gSizes[pField->fieldType] );
 			break;
 		}
 	}
@@ -2072,9 +2080,9 @@ int CRestore::ReadEHandle( EHANDLE *pEHandle, int count, int nBytesAvailable )
 		pEHandle[i] = EntityFromIndex( entityArray[i] );
 	}
 	
-	if ( nRead < count)
+	for ( int i = nRead; i < count; ++i )
 	{
-		memset( &pEHandle[nRead], 0xFF, ( count - nRead ) * sizeof(pEHandle[0]) );
+		pEHandle[i].Term();
 	}
 	
 	return nRead;

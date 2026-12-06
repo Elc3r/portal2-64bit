@@ -2674,6 +2674,56 @@ Temporary diagnostic statements are removed. Key bindings, map data, and the
 button's interaction/output implementation are unchanged. The prepared
 Release app runtime contains the rebuilt, configuration-matched libraries.
 
+## Intel savegame field widths
+
+The shared datamap sizes for strings, model/sound names, entity pointers,
+edict pointers and entity handles now describe their actual native types.
+They describe memory, not serialized entity IDs. Four-byte sizes caused
+`CRestore::EmptyFields` to leave the upper half of a previous string pointer
+intact. Reusing `PhysObjectHeader_t` for a record with an omitted `modelName`
+then passed that invalid pointer to the model-name lookup during autosave load.
+The size correction follows the native-width approach in the local
+`source-engine` fork, using the concrete types for strings and handles.
+
+Handle-array save selection now advances by `EHANDLE` elements. Empty fields
+and unread array tails use `Term()` rather than filling the native storage
+with `0xFF`: on LP64, the eight-byte all-ones value differs from the handle's
+32-bit invalid-index sentinel. Entity-reference records still use their
+existing integer IDs. No field-type enum values or game-interface layouts
+change.
+
+The physics block's saved `pWorldObject` identity is described as an opaque
+`FIELD_CHARACTER` array of `sizeof(IPhysicsObject *)` bytes, matching the native
+pointer identities already saved by vphysics. This avoids truncating new
+world-pointer identities to an integer. The named-field reader accepts shorter
+legacy data after clearing the whole destination; bits omitted by an older
+writer cannot be recovered. This change does not establish compatibility with
+arbitrary original 32-bit physics save blocks.
+
+```sh
+python3 devtools/test_saverestore_fields_macos.py --configuration Release
+python3 devtools/test_saverestore_fields_macos.py --configuration Debug
+```
+
+The fixture compiles unchanged field-management method definitions selected
+from `game/shared/saverestore.cpp` in a minimal context, plus the real physics
+block datamap. It checks full-width pointer clearing and save selection,
+reused headers with omitted strings, native handle-array stride and invalid
+sentinels, short-input handle clearing, global/unsaved fields and neighboring
+guards. The minimal context returns zero entity IDs for its short-read test;
+it is not a substitute for the game save codec. The old handle-selection
+method fails the all-invalid-array regression with the corrected native sizes.
+
+The Release game probe uses a separate copy of the prepared runtime and saves.
+It loads the original failing `autosave.sav` on `sp_a1_intro2`, reaches an active
+client, runs for ten seconds, writes a new named save and loads that save again.
+Both restores complete, the second active client runs for another ten seconds,
+and the game exits through `quit`. No wrong-field-size, restore-underflow or
+bad-field-type diagnostics occur in this probe. This validates those two save
+paths, not every campaign transition or save format. Logs and scripts are
+under ignored `build/saverestore-fix/`; the prepared Release application's
+server and client libraries are updated to the same tested binaries.
+
 ## Portal collision traces on Intel
 
 Portal movement uses `IPhysicsCollision::TraceBoxAA` against clipped world-space

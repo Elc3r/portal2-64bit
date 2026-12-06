@@ -16,6 +16,8 @@
 #endif
 
 #include "tier1/utlvector.h"
+#include "string_t.h"
+#include "basehandle.h"
 
 #include "tier0/memdbgon.h"
 
@@ -95,8 +97,10 @@ public:
 #define FIELD_SIZE( _fieldType )	CDatamapFieldSizeDeducer<_fieldType>::SIZE
 #define FIELD_BITS( _fieldType )	(FIELD_SIZE( _fieldType ) * 8)
 
+// These are in-memory field sizes, not the widths of serialized entity IDs.
+// Strings and entity pointers must be cleared at their native width on LP64.
 DECLARE_FIELD_SIZE( FIELD_FLOAT,		sizeof(float) )
-DECLARE_FIELD_SIZE( FIELD_STRING,		sizeof(int) )
+DECLARE_FIELD_SIZE( FIELD_STRING,		sizeof(string_t) )
 DECLARE_FIELD_SIZE( FIELD_VECTOR,		3 * sizeof(float) )
 DECLARE_FIELD_SIZE( FIELD_VECTOR2D,		2 * sizeof(float) )
 DECLARE_FIELD_SIZE( FIELD_VECTOR4D,		4 * sizeof( float ) )
@@ -107,14 +111,14 @@ DECLARE_FIELD_SIZE( FIELD_BOOLEAN,		sizeof(char))
 DECLARE_FIELD_SIZE( FIELD_SHORT,		sizeof(short))
 DECLARE_FIELD_SIZE( FIELD_CHARACTER,	sizeof(char))
 DECLARE_FIELD_SIZE( FIELD_COLOR32,		sizeof(int))
-DECLARE_FIELD_SIZE( FIELD_CLASSPTR,		sizeof(int))
-DECLARE_FIELD_SIZE( FIELD_EHANDLE,		sizeof(int))
-DECLARE_FIELD_SIZE( FIELD_EDICT,		sizeof(int))
+DECLARE_FIELD_SIZE( FIELD_CLASSPTR,		sizeof(CBaseEntity *))
+DECLARE_FIELD_SIZE( FIELD_EHANDLE,		sizeof(CBaseHandle))
+DECLARE_FIELD_SIZE( FIELD_EDICT,		sizeof(void *))
 DECLARE_FIELD_SIZE( FIELD_POSITION_VECTOR, 	3 * sizeof(float))
 DECLARE_FIELD_SIZE( FIELD_TIME,			sizeof(float))
 DECLARE_FIELD_SIZE( FIELD_TICK,			sizeof(int))
-DECLARE_FIELD_SIZE( FIELD_MODELNAME,	sizeof(int))
-DECLARE_FIELD_SIZE( FIELD_SOUNDNAME,	sizeof(int))
+DECLARE_FIELD_SIZE( FIELD_MODELNAME,	sizeof(string_t))
+DECLARE_FIELD_SIZE( FIELD_SOUNDNAME,	sizeof(string_t))
 DECLARE_FIELD_SIZE( FIELD_INPUT,		sizeof(int))
 #if defined(_WIN32)
 DECLARE_FIELD_SIZE( FIELD_FUNCTION,		sizeof(void *))
