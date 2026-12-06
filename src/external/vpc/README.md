@@ -2623,6 +2623,97 @@ Logs and the verification report remain under ignored `build/audio-porting`.
 This change covers in-game MP3 sounds; the separate, unavailable Speex voice-chat
 codec is not provided by this module, and existing physics limitations remain.
 
+## Native dirty-entity lists and +use targeting
+
+The first-room bed hint can be visible while pressing E does nothing. A native
+probe confirmed the `+use` binding and `IN_USE` bit reached the server, and a
+direct diagnostic `Use` input fired the bed's original map outputs. However,
+normal traces skipped the button and the surrounding-entity query was empty,
+even immediately above the unlocked button's valid collision bounds.
+
+The lazy spatial update queue is `CTSListWithFreeList<CBaseHandle>`. Its head
+contains a native pointer followed by depth and ABA-sequence fields. On LP64,
+the old eight-byte head publication only covered the pointer. The constructor
+did not clear the depth, and push/pop/detach did not atomically update it. In a
+statically zeroed dirty queue, `Count()` consequently stayed zero and the
+pre-query callback skipped entity collision updates.
+
+On POSIX 64-bit targets, `CTSListBase` now uses a complete 16-byte head with
+16-byte alignment, acquire snapshots and an acquire/release compare-and-swap.
+The approach follows the older port's wider head, using compiler atomic
+operations for full snapshots as well. The packed depth/sequence words are
+unsigned, and complete replacement heads (including padding) are initialized.
+The x86-64 fixture binary uses `cmpxchg16b`; no external atomic helper library
+is needed. The existing 32-bit head and non-POSIX implementation remain on
+their original publication path. This change concerns `CTSListBase`, not a
+new implementation of the separate `CTSQueue` algorithm.
+
+```sh
+python3 devtools/test_tslist_macos.py --configuration Release
+python3 devtools/test_tslist_macos.py --configuration Debug
+```
+
+The regression fixture initializes the list in poisoned storage, checks the
+actual handle queue's depth, detach, reuse and empty pop, exercises 70,000
+push/pop cycles across sequence wrap, and transfers 16,000 full-width pointer
+payloads between four producers and four consumers, checking exactly-once
+delivery. The original header fails the initialization regression. Reports
+remain under `build/tslist-tests`; diagnostic traces remain under ignored
+`build/interaction-porting`. All native modules that include this shared
+header must be rebuilt together before running the engine.
+
+After rebuilding the native modules, Debug and Release build/load/list/audio
+checks pass. The Release probe repeats the former failed bed-target case:
+a real E keystroke invokes `return_to_bed_button.Use`, fires its original
+outputs and advances to the second wakeup with Wheatley's dialogue. For this
+controlled comparison, the test setup unlocks the button and uses noclip only
+to place the player at the same isolated test position; it does not manually
+fire `Use` or `Press` in the fixed run. This verifies normal key-to-target
+activation, not a complete unassisted tutorial or locomotion/physics run.
+Temporary diagnostic statements are removed. Key bindings, map data, and the
+button's interaction/output implementation are unchanged. The prepared
+Release app runtime contains the rebuilt, configuration-matched libraries.
+
+## Portal collision traces on Intel
+
+Portal movement uses `IPhysicsCollision::TraceBoxAA` against clipped world-space
+collision models near linked portals. The provisional implementation always
+reported a miss, so this path could discard the floor below the player.
+`TraceBoxAA` now uses the existing IVP box-sweep solver with zero origin and
+rotation, returning the actual hit/start-solid result and complete trace data.
+It does not replace clipped geometry with a bounding box or close portal holes.
+
+The vphysics smoke fixture builds a compound floor at a nonzero world position
+with an opening. It checks a swept player hull's floor contact, fraction, normal
+and feet position, passage through the opening, stationary solid/clear queries,
+and a point-ray hit. A miss after a hit must clear the old contact data. The
+original stub fails the floor-contact check; Debug and Release pass with the
+real solver, alongside the existing gravity and physical floor-contact tests.
+
+```sh
+python3 devtools/test_vphysics_macos.py --configuration Release
+python3 devtools/test_vphysics_macos.py --configuration Debug
+```
+
+The portal polyhedron cache also keeps relocation offsets at native pointer
+width for both brushes and static props. Narrowing the offset to `int` could
+leave copied vertex/edge/polygon pointers displaced by multiples of 4 GiB.
+This fixes an identified LP64 defect in the geometry used during portal
+activation. Other provisional Portal 2 physics extensions remain unsupported.
+
+A Release `sp_a1_intro2` comparison activates the original orange/blue portals
+and places the player at ten positions near their walls, using ordinary
+movement/gravity after each placement. The original physics library produces
+height oscillations and sinking; the fixed library stays at the same position
+in all ten cases between the two-second and four-second samples. The same
+rebuilt game DLLs are used on both sides of this comparison. A separate
+`+forward` probe then walks through the linked pair, exits at the blue portal
+and remains at a stable floor height after stopping. These controlled probes
+use cheats for setup, not noclip; cheats are disabled afterward. They do not
+certify the full campaign or every provisional physics extension. Evidence,
+engine test scripts, and the final report remain under ignored
+`build/portal-collision-porting`.
+
 ## Bootstrap implementation
 
 Compatibility changes in this directory affect VPC's private copies of tier0,

@@ -30,7 +30,7 @@
 
 //-----------------------------------------------------------------------------
 
-#if defined(PLATFORM_WINDOWS_PC64)
+#if defined(PLATFORM_WINDOWS_PC64) || (defined(POSIX) && defined(PLATFORM_64BITS))
 
 #define TSLIST_HEAD_ALIGNMENT 16 //MEMORY_ALLOCATION_ALIGNMENT
 #define TSLIST_NODE_ALIGNMENT 16 //MEMORY_ALLOCATION_ALIGNMENT
@@ -63,6 +63,27 @@ PLATFORM_INTERFACE bool RunTSListTests( int nListSize = 10000, int nTests = 1 );
 //-----------------------------------------------------------------------------
 //#define USE_NATIVE_SLIST
 
+// A native pointer plus the depth/ABA sequence no longer fits in 64 bits.
+// Keep the complete head in one atomic publication on POSIX 64-bit hosts.
+#if defined(POSIX) && defined(PLATFORM_64BITS)
+typedef __int128 TSLHeadValue_t;
+inline TSLHeadValue_t TSListReadHead( const volatile TSLHeadValue_t *head )
+{
+    return __atomic_load_n( head, __ATOMIC_ACQUIRE );
+}
+inline bool TSListAssignHead( volatile TSLHeadValue_t *head, TSLHeadValue_t value, TSLHeadValue_t expected )
+{
+    return __atomic_compare_exchange_n( head, &expected, value, false, __ATOMIC_ACQ_REL, __ATOMIC_ACQUIRE );
+}
+#else
+typedef int64 TSLHeadValue_t;
+inline TSLHeadValue_t TSListReadHead( const volatile TSLHeadValue_t *head ) { return *head; }
+inline bool TSListAssignHead( volatile TSLHeadValue_t *head, TSLHeadValue_t value, TSLHeadValue_t expected )
+{
+    return ThreadInterlockedAssignIf64( head, value, expected );
+}
+#endif
+
 #ifdef USE_NATIVE_SLIST
 typedef SLIST_ENTRY TSLNodeBase_t;
 typedef SLIST_HEADER TSLHead_t;
@@ -84,21 +105,21 @@ union TSLHead_t
 		//          but it could perhaps (?) lead to problems with store forwarding. I don't know 'cause I didn't 
 		//          performance-test or design original code, I'm just making it work on PowerPC.
 		#ifdef PLAT_BIG_ENDIAN
-		int16	Sequence;
-		int16   Depth;
+		uint16	Sequence;
+		uint16   Depth;
 		#else
-		int16   Depth;
-		int16	Sequence;
+		uint16   Depth;
+		uint16	Sequence;
 		#endif
 	} value;
 
 	struct Value32_t
 	{
 		TSLNodeBase_t *Next_do_not_use_me;
-		int32   DepthAndSequence;
+		uint32  DepthAndSequence;
 	} value32;
 
-	int64 value64;
+	TSLHeadValue_t value64; // Legacy name; includes the whole native head.
 };
 #endif
 
@@ -147,6 +168,7 @@ public:
 #else
 		TSLHead_t oldHead;
 		TSLHead_t newHead;
+		newHead.value64 = 0;
 
 		#if defined( PLATFORM_PS3 ) || defined( PLATFORM_X360 )
 		__lwsync(); // write-release barrier
@@ -154,14 +176,14 @@ public:
 
 		for (;;)
 		{
-			oldHead.value64 = m_Head.value64;
+			oldHead.value64 = TSListReadHead( &m_Head.value64 );
 			pNode->Next = oldHead.value.Next;
 			newHead.value.Next = pNode;
 			
 			newHead.value32.DepthAndSequence = oldHead.value32.DepthAndSequence + 0x10001;
 			
 			
-			if ( ThreadInterlockedAssignIf64( &m_Head.value64, newHead.value64, oldHead.value64 ) )
+			if ( TSListAssignHead( &m_Head.value64, newHead.value64, oldHead.value64 ) )
 			{
 				break;
 			}
@@ -185,10 +207,11 @@ public:
 #else
 		TSLHead_t oldHead;
 		TSLHead_t newHead;
+		newHead.value64 = 0;
 
 		for (;;)
 		{
-			oldHead.value64 = m_Head.value64;
+			oldHead.value64 = TSListReadHead( &m_Head.value64 );
 			if ( !oldHead.value.Next )
 				return NULL;
 
@@ -196,7 +219,7 @@ public:
 			newHead.value32.DepthAndSequence = oldHead.value32.DepthAndSequence	- 1;
 
 
-			if ( ThreadInterlockedAssignIf64( &m_Head.value64, newHead.value64, oldHead.value64 ) )
+			if ( TSListAssignHead( &m_Head.value64, newHead.value64, oldHead.value64 ) )
 			{
 				#if defined( PLATFORM_PS3 ) || defined( PLATFORM_X360 )
 					__lwsync(); // read-acquire barrier
@@ -221,12 +244,13 @@ public:
 #else
 		TSLHead_t oldHead;
 		TSLHead_t newHead;
+		newHead.value64 = 0;
 
 		do
 		{
 			ThreadPause();
 
-			oldHead.value64 = m_Head.value64;
+			oldHead.value64 = TSListReadHead( &m_Head.value64 );
 			if ( !oldHead.value.Next )
 				return NULL;
 
@@ -236,7 +260,7 @@ public:
 			//          I didn't construct this code. In any case, leaving it as is on big-endian
 			newHead.value32.DepthAndSequence = oldHead.value32.DepthAndSequence & 0xffff0000;
 
-		} while( !ThreadInterlockedAssignIf64( &m_Head.value64, newHead.value64, oldHead.value64 ) );
+		} while( !TSListAssignHead( &m_Head.value64, newHead.value64, oldHead.value64 ) );
 
 		return (TSLNodeBase_t *)oldHead.value.Next;
 #endif
@@ -252,7 +276,13 @@ public:
 #ifdef USE_NATIVE_SLIST
 		return QueryDepthSList( const_cast<TSLHead_t*>( &m_Head ) );
 #else
+#if defined(POSIX) && defined(PLATFORM_64BITS)
+		TSLHead_t snapshot;
+		snapshot.value64 = TSListReadHead( &m_Head.value64 );
+		return snapshot.value.Depth;
+#else
 		return m_Head.value.Depth;
+#endif
 #endif
 	}
 

@@ -52,7 +52,6 @@ public:
  void *VCollideAllocUserData(vcollide_t *, size_t) override { VPHYSICS_BRINGUP_STUB(); return nullptr; }
  void VCollideFreeUserData(vcollide_t *) override { VPHYSICS_BRINGUP_STUB(); }
  void VCollideCheck(vcollide_t *, const char *) override { VPHYSICS_BRINGUP_STUB(); }
- bool TraceBoxAA(const Ray_t &, const CPhysCollide *, trace_t *v) override { VPHYSICS_BRINGUP_STUB(); if(v) { memset(v,0,sizeof(*v)); v->fraction=1; } return false; }
 
 	CPhysicsCollision()
 	{
@@ -103,6 +102,7 @@ public:
 	virtual void			VCollideUnload( vcollide_t *pVCollide );
 
 	// Trace an AABB against a collide
+	bool TraceBoxAA( const Ray_t &ray, const CPhysCollide *pCollide, trace_t *ptr ) override;
 	void TraceBox( const Vector &start, const Vector &end, const Vector &mins, const Vector &maxs, const CPhysCollide *pCollide, const Vector &collideOrigin, const QAngle &collideAngles, trace_t *ptr );
 	void TraceBox( const Ray_t &ray, const CPhysCollide *pCollide, const Vector &collideOrigin, const QAngle &collideAngles, trace_t *ptr );
 	void TraceBox( const Ray_t &ray, unsigned int contentsMask, IConvexInfo *pConvexInfo, const CPhysCollide *pCollide, const Vector &collideOrigin, const QAngle &collideAngles, trace_t *ptr );
@@ -1553,6 +1553,13 @@ void CPhysicsCollision::SetConvexGameData( CPhysConvex *pConvex, unsigned int ga
 	pLedge->set_client_data( gameData );
 }
 
+
+bool CPhysicsCollision::TraceBoxAA( const Ray_t &ray, const CPhysCollide *pCollide, trace_t *ptr )
+{
+	// Portal simulation supplies clipped collision geometry in world space.
+	TraceBox( ray, pCollide, vec3_origin, vec3_angle, ptr );
+	return ptr->DidHit();
+}
 
 void CPhysicsCollision::TraceBox( const Vector &start, const Vector &end, const Vector &mins, const Vector &maxs, const CPhysCollide *pCollide, const Vector &collideOrigin, const QAngle &collideAngles, trace_t *ptr )
 {
