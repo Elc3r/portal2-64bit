@@ -72,7 +72,7 @@ struct DecalMaterialSortData_t
 
 struct DecalMaterialBucket_t
 {
-	int			m_iHead;
+	intp		m_iHead; // CUtlFixedLinkedList indices are node addresses.
 	int			m_nCheckCount;
 };
 

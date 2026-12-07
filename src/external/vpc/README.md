@@ -635,6 +635,15 @@ The Portal 2 array-drawing paths use the same conversions. Model face-count
 statistics hash complete pointer values, and their unsigned counter fields
 have explicit conversions in aggregate initialization.
 
+The engine's world/displacement decal lists also preserve pointer-sized pool
+indices in bucket heads, allocation results and drawing iterators, matching
+the older port. Previously, activating a portal behind a security camera on
+`sp_a1_intro6` could truncate a node address in `DecalSurfaceAdd` and crash while
+rendering the wall decal. A Release replay from a copied autosave now passes
+the portal placement, camera detachment and transition to `sp_a1_intro7`.
+Debug and Release builds pass. A separate Steam-client IPC fault during process
+shutdown remains outside this decal fix; the replay is not a clean-exit check.
+
 ```sh
 ./devtools/bin/vpc /osx64 +tier0 +tier1 +interfaces +vstdlib +mathlib +tier2 +tier3 +bitmap +studiorender /mksln studiorender_osx64 /nop4add
 xcodebuild -project studiorender_osx64.xcodeproj -scheme All \
