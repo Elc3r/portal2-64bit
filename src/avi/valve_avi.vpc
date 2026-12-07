@@ -48,6 +48,7 @@ $Project "valve_avi"
 		$File "bink_ffmpeg.cpp" [$OSX64]
 		$File "ffmpeg_movie.cpp" [$OSX64]
 		$File "ffmpeg_movie.h" [$OSX64]
+		$File "ffmpeg_input.h" [$OSX64]
 		$File "ffmpeg_audio.cpp" [$OSX64]
 		$File "ffmpeg_audio.h" [$OSX64]
 		$File "macos_movie_audio.cpp" [$OSX64]

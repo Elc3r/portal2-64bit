@@ -1,6 +1,7 @@
 #ifndef FFMPEG_AUDIO_H
 #define FFMPEG_AUDIO_H
 #include <memory>
+#include "ffmpeg_input.h"
 #include <cstdint>
 
 // Pull decoder, separate from the video demuxer so queued audio can run ahead.
@@ -12,7 +13,7 @@ public:
     static const int Channels = 2;
     FFmpegAudio();
     ~FFmpegAudio();
-    bool Open(const char *filename);
+    bool Open(const char *filename, FFmpegMovieData data = nullptr);
     void Close();
     int Read(float *output, int frames);
     bool Seek(double seconds);

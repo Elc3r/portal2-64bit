@@ -10,6 +10,7 @@ extern "C" {
 
 struct FFmpegMovie::State
 {
+    FFmpegInput input;
     AVFormatContext *format = nullptr;
     AVCodecContext *codec = nullptr;
     AVPacket *packet = nullptr;
@@ -31,11 +32,11 @@ struct FFmpegMovie::State
 FFmpegMovie::FFmpegMovie() : state(new State) {}
 FFmpegMovie::~FFmpegMovie() = default;
 void FFmpegMovie::Close() { state.reset(new State); }
-bool FFmpegMovie::Open(const char *filename)
+bool FFmpegMovie::Open(const char *filename, FFmpegMovieData data)
 {
     Close();
     State &s = *state;
-    if (!filename || avformat_open_input(&s.format, filename, nullptr, nullptr) < 0 ||
+    if (!s.input.Open(&s.format, filename, std::move(data)) ||
         avformat_find_stream_info(s.format, nullptr) < 0) { Close(); return false; }
     const AVCodec *decoder = nullptr;
     s.stream = av_find_best_stream(s.format, AVMEDIA_TYPE_VIDEO, -1, -1, &decoder, 0);

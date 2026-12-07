@@ -3,6 +3,7 @@
 #ifndef FFMPEG_MOVIE_H
 #define FFMPEG_MOVIE_H
 #include <memory>
+#include "ffmpeg_input.h"
 #include <vector>
 
 class FFmpegMovie
@@ -10,7 +11,7 @@ class FFmpegMovie
 public:
     FFmpegMovie();
     ~FFmpegMovie();
-    bool Open(const char *filename);
+    bool Open(const char *filename, FFmpegMovieData data = nullptr);
     void Close();
     bool Next();
     bool SeekFrame(int frame);

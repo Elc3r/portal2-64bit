@@ -50,14 +50,16 @@ void MacOSMovieAudio::Close()
 {
     state.reset(new State);
     filename.clear();
+    data.reset();
 }
-bool MacOSMovieAudio::Open(const char *path, double seconds)
+bool MacOSMovieAudio::Open(const char *path, double seconds, FFmpegMovieData bytes)
 {
     std::string copy = path ? path : ""; // path may refer to this->filename.
     Close();
-    if (copy.empty() || !state->decoder.Open(copy.c_str()) || !state->decoder.Seek(seconds))
+    if (copy.empty() || !state->decoder.Open(copy.c_str(), bytes) || !state->decoder.Seek(seconds))
     { state->error.store(-2); return false; }
     filename = copy;
+    data = std::move(bytes);
     State &s = *state;
     s.origin = s.lastClock = s.pausedClock = seconds;
     AudioStreamBasicDescription format = {};
@@ -117,7 +119,7 @@ bool MacOSMovieAudio::Seek(double seconds)
 {
     bool wasStarted = state->started, wasPaused = state->paused;
     std::string copy = filename;
-    if (!Open(copy.c_str(), seconds)) return false;
+    if (!Open(copy.c_str(), seconds, data)) return false;
     if (wasStarted && wasPaused)
     { state->started = state->paused = true; return true; }
     return !wasStarted || Start();

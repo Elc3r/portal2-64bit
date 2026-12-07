@@ -813,7 +813,7 @@ active. This needs an available audio device; omit the flag for decoder-only
 checks. Debug and Release pass both checks. No system output volume is changed.
 
 The real dylib test checks `RTLD_NOW`, the factory, `QueryInterface`, missing
-dependencies, invalid-handle outputs and explicit rejection of preloading.
+dependencies, invalid-handle outputs and missing-file rejection.
 With `--launcher`, real runtime modules are staged in a temporary game root;
 the launcher resolves `VBik001` and reaches the deliberately absent
 `vguimatsurface.dylib` / `VGUI_Surface031`.
@@ -821,14 +821,28 @@ the launcher resolves `VBik001` and reaches the deliberately absent
 The adapter implements video materials, RGBA texture regeneration, frame
 queries, synchronous updates, swap timing, pause/unpause, looping and frame
 seeking. Frame seeks decode from the beginning for accuracy, so long seeks can
-be slow. Only loose local movies are resolved (`FILTER_CULLPACK`). GPU texture
-upload, actual material rendering and the positive IBik material lifecycle still
-require the unfinished graphics backend and are not runtime-validated by these
-tests; no fake material system is used. Full in-engine A/V synchronization and
-loop transitions remain to be verified with rendering enabled.
+be slow. Only loose local movies are resolved (`FILTER_CULLPACK`). The prepared Release game now verifies the positive memory-preloaded menu
+material path with visible animated video. The procedural texture requests
+8-bit alpha to retain a 32-bit upload format and converts decoder RGBA pixels
+to the material system's actual BGRA order. The material disables sRGB sampling
+and sRGB output conversion (`$gammacolorread 1`, `$linearwrite 1`), preserving
+FFmpeg's display-encoded RGB like the original PC Bik shader. This avoids an
+extra gamma conversion that lifted black levels and washed out the menu video.
+The independent decoder tests do
+not create a fake material system. Full campaign A/V synchronization and all
+movie transition paths are not certified by the menu check.
 
 Audio uses the AudioQueue sample clock as the video's playback time base;
 video catches up after slow rendering rather than slowing the audio timeline.
+`Update` also checks the presentation deadline itself, as the original Bink
+adapter does; startup movies call it every render without `ReadyForSwap`.
+Normal startup plays `media/startupvids.txt`. Both `-novid` and `-dev` deliberately
+skip that list, so omit them when checking the Valve intro.
+For development, run `devtools/launch_portal2_dev.command` (also double-clickable
+in Finder). It selects the latest prepared runtime from
+`build/menu-tests/latest.json`, enables `-dev -novid -console` and keeps the
+normal app's intro-enabled launch unchanged. Additional arguments are forwarded
+to the game, e.g. `devtools/launch_portal2_dev.command +map sp_a1_intro1`.
 Pause freezes both paths, seek synchronously disposes the queue before rebuilding
 it at the new sample position, and looping rewinds both paths. Audio tail frames
 are allowed to finish before ending/looping the movie. `BIK_NO_AUDIO` creates neither the dedicated audio decoder nor AudioQueue and silent videos use a monotonic wall clock.
@@ -836,9 +850,18 @@ are allowed to finish before ending/looping the movie. `BIK_NO_AUDIO` creates ne
 initialization/output errors fail playback explicitly instead of silently muting
 the movie. Queue disposal joins callbacks before releasing decoder resources.
 
-`BIK_PRELOAD` remains rejected; `PrecacheMovie` warns and returns false,
-cached-movie queries return null, eviction has no cache to modify and residency
-queries return false. The old recording/QuickTime interfaces are not exposed by
+`BIK_PRELOAD` reads the compressed movie into memory before creating its
+material. `PrecacheMovie` keeps shared compressed bytes indexed by the original
+IBik case-insensitive base-filename convention; lookups accept full paths and
+an omitted `.bik` extension. Video and audio use separate seekable FFmpeg AVIO
+readers over the same immutable bytes. Neither reader opens the source file
+when memory data is supplied. Cache eviction removes its ownership only;
+active materials and audio queues retain the data until they close. Audio
+seek/reopen retains the memory source. Residency queries report whether the
+material actually uses memory input, including a cache hit without BIK_PRELOAD.
+Empty, missing and unreadable files fail preloading. The cache keeps compressed
+file bytes rather than all decoded video frames, and explicit eviction or
+shutdown releases cached ownership. The old recording/QuickTime interfaces are not exposed by
 this x86-64 target. Only the default macOS output device is selected; this does
 not implement device switching, a surround output mixer or language-track selection.
 
