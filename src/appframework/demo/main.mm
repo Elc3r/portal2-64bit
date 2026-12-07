@@ -71,7 +71,7 @@ public:
                         (events[i].m_EventType == CocoaEvent_KeyDown && events[i].m_VirtualKeyCode == 53)) quit = true;
             if (quit) break;
             uint width, height;
-            cocoa->DisplayedSize(width, height);
+            cocoa->DrawableSize(width, height);
             if (width == 0 || height == 0) { usleep(16000); continue; }
             glViewport(0, 0, width, height);
             glDisable(GL_SCISSOR_TEST);

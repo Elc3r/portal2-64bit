@@ -414,6 +414,7 @@ public:
 	virtual void SetApplicationIcon( const char *pchAppIconFile );
 	virtual void GetMouseDelta( int &x, int &y, bool bIgnoreNextDelta );
 	virtual void RenderedSize( uint &width, uint &height, bool set );	// either set or retrieve rendered size value
+	virtual void DrawableSize( uint &width, uint &height );
 	virtual void DisplayedSize( uint &width, uint &height );			// query backbuffer size (window size whether FS or windowed)
 		
 	virtual void GetDesiredPixelFormatAttribsAndRendererInfo( uint **ptrOut, uint *countOut, GLMRendererInfoFields *rendInfoOut );
@@ -1224,6 +1225,19 @@ void CCocoaMgr::DisplayedSize( uint &width, uint &height )
 		width = height = 1;
 	}
 }
+void CCocoaMgr::DrawableSize( uint &width, uint &height )
+{
+	if (m_view)
+	{
+		NSRect backing = [m_view convertRectToBacking:[m_view bounds]];
+		width = backing.size.width;
+		height = backing.size.height;
+	}
+	else
+	{
+		width = height = 1;
+	}
+}
 void CCocoaMgr::GetDesiredPixelFormatAttribsAndRendererInfo( uint **ptrOut, uint *countOut, GLMRendererInfoFields *rendInfoOut )
 {
 	Assert( m_pixelFormatAttribCount > 0 );
@@ -1457,24 +1471,20 @@ bool CCocoaMgr::InternalCreateWindow( const char *pTitle, bool bWindowed, NSRect
 		CocoaViewBridge *newView = [[CocoaViewBridge alloc] initWithFrame:[newWin frame] pixelFormat:nsglFormat ];
 		[nsglFormat release];
 		newView->m_pCocoaMgr = this;
+		[newView setWantsBestResolutionOpenGLSurface:YES];
 		
 		m_view = newView;		
 	}
 		
-	if (1)
-	{
-		[[m_view openGLContext] makeCurrentContext];
-		
-		NSRect rect = [m_view frame];
-		glViewport(0, 0, (GLsizei) rect.size.width, (GLsizei) rect.size.height);
-		glScissor( 0,0, (GLsizei) rect.size.width, (GLsizei) rect.size.height );
-	}
-	
 	[newWin setContentView:m_view];
 	// drawRect intentionally skips NSOpenGLView drawing; attach its drawable
 	// explicitly before the first clear or swap.
 	[[m_view openGLContext] setView:m_view];
 	[[m_view openGLContext] update];
+	[[m_view openGLContext] makeCurrentContext];
+	NSRect backing = [m_view convertRectToBacking:[m_view bounds]];
+	glViewport(0, 0, (GLsizei)backing.size.width, (GLsizei)backing.size.height);
+	glScissor(0, 0, (GLsizei)backing.size.width, (GLsizei)backing.size.height);
 	[newWin makeFirstResponder:m_view];
 	[newWin setAcceptsMouseMovedEvents:YES];
 	[newWin makeKeyAndOrderFront:nil];			// -drawRect gets invoked here.
@@ -1825,6 +1835,12 @@ void CCocoaMgr::ShowPixels( CShowPixelsParams *params )
 		}
 		if (!params->m_noBlit)
 		{
+			// Cocoa window/input coordinates are points; the default framebuffer
+			// uses backing pixels. Recompute for each present when moving between
+			// Retina and ordinary displays; keep the engine render size unchanged.
+			NSRect backing = [m_view convertRectToBacking:[m_view bounds]];
+			glViewport(0, 0, (GLsizei)backing.size.width, (GLsizei)backing.size.height);
+			glScissor(0, 0, (GLsizei)backing.size.width, (GLsizei)backing.size.height);
 			if ( params->m_useBlit ) // FBO blit path - which is what we *should* be using.  But if the params say no, then don't do it because the ext is not there.
 			{
 				// bind a quickie FBO to enclose the source texture
@@ -1845,7 +1861,7 @@ void CCocoaMgr::ShowPixels( CShowPixelsParams *params )
 				int srcymin = 0;
 				int srcxmax = params->m_width;
 				int srcymax = params->m_height;
-				NSRect dstframe = [m_view frame];
+				NSRect dstframe = backing;
 				// normal blit
 				int dstxmin = 0;
 				int dstymin = 0;

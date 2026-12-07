@@ -2299,7 +2299,7 @@ void	GLMContext::Present( CGLMTex *tex )
 			GLMRect	srcRect, dstRect;
 			
 			uint dstWidth,dstHeight;
-			g_pLauncherMgr->DisplayedSize( dstWidth,dstHeight );
+			g_pLauncherMgr->DrawableSize( dstWidth,dstHeight );
 
 			srcRect.xmin	=	0;
 			srcRect.ymin	=	0;

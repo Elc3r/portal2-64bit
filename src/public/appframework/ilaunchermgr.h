@@ -110,6 +110,10 @@ public:
 #endif
 	
 	virtual double GetPrevGLSwapWindowTime() = 0;
+
+	// Native presentation pixels; DisplayedSize remains in window/input units.
+	// Appended to preserve the existing interface slots.
+	virtual void DrawableSize( uint &width, uint &height ) { DisplayedSize( width, height ); }
 };
 
 extern ILauncherMgr *g_pLauncherMgr;
