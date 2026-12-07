@@ -29,3 +29,7 @@
 # Generated Portal 2 server project input and Protobuf messages
 /game/server/server_osx64_portal2
 /game/server/portal2/generated_proto/
+
+# Local porting tests and their runners are kept outside version control.
+/tests/
+/devtools/test_*.py
