@@ -843,6 +843,9 @@ in Finder). It selects the latest prepared runtime from
 `build/menu-tests/latest.json`, enables `-dev -novid -console` and keeps the
 normal app's intro-enabled launch unchanged. Additional arguments are forwarded
 to the game, e.g. `devtools/launch_portal2_dev.command +map sp_a1_intro1`.
+Use `devtools/launch_portal2_dev.command --intro` to retain startup movies and
+enable developer output and the console afterwards with `+developer 1 +showconsole`.
+This mode omits `-dev`, `-novid` and `-console`, which skip the startup list.
 Pause freezes both paths, seek synchronously disposes the queue before rebuilding
 it at the new sample position, and looping rewinds both paths. Audio tail frames
 are allowed to finish before ending/looping the movie. `BIK_NO_AUDIO` creates neither the dedicated audio decoder nor AudioQueue and silent videos use a monotonic wall clock.
