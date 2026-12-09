@@ -2895,6 +2895,9 @@ bool CGrabController::UpdateObjectVM( CBasePlayer *pPlayer, float flError )
 	{
 		return false;
 	}
+	// Collision-disabled VM-held objects can sleep at rest in IVP. Keep the
+	// motion controller running as we do for ordinary held objects.
+	pPhys->Wake();
 	pPhys->GetVelocity( &vel, &angImpulse );
 	pEnt->SetLocalVelocity( vel );
 	
