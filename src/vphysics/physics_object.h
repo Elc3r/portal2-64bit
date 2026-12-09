@@ -77,14 +77,14 @@ enum
 class CPhysicsObject : public IPhysicsObject
 {
 public:
-	// Temporary Portal 2 bringup; intentionally unsupported entry points.
+	// Portal 2 extensions; unsupported entry points are explicitly marked.
 
  void SetSphereRadius(float) override { VPHYSICS_BRINGUP_STUB(); }
  void SetUseAlternateGravity(bool) override { VPHYSICS_BRINGUP_STUB(); }
  void SetCollisionHints(uint32) override { VPHYSICS_BRINGUP_STUB(); }
  uint32 GetCollisionHints() const override { VPHYSICS_BRINGUP_STUB(); return 0; }
  IPredictedPhysicsObject *GetPredictedInterface() const override { VPHYSICS_BRINGUP_STUB(); return nullptr; }
- void SyncWith(IPhysicsObject *) override { VPHYSICS_BRINGUP_STUB(); }
+ void SyncWith(IPhysicsObject *pOther) override;
 #if OBJECT_WELDING
  void WeldToObject(IPhysicsObject *) override { VPHYSICS_BRINGUP_STUB(); }
  void RemoveWeld(IPhysicsObject *) override { VPHYSICS_BRINGUP_STUB(); }

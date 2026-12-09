@@ -527,15 +527,21 @@ loads vphysics and reaches the deliberately absent `materialsystem.dylib` /
 Known stubs are grouped beside their implementing classes and marked with the
 macro in `vphysics/bringup_stubs.h`:
 
-- Environment prediction/history, alternate gravity, delta-frame queries,
+- Environment prediction/history, alternate gravity,
   forcing objects to sleep, and deferred destruction of collision models.
-- Object prediction interfaces, synchronization, alternate-gravity selection,
+- Object prediction interfaces, alternate-gravity selection,
   collision hints, sphere-radius changes, optional welding and searching for
   new contacts. Existing contact rechecking remains active.
 - Collision-radius queries and vcollide user-data allocation/free/checking.
   `TraceBoxAA` is now reconstructed separately as documented below.
-- Player contact-state flags and Portal 2 ragdoll collision/friction metadata
-  parsing (the parser advances past unsupported blocks).
+- Portal 2 ragdoll collision/friction metadata parsing (the parser advances
+  past unsupported blocks).
+
+`SyncWith`, player `GetContactState` and `GetDeltaFrameTime` now use marked
+reconstructions from the original i386 Portal 2 library, alongside `TraceBoxAA`.
+Debug/Release real-IVP regressions and a Release autosave/portal/camera/map-transition
+probe pass. See `vphysics/RECONSTRUCTION.md` for exact behavior, provenance and
+verification limits; the remaining stub categories above are still unsupported.
 
 Value stubs return zero/false/null; void stubs do nothing except initialize output
 parameters where applicable. These are not functional replacements. In

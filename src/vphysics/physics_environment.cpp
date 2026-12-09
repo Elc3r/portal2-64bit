@@ -1568,6 +1568,19 @@ void CPhysicsEnvironment::SetSimulationTimestep( float timestep )
 	m_pPhysEnv->set_delta_PSI_time( timestep );
 }
 
+// VPHYSICS_RECONSTRUCTED: CPhysicsEnvironment::GetDeltaFrameTime @ 0x00015610.
+// Reference: portal2-osx32-vphysics (see RECONSTRUCTION.md).
+// Evidence: Ghidra decompilation and targeted assembly checks.
+// Coverage: tick term plus double time difference rounded to float.
+// Verification: Debug/Release real-IVP regressions; see RECONSTRUCTION.md.
+float CPhysicsEnvironment::GetDeltaFrameTime(int maxTicks) const
+{
+    const double next = m_pPhysEnv->get_next_PSI_time().get_time();
+    const double current = m_pPhysEnv->get_current_time().get_time();
+    const float remainder = static_cast<float>(next - current);
+    return static_cast<float>(maxTicks) * m_pPhysEnv->get_delta_PSI_time() + remainder;
+}
+
 float CPhysicsEnvironment::GetSimulationTime( void ) const
 {
 	return (float)m_pPhysEnv->get_current_time().get_time();

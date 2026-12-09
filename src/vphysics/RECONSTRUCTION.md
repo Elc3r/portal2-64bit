@@ -37,9 +37,9 @@ are separate kinds of verification. Update the verification line when code is
 integrated and checked; a successful build alone does not establish parity
 with the original binary. Keep this distinction in tests and documentation.
 
-Independent analysis and candidate patches currently live in the ignored
-`build/ghidra-vphysics-reference/` directory. They are research artifacts, not
-applied source changes or a permanent replacement for provenance comments.
+Independent analysis and the original candidate patches live in the ignored
+`build/ghidra-vphysics-reference/` directory. They are research artifacts;
+integrated implementations are identified below and by source comments.
 When integrating a candidate, retain its marker and include the relevant
 findings and limits in tracked documentation. Do not retain a `CANDIDATE`
 verification line after claiming that the implementation has been tested.
@@ -96,3 +96,38 @@ four-second samples. Movement inputs were suppressed during this probe, with
 normal collision and gravity still active. A separate forward-movement probe
 crossed the linked portals and settled at a stable floor height. Cheats were
 used for setup, not noclip; these probes do not certify the full campaign.
+
+## Integrated object state, player contacts and simulation timing
+
+Three further functions are reconstructed from the same reference binary:
+
+- `CPhysicsObject::SyncWith` (`0x00023800`) reads collision, gravity, drag and
+  motion states from the source and destination, then calls all four setters
+  in that order if any state differs. Matching objects cause no setter calls.
+  Position, velocity, mass, game flags and other object properties are not copied.
+- `CPlayerController::GetContactState` (`0x0002b580`) walks friction contacts,
+  excludes collision-disabled, static and pinned counterparts, and independently
+  accumulates physical and game-flag contact bits. A game-controlled object can
+  contribute the game-flag bit without contributing the physical bit.
+- `CPhysicsEnvironment::GetDeltaFrameTime` (`0x00015610`) adds the float tick
+  term to the difference of the internal double next/current times, converted
+  to float after subtraction. Signed tick input is not clamped. Native Release
+  assembly retains double subtraction followed by float conversion, multiplication
+  and addition; it does not subtract the public, already-rounded float getters.
+
+Debug and Release tests load the actual module and IVP solver. They exercise
+all 256 source/destination state pairs, matching/self synchronization and
+preservation of unrelated properties; real static/dynamic friction contacts,
+independent result bits, masks, player-controlled and pinned objects, and
+disabled collision detection; and PSI/intermediate times, signed tick counts,
+float rounding and clock reset. Each corresponding test fails with the prior
+stub library. Existing gravity, floor-contact and TraceBoxAA regressions also
+pass. This is native behavior verification, not a live numerical differential
+test against the original i386 library. Evidence remains under ignored
+`build/physics-reconstruction/`; local tests remain outside version control.
+
+A Release replay loads a copied `sp_a1_intro6` autosave, remains stable, fires
+and places portals at the security camera, detaches cameras, and transitions
+to `sp_a1_intro7`. All stage markers pass and the scripted quit returns the
+engine's expected status 3. The three reconstructed methods no longer issue
+bringup warnings in that run. Other provisional extensions remain unsupported.

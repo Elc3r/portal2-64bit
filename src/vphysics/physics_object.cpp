@@ -528,6 +528,31 @@ void CPhysicsObject::EnableMotion( bool enable )
 	RecheckContactPoints();
 }
 
+// VPHYSICS_RECONSTRUCTED: CPhysicsObject::SyncWith @ 0x00023800.
+// Reference: portal2-osx32-vphysics (see RECONSTRUCTION.md).
+// Evidence: Ghidra decompilation and targeted assembly checks.
+// Coverage: four enable states and the original getter/setter ordering.
+// Verification: Debug/Release real-IVP regressions; see RECONSTRUCTION.md.
+void CPhysicsObject::SyncWith(IPhysicsObject *pOther)
+{
+    const bool collision = pOther->IsCollisionEnabled();
+    const bool gravity = pOther->IsGravityEnabled();
+    const bool drag = pOther->IsDragEnabled();
+    const bool motion = pOther->IsMotionEnabled();
+    const bool ownCollision = IsCollisionEnabled();
+    const bool ownGravity = IsGravityEnabled();
+    const bool ownDrag = IsDragEnabled();
+    const bool ownMotion = IsMotionEnabled();
+    if (ownCollision != collision || ownGravity != gravity ||
+        ownDrag != drag || ownMotion != motion)
+    {
+        EnableCollisions(collision);
+        EnableGravity(gravity);
+        EnableDrag(drag);
+        EnableMotion(motion);
+    }
+}
+
 bool CPhysicsObject::IsControlledByGame() const
 {
 	if (m_pShadow && !m_pShadow->IsPhysicallyControlled())

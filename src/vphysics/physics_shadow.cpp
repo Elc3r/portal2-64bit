@@ -145,9 +145,9 @@ static bool IsOnGround( IVP_Real_Object *pivp )
 class CPlayerController : public IVP_Controller_Independent, public IPhysicsPlayerController, public IVP_Listener_Object
 {
 public:
-	// Temporary Portal 2 bringup; intentionally unsupported entry points.
+	// Portal 2 extensions; unsupported entry points are explicitly marked.
 
- uint32 GetContactState(uint16) override { VPHYSICS_BRINGUP_STUB(); return 0; }
+ uint32 GetContactState(uint16 nGameFlags) override;
 
 	CPlayerController( CPhysicsObject *pObject );
 	~CPlayerController( void );
@@ -709,6 +709,36 @@ void CPlayerController::GetShadowVelocity( Vector *velocity )
 	}
 }
 
+
+// VPHYSICS_RECONSTRUCTED: CPlayerController::GetContactState @ 0x0002b580.
+// Reference: portal2-osx32-vphysics (see RECONSTRUCTION.md).
+// Evidence: Ghidra decompilation and targeted assembly checks.
+// Coverage: friction traversal, contact filters and both independent result bits.
+// Verification: Debug/Release real-IVP regressions; see RECONSTRUCTION.md.
+uint32 CPlayerController::GetContactState(uint16 nGameFlags)
+{
+    IVP_Real_Object *pivp = m_pObject->GetObject();
+    if (!pivp->flags.collision_detection_enabled)
+        return 0;
+    uint32 state = 0;
+    for (IVP_Synapse_Friction *synapse = pivp->get_first_friction_synapse();
+         synapse; synapse = synapse->get_next())
+    {
+        IVP_Real_Object *other = GetOppositeSynapseObject(synapse);
+        if (!other->flags.collision_detection_enabled)
+            continue;
+        IVP_Core *core = other->get_core();
+        if (!core->physical_unmoveable && !core->pinned)
+        {
+            CPhysicsObject *object = static_cast<CPhysicsObject *>(other->client_data);
+            if (!object->IsControlledByGame())
+                state |= PLAYER_CONTACT_PHYSICS;
+            if (object->GetGameFlags() & nGameFlags)
+                state |= PLAYER_CONTACT_GAMEOBJECT;
+        }
+    }
+    return state;
+}
 
 bool CPlayerController::IsInContact( void )
 {

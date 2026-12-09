@@ -33,11 +33,11 @@ struct vphysics_save_iphysicsobject_t;
 class CPhysicsEnvironment : public IPhysicsEnvironment
 {
 public:
-	// Temporary Portal 2 bringup; intentionally unsupported entry points.
+	// Portal 2 extensions; unsupported entry points are explicitly marked.
 
  void SetAlternateGravity(const Vector &) override { VPHYSICS_BRINGUP_STUB(); }
  void GetAlternateGravity(Vector *v) const override { VPHYSICS_BRINGUP_STUB(); if(v) v->Init(); }
- float GetDeltaFrameTime(int) const override { VPHYSICS_BRINGUP_STUB(); return 0; }
+ float GetDeltaFrameTime(int maxTicks) const override;
  void ForceObjectsToSleep(IPhysicsObject **, int) override { VPHYSICS_BRINGUP_STUB(); }
  void SetPredicted(bool) override { VPHYSICS_BRINGUP_STUB(); }
  bool IsPredicted() override { VPHYSICS_BRINGUP_STUB(); return false; }

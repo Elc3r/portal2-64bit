@@ -2875,6 +2875,15 @@ GLMRendererInfo::GLMRendererInfo( GLMRendererInfoFields *info )
 	{
 		m_info.m_hasNativeClipVertexMode = false;
 	}
+	// Apple's Metal-backed OpenGL renderer supports gl_ClipVertex. The old
+	// gl_Position compatibility path leaves geometry behind portal exits visible.
+	const char *glVendor = (const char *)glGetString( GL_VENDOR );
+	const char *glVersion = (const char *)glGetString( GL_VERSION );
+	if ( glVendor && glVersion && !Q_stricmp( glVendor, "Apple" ) && strstr( glVersion, "Metal" ) )
+	{
+		m_info.m_hasNativeClipVertexMode = true;
+	}
+
 	// if user disabled them
 	if (CommandLine()->FindParm("-glmdisableclipplanes"))
 	{
