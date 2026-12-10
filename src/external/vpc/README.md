@@ -2834,3 +2834,39 @@ handles retain their full width on 64-bit hosts.
 `common/sse2neon.h` was copied unchanged from the local `source-engine` checkout
 (HEAD `158e32ae`), retaining its original license and contributor notices.
 It supplies the intrinsics referenced by the shared headers used by VPC.
+
+## Intel Speex voice codec
+
+`vaudio_speex` builds the existing bundled Speex 1.0.1 sources on macOS x86-64,
+rather than linking the i386-only `source/osx/libspeex.a`. No codec sources are
+imported from another engine. Other platform archive selections are retained,
+and the `port` VPC group now includes this module.
+
+```sh
+./devtools/bin/vpc /osx64 +vaudio_speex /mksln vaudio_speex_osx64 /nop4add /force
+xcodebuild -project vaudio_speex_osx64.xcodeproj -scheme All \
+  -configuration Release -derivedDataPath build/xcode-intel \
+  -destination 'generic/platform=macOS' CODE_SIGNING_ALLOWED=NO build
+```
+
+Use `Debug` for the other configuration. The product is `vaudio_speex.dylib` in
+that configuration's products directory, also copied to `../game/bin`.
+The native adaptations use `uintptr_t` for scratch-stack alignment and an
+explicit signed-char cast preserving the original table byte `0x83`. The
+wrapper no longer sends the encoder-only quality control to the decoder;
+the encoded frame carries the decoding mode.
+
+Debug and Release checks cover all five legacy quality settings (6/15/20/28/38
+bytes per 160-sample frame at 8 kHz), continuous and fragmented input, final
+padding, output bounds, decoding after reset and separate codec instances.
+Independent Speex 1.2.1 accepts our packets, and our codec decodes its packets.
+Higher-quality waveform checks account for decoder delay differences; these
+checks do not establish bit-identical parity with the original i386 binary.
+Local tests and evidence remain ignored under `tests/` and `build/vaudio-speex/`.
+Microphone capture and an actual two-player voice conversation remain unverified.
+
+A Release engine probe on `sp_a1_intro2` initialized the encoder and all five
+receive-channel codecs, reached the map-ready marker and exited normally
+(engine status 3), without the missing-codec warning. The prepared runtime
+includes the library and the app's microphone usage description. VAC remains
+disabled with `-insecure`; no microphone recording was started by the probe.

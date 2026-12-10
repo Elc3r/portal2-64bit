@@ -109,7 +109,6 @@ bool VoiceEncoder_Speex::Init(int quality, int &rawFrameSize, int &encodedFrameS
 	encodedFrameSize = ENCODED_FRAME_SIZE[m_Quality];
 
 	speex_encoder_ctl( m_EncoderState, SPEEX_SET_QUALITY, &m_Quality);
-	speex_decoder_ctl( m_DecoderState, SPEEX_SET_QUALITY, &m_Quality);
 
 	int postfilter = 1; // Set the perceptual enhancement on
 	speex_decoder_ctl( m_DecoderState, SPEEX_SET_ENH, &postfilter);
