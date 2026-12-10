@@ -22,7 +22,7 @@ try:
         raise FileNotFoundError(executable)
     os.chdir(runtime)
     os.execv(str(executable), [str(executable), "-game", "portal2", "-windowed",
-             "-w", "1280", "-h", "720", "-nojoy",
+             "-w", "1280", "-h", "720", "-nojoy", "-insecure",
              "-profile", "-condebug", "-conclearlog", *mode, *arguments])
 except (OSError, ValueError, KeyError) as error:
     sys.exit(f"Cannot launch the prepared Portal 2 runtime: {error}")
