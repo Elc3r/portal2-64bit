@@ -81,8 +81,8 @@ public:
 
  void SetSphereRadius(float) override { VPHYSICS_BRINGUP_STUB(); }
  void SetUseAlternateGravity(bool) override { VPHYSICS_BRINGUP_STUB(); }
- void SetCollisionHints(uint32) override { VPHYSICS_BRINGUP_STUB(); }
- uint32 GetCollisionHints() const override { VPHYSICS_BRINGUP_STUB(); return 0; }
+ void SetCollisionHints(uint32 collisionHints) override;
+ uint32 GetCollisionHints() const override;
  IPredictedPhysicsObject *GetPredictedInterface() const override { VPHYSICS_BRINGUP_STUB(); return nullptr; }
  void SyncWith(IPhysicsObject *pOther) override;
 #if OBJECT_WELDING

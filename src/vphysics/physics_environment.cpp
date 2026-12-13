@@ -40,6 +40,8 @@
 // memdbgon must be the last include file in a .cpp file!!!
 #include "tier0/memdbgon.h"
 
+extern IPhysicsCollision *physcollision;
+
 IPhysicsObjectPairHash *CreateObjectPairHash();
 
 IVP_Synapse_Friction *GetOppositeSynapse( IVP_Synapse_Friction *pfriction )
@@ -1732,6 +1734,31 @@ void CPhysicsEnvironment::SetCollisionSolver( IPhysicsCollisionSolver *pSolver )
 }
 
 
+// VPHYSICS_RECONSTRUCTED: CPhysicsEnvironment::DestroyCollideOnDeadObjectFlush @ 0x00015950.
+// Reference: portal2-osx32-vphysics (see vphysics/RECONSTRUCTION.md).
+// Evidence: Ghidra decompilation and original Mach-O symbols.
+// Coverage: defer models referenced by dead objects. Check every slot for duplicates.
+// Verification: Debug/Release IVP tests and Release map probe.
+void CPhysicsEnvironment::DestroyCollideOnDeadObjectFlush( CPhysCollide *pCollide )
+{
+	for ( int i = m_deadObjects.Count() - 1; i >= 0; --i )
+	{
+		if ( m_deadObjects[i]->GetCollide() == pCollide )
+		{
+			if ( m_deadCollides.Find( pCollide ) == m_deadCollides.InvalidIndex() )
+				m_deadCollides.AddToTail( pCollide );
+			return;
+		}
+	}
+
+	physcollision->DestroyCollide( pCollide );
+}
+
+// VPHYSICS_RECONSTRUCTED: CPhysicsEnvironment::ClearDeadObjects @ 0x000142b0.
+// Reference: portal2-osx32-vphysics (see vphysics/RECONSTRUCTION.md).
+// Evidence: Ghidra decompilation and original Mach-O symbols.
+// Coverage: release deferred models in insertion order after objects and constraints.
+// Verification: Debug/Release IVP tests and Release map probe.
 void CPhysicsEnvironment::ClearDeadObjects( void )
 {
 	for ( int i = 0; i < m_deadObjects.Count(); i++ )
@@ -1743,6 +1770,10 @@ void CPhysicsEnvironment::ClearDeadObjects( void )
 	}
 	m_deadObjects.Purge();
 	m_pDeleteQueue->DeleteAll();
+
+	for ( int i = 0; i < m_deadCollides.Count(); ++i )
+		physcollision->DestroyCollide( m_deadCollides[i] );
+	m_deadCollides.Purge();
 }
 
 void CPhysicsEnvironment::AddPlayerController( IPhysicsPlayerController *pController )

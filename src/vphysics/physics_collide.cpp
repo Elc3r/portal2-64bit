@@ -49,7 +49,6 @@ public:
 	// Temporary Portal 2 bringup; intentionally unsupported entry points.
 
  IVPhysicsKeyParser *VPhysicsKeyParserCreate(vcollide_t *v) override { return v ? VPhysicsKeyParserCreate(v->pKeyValues) : nullptr; }
- float CollideGetRadius(const CPhysCollide *) override { VPHYSICS_BRINGUP_STUB(); return 0; }
  void VCollideCheck(vcollide_t *, const char *) override { VPHYSICS_BRINGUP_STUB(); }
 
 	CPhysicsCollision()
@@ -129,6 +128,7 @@ public:
 	virtual IPhysicsCollision *ThreadContextCreate( void );
 	virtual void			ThreadContextDestroy( IPhysicsCollision *pThreadContex );
 	virtual unsigned int	ReadStat( int statID ) { return 0; }
+	float CollideGetRadius( const CPhysCollide *pCollide ) override;
 	virtual void			CollideGetMassCenter( CPhysCollide *pCollide, Vector *pOutMassCenter );
 	virtual void			CollideSetMassCenter( CPhysCollide *pCollide, const Vector &massCenter );
 
@@ -272,6 +272,7 @@ public:
 	virtual Vector GetMassCenter() const;
 	virtual void SetMassCenter( const Vector &massCenter );
 	virtual unsigned int SerializeToBuffer( char *pDest, bool bSwap = false ) const;
+	float GetSphereRadius() const override;
 	virtual Vector GetOrthographicAreas() const;
 	void SetOrthographicAreas( const Vector &areas );
 	virtual void ComputeOrthographicAreas( float epsilon );
@@ -567,6 +568,16 @@ unsigned int CPhysCollideCompactSurface::SerializeToBuffer( char *pDest, bool bS
 	}
 	memcpy( pDest, m_pCompactSurface, surfaceSize );
 	return serializationSize;
+}
+
+// VPHYSICS_RECONSTRUCTED: CPhysCollideCompactSurface::GetSphereRadius @ 0x0000bfe0.
+// Reference: portal2-osx32-vphysics (see vphysics/RECONSTRUCTION.md).
+// Evidence: Ghidra decompilation and original Mach-O symbols.
+// Coverage: convert the stored IVP bounding radius to game units.
+// Verification: Debug/Release IVP tests and Release map probe.
+float CPhysCollideCompactSurface::GetSphereRadius() const
+{
+	return ConvertDistanceToHL( m_pCompactSurface->upper_limit_radius );
 }
 
 Vector CPhysCollideCompactSurface::GetMassCenter() const
@@ -1802,6 +1813,16 @@ void CPhysicsCollision::ThreadContextDestroy( IPhysicsCollision *pThreadContext 
 {
 }
 
+
+// VPHYSICS_RECONSTRUCTED: CPhysicsCollision::CollideGetRadius @ 0x0000b190.
+// Reference: portal2-osx32-vphysics (see vphysics/RECONSTRUCTION.md).
+// Evidence: Ghidra decompilation and original Mach-O symbols.
+// Coverage: dispatch to the concrete collision model.
+// Verification: Debug/Release IVP tests and Release map probe.
+float CPhysicsCollision::CollideGetRadius( const CPhysCollide *pCollide )
+{
+	return pCollide->GetSphereRadius();
+}
 
 void CPhysicsCollision::CollideGetMassCenter( CPhysCollide *pCollide, Vector *pOutMassCenter )
 {

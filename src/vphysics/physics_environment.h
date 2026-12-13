@@ -45,7 +45,7 @@ public:
  int GetPredictionCommandNum() override { VPHYSICS_BRINGUP_STUB(); return 0; }
  void DoneReferencingPreviousCommands(int) override { VPHYSICS_BRINGUP_STUB(); }
  void RestorePredictedSimulation() override { VPHYSICS_BRINGUP_STUB(); }
- void DestroyCollideOnDeadObjectFlush(CPhysCollide *) override { VPHYSICS_BRINGUP_STUB(); }
+ void DestroyCollideOnDeadObjectFlush(CPhysCollide *pCollide) override;
 
 	CPhysicsEnvironment( void );
 	~CPhysicsEnvironment( void );
@@ -166,6 +166,7 @@ private:
 	IVPhysicsDebugOverlay			*m_pDebugOverlay;			// Interface to use for drawing debug overlays.
 	CUtlVector<IPhysicsObject *>	m_objects;
 	CUtlVector<IPhysicsObject *>	m_deadObjects;
+	CUtlVector<CPhysCollide *>		m_deadCollides;
 	CUtlVector<CPhysicsFluidController *> m_fluids;
 	CUtlVector<IPhysicsPlayerController *> m_playerControllers;
 	CSleepObjects					*m_pSleepEvents;

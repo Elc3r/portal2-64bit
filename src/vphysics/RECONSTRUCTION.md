@@ -181,3 +181,29 @@ went from awake to asleep in one call and remained asleep for three checks.
 The game completed scripted shutdown. This probe bypasses the server input
 that did not trigger a client ragdoll in the earlier run. Local evidence is
 under `build/vcollide-userdata/`.
+
+## Model radius, collision hints and deferred destruction
+
+- `CollideGetRadius` (0x0000b190) dispatches to the model's virtual
+  `GetSphereRadius`. Compact surfaces (0x0000bfe0) convert the stored
+  upper radius from IVP to game units. The existing virtual mesh method
+  (0x00035550) already measures from the bounds midpoint to the maximum.
+- `SetCollisionHints` (0x00023430) replaces the two object flags returned by
+  `GetCollisionHints` (0x00023480). In `recheck_ov_element` (0x0004e640),
+  after movement and core exclusions, two debris objects are rejected.
+  A debris and static-solid pair bypasses the game filter in either order.
+  Other pairs still use the filter. Setting hints does not wake the object
+  or force an immediate collision recheck.
+- `DestroyCollideOnDeadObjectFlush` (0x00015950) destroys a model immediately
+  unless a queued dead object references it. `ClearDeadObjects` (0x000142b0)
+  disposes of objects and queued constraints before releasing deferred models
+  in insertion order. The i386 duplicate scan steps by two at 0x000159a6.
+  The port checks every entry so interleaved requests cannot double-delete.
+
+Debug and Release tests cover translated compact and virtual bounds, all 16
+hint pairs with a rejecting game filter, and model destructor counts and order
+during explicit cleanup, simulation and environment shutdown. The previous
+library failed each group. A Release probe on `sp_a1_intro2` used the instrumented
+client to create Atlas, observed all 15 parts asleep and cycled both portals.
+This did not test a high-speed portal exit or live i386 equivalence.
+Local evidence is under `build/physics-models/`.

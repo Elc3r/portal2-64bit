@@ -252,6 +252,28 @@ unsigned short CPhysicsObject::GetCallbackFlags() const
 }
 
 
+// VPHYSICS_RECONSTRUCTED: CPhysicsObject::SetCollisionHints @ 0x00023430.
+// Reference: portal2-osx32-vphysics (see vphysics/RECONSTRUCTION.md).
+// Evidence: Ghidra decompilation and original Mach-O symbols.
+// Coverage: replace only the debris and static-solid bits on the IVP object.
+// Verification: Debug/Release IVP tests and Release map probe.
+void CPhysicsObject::SetCollisionHints( uint32 collisionHints )
+{
+	m_pObject->flags.collision_hint_debris = ( collisionHints & COLLISION_HINT_DEBRIS ) != 0;
+	m_pObject->flags.collision_hint_static_solid = ( collisionHints & COLLISION_HINT_STATICSOLID ) != 0;
+}
+
+// VPHYSICS_RECONSTRUCTED: CPhysicsObject::GetCollisionHints @ 0x00023480.
+// Reference: portal2-osx32-vphysics (see vphysics/RECONSTRUCTION.md).
+// Evidence: Ghidra decompilation and original Mach-O symbols.
+// Coverage: read the two per-object hints.
+// Verification: Debug/Release IVP tests and Release map probe.
+uint32 CPhysicsObject::GetCollisionHints() const
+{
+	return ( m_pObject->flags.collision_hint_debris ? COLLISION_HINT_DEBRIS : 0 ) |
+	       ( m_pObject->flags.collision_hint_static_solid ? COLLISION_HINT_STATICSOLID : 0 );
+}
+
 void CPhysicsObject::SetGameFlags( unsigned short userFlags )
 {
 	m_gameFlags = userFlags;

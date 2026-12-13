@@ -649,6 +649,11 @@ public:
     IVP_Vector_of_Objects_128(): IVP_U_Vector<IVP_Real_Object>( (void **)&elem_buffer[0],128 ){;};
 };
 
+// VPHYSICS_RECONSTRUCTED: IVP_Mindist_Manager::recheck_ov_element @ 0x0004e640.
+// Reference: portal2-osx32-vphysics (see vphysics/RECONSTRUCTION.md).
+// Evidence: Ghidra decompilation and original Mach-O symbols.
+// Coverage: only the collision hint checks before the normal game filter.
+// Verification: Debug/Release IVP tests and Release map probe.
 void IVP_Mindist_Manager::recheck_ov_element(IVP_Real_Object *object){
 
     IVP_Vector_of_OV_Elements_128 colliding_elements; // for recheck_ov_element
@@ -747,7 +752,14 @@ void IVP_Mindist_Manager::recheck_ov_element(IVP_Real_Object *object){
 		(obj0->get_core()->physical_unmoveable && obj1->get_core()->pinned))
 	    continue;
 	
-	if (coll_filter->check_objects_for_collision_detection(obj0,obj1) == IVP_FALSE) continue;
+	// Debris never collides with debris. A static solid always accepts debris.
+	if (obj0->flags.collision_hint_debris && obj1->flags.collision_hint_debris)
+	    continue;
+	const bool debris_on_solid =
+	    (obj0->flags.collision_hint_debris && obj1->flags.collision_hint_static_solid) ||
+	    (obj1->flags.collision_hint_debris && obj0->flags.collision_hint_static_solid);
+	if (!debris_on_solid && coll_filter->check_objects_for_collision_detection(obj0,obj1) == IVP_FALSE)
+	    continue;
 	// search for existing
 	if ( diff_hash.check_element( obj1, obj0 )){
 	    continue;

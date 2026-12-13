@@ -114,6 +114,8 @@ public:
 	unsigned int	object_listener_exists:1;   /* is set to one if an object listener exists */
 	unsigned int	collision_listener_exists:1; /* all flags of object listeners functions */
 	unsigned int	collision_listener_listens_to_friction:1;
+	unsigned int	collision_hint_debris:1;
+	unsigned int	collision_hint_static_solid:1;
     } flags;
     IVP_Real_Object_Fast(IVP_Cluster *father, const IVP_Template_Object *templ): IVP_Real_Object_Fast_Static( father, templ){;};
 };
