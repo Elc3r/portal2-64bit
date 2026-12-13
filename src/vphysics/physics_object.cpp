@@ -346,9 +346,16 @@ void CPhysicsObject::RecheckCollisionFilter()
 	m_callbacks &= ~CALLBACK_ENABLING_COLLISION;
 }
 
-void CPhysicsObject::RecheckContactPoints(bool bSearchForNewContacts)
+// VPHYSICS_RECONSTRUCTED: CPhysicsObject::RecheckContactPoints @ 0x000234d0.
+// Reference: portal2-osx32-vphysics (see vphysics/RECONSTRUCTION.md).
+// Evidence: Ghidra decompilation and call to force_grow_friction_system at 0x000234e9.
+// Coverage: optional contact discovery before the existing filter and deletion pass.
+// Verification: Debug/Release IVP tests and Release bridge activation probe.
+void CPhysicsObject::RecheckContactPoints( bool bSearchForNewContacts )
 {
-	if (bSearchForNewContacts) { VPHYSICS_BRINGUP_STUB(); }
+	if ( bSearchForNewContacts )
+		m_pObject->force_grow_friction_system();
+
 	IVP_Environment *pEnv = m_pObject->get_environment();
 	IVP_Collision_Filter *coll_filter = pEnv->get_collision_filter();
 	IPhysicsFrictionSnapshot *pSnapshot = CreateFrictionSnapshot();

@@ -235,3 +235,20 @@ Atlas, observed all 15 parts asleep and cycled the portals. Acceleration was
 measured in solver tests. The game probe did not measure free fall, exercise
 welding or verify a full save round trip. Local evidence is under
 `build/alternate-gravity/`.
+
+## Contact rechecks
+
+`CPhysicsObject::RecheckContactPoints` (0x000234d0) calls the existing IVP
+`force_grow_friction_system` (0x000842e0) only when discovery is requested.
+The helper temporarily changes movement state for the overlap search, restores
+it and grows the friction system (0x00077ef0). Both paths then filter the
+snapshot and wake the partners of removed contacts.
+
+In Debug and Release, an initially sleeping sphere next to a static surface
+gained a contact before the first simulation step only with discovery enabled.
+Repeated searches kept a single contact. Tests also cover filter rejection,
+wake on removal, rediscovery and disabled collisions. The previous module
+failed the discovery check. A Release run on `sp_a2_bridge_intro` toggled
+`projector1` off and on twice, then completed scripted shutdown. The same map script
+reported the missing search branch only on the previous build. Contact counts were measured in the solver tests.
+Local evidence is under `build/contact-recheck/`.
