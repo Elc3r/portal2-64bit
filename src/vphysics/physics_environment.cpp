@@ -1254,12 +1254,44 @@ IVPhysicsDebugOverlay *CPhysicsEnvironment::GetDebugOverlay( void )
 }
 
 
+// VPHYSICS_RECONSTRUCTED: CPhysicsEnvironment::SetAlternateGravity @ 0x00014720.
+// Reference: portal2-osx32-vphysics (see vphysics/RECONSTRUCTION.md).
+// Evidence: Ghidra decompilation and original Mach-O symbols.
+// Coverage: convert game units and update the existing gravity controller.
+// Verification: Debug/Release IVP tests and Release ragdoll probe.
+void CPhysicsEnvironment::SetAlternateGravity( const Vector &gravityVector )
+{
+	IVP_U_Point gravity;
+	ConvertPositionToIVP( gravityVector, gravity );
+	m_pPhysEnv->get_gravity_controller()->set_alternate_gravity( &gravity );
+}
+
+// VPHYSICS_RECONSTRUCTED: CPhysicsEnvironment::GetAlternateGravity @ 0x00014790.
+// Reference: portal2-osx32-vphysics (see vphysics/RECONSTRUCTION.md).
+// Evidence: Ghidra decompilation and original Mach-O symbols.
+// Coverage: convert the alternate vector back to game coordinates.
+// Verification: Debug/Release IVP tests and Release ragdoll probe.
+void CPhysicsEnvironment::GetAlternateGravity( Vector *pGravityVector ) const
+{
+	ConvertPositionToHL( m_pPhysEnv->get_gravity_controller()->alternate_grav_vec, *pGravityVector );
+}
+
+// VPHYSICS_RECONSTRUCTED: CPhysicsEnvironment::SetGravity @ 0x00014590.
+// Reference: portal2-osx32-vphysics (see vphysics/RECONSTRUCTION.md).
+// Evidence: Ghidra decompilation and original Mach-O symbols.
+// Coverage: initialize near-zero alternate gravity using the IVP length threshold.
+// Verification: Debug/Release IVP tests and Release ragdoll probe.
 void CPhysicsEnvironment::SetGravity( const Vector& gravityVector )
 {
     IVP_U_Point gravity; 
 
 	ConvertPositionToIVP( gravityVector, gravity );
-    m_pPhysEnv->set_gravity( &gravity );
+	m_pPhysEnv->set_gravity( &gravity );
+
+	IVP_Standard_Gravity_Controller *controller = m_pPhysEnv->get_gravity_controller();
+	if ( static_cast<float>( controller->alternate_grav_vec.fast_real_length() ) < 1e-6f )
+		controller->set_alternate_gravity( &gravity );
+
 	// BUGBUG: global collision tolerance has a constant that depends on gravity.
 	m_pPhysEnv->set_global_collision_tolerance( m_pPhysEnv->get_global_collision_tolerance(), gravity.real_length() );
 	DevMsg(1,"Set Gravity %.1f (%.3f tolerance)\n", gravityVector.Length(), IVP2HL(m_pPhysEnv->get_global_collision_tolerance()) );

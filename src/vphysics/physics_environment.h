@@ -35,8 +35,8 @@ class CPhysicsEnvironment : public IPhysicsEnvironment
 public:
 	// Portal 2 extensions; unsupported entry points are explicitly marked.
 
- void SetAlternateGravity(const Vector &) override { VPHYSICS_BRINGUP_STUB(); }
- void GetAlternateGravity(Vector *v) const override { VPHYSICS_BRINGUP_STUB(); if(v) v->Init(); }
+ void SetAlternateGravity(const Vector &gravityVector) override;
+ void GetAlternateGravity(Vector *pGravityVector) const override;
  float GetDeltaFrameTime(int maxTicks) const override;
  void ForceObjectsToSleep(IPhysicsObject **pList, int listCount) override;
  void SetPredicted(bool) override { VPHYSICS_BRINGUP_STUB(); }

@@ -80,7 +80,7 @@ public:
 	// Portal 2 extensions; unsupported entry points are explicitly marked.
 
  void SetSphereRadius(float) override { VPHYSICS_BRINGUP_STUB(); }
- void SetUseAlternateGravity(bool) override { VPHYSICS_BRINGUP_STUB(); }
+ void SetUseAlternateGravity(bool bSet) override;
  void SetCollisionHints(uint32 collisionHints) override;
  uint32 GetCollisionHints() const override;
  IPredictedPhysicsObject *GetPredictedInterface() const override { VPHYSICS_BRINGUP_STUB(); return nullptr; }

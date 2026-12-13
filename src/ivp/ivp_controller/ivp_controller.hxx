@@ -139,8 +139,11 @@ class IVP_Controller_Dependent: public IVP_Controller {
 
 class IVP_Standard_Gravity_Controller : public IVP_Controller_Independent {
 public:
-    IVP_Standard_Gravity_Controller() { ; };
+    IVP_Standard_Gravity_Controller() { alternate_grav_vec.set_to_zero(); }
     IVP_U_Float_Point grav_vec;
+    IVP_U_Float_Point alternate_grav_vec;
+
+    void set_alternate_gravity(IVP_U_Point *gravity);
 
     void set_standard_gravity(IVP_U_Point *new_gravity);
 

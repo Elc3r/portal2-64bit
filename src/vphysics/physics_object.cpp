@@ -424,6 +424,16 @@ bool CPhysicsObject::IsMoveable() const
 }
 
 
+// VPHYSICS_RECONSTRUCTED: CPhysicsObject::SetUseAlternateGravity @ 0x00023700.
+// Reference: portal2-osx32-vphysics (see vphysics/RECONSTRUCTION.md).
+// Evidence: Ghidra decompilation and original Mach-O symbols.
+// Coverage: change only the physical core selector, without waking it.
+// Verification: Debug/Release IVP tests and Release ragdoll probe.
+void CPhysicsObject::SetUseAlternateGravity( bool bSet )
+{
+	m_pObject->get_core()->use_alternate_gravity = bSet ? IVP_TRUE : IVP_FALSE;
+}
+
 void CPhysicsObject::EnableGravity( bool enable )
 {
 	if ( IsStatic() )

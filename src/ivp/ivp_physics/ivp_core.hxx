@@ -93,6 +93,7 @@ public:
     IVP_BOOL            is_in_wakeup_vec:2;
     IVP_BOOL		rot_inertias_are_equal:2;
 	IVP_BOOL		pinned:2;
+    IVP_BOOL            use_alternate_gravity:2;
     
     IVP_FLOAT		upper_limit_radius;	// the radius of the object around the mass center
     IVP_FLOAT		max_surface_deviation;	// for all P of all Surfaces S:		maximum P * S

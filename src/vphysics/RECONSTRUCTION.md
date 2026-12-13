@@ -207,3 +207,31 @@ library failed each group. A Release probe on `sp_a1_intro2` used the instrument
 client to create Atlas, observed all 15 parts asleep and cycled both portals.
 This did not test a high-speed portal exit or live i386 equivalence.
 Local evidence is under `build/physics-models/`.
+
+## Alternate gravity
+
+The environment starts with a zero alternate vector (constructor 0x00013a40).
+The port initializes it on the gravity controller. `SetGravity` (0x00014590)
+also sets the alternate vector when its previous fast length in IVP units
+is below 1e-6f (constant at 0x000e46b0). `SetAlternateGravity` (0x00014720)
+and `GetAlternateGravity` (0x00014790) use the existing coordinate conversion.
+The second vector belongs to the standard controller (setter 0x000880a0).
+
+`SetUseAlternateGravity` (0x00023700) selects gravity on the physical core.
+It does not wake the object or attach the controller. The controller
+(0x000880d0) skips pinned cores and applies the selected acceleration after
+damping and pending pushes. Objects sharing a core share the selection.
+
+Core initialization (0x00071940) clears the flag. The object template paths
+(0x00027140, 0x000273d0) and transfer (0x00014a70) do not copy this selector.
+Recreated cores start with standard gravity. The serialized layout is unchanged.
+
+Debug and Release tests exercise the threshold, three-axis acceleration,
+simultaneous standard and alternate gravity, switching, disabled and sleeping
+objects, pinning, object buffer restore and transfer across environments.
+The previous module failed the initial gravity check. A Release client probe
+on `sp_a1_intro2` logged world and ragdoll settings of 600 and 386, created
+Atlas, observed all 15 parts asleep and cycled the portals. Acceleration was
+measured in solver tests. The game probe did not measure free fall, exercise
+welding or verify a full save round trip. Local evidence is under
+`build/alternate-gravity/`.
