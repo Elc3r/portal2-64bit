@@ -301,6 +301,55 @@ void IVP_Real_Object::update_exact_mindist_events_of_object() {
     }    
 }
 
+// VPHYSICS_RECONSTRUCTED: IVP_Real_Object::disable_simulation_list @ 0x00083660.
+// Reference: portal2-osx32-vphysics (see vphysics/RECONSTRUCTION.md).
+// Evidence: Ghidra decompilation and reference double at 0x000e6078.
+// Coverage: silent contact removal, calm references and batched unit evaluation.
+// Verification: Debug/Release IVP batch, constraint and contact tests.
+void IVP_Real_Object::disable_simulation_list(IVP_Environment *env, IVP_Real_Object **objects, int count)
+{
+    const int capacity = 256;
+    IVP_Simulation_Unit *units[capacity];
+    int num_units = 0;
+    const IVP_Time ref_time(static_cast<float>(env->get_current_time().get_time() - 20.0));
+
+    for (int i = 0; i < count; ++i) {
+        IVP_Core *core = objects[i]->get_core();
+        if (core->physical_unmoveable)
+            continue;
+        if (core->is_in_wakeup_vec)
+            core->environment->remove_revive_core(core);
+        if (core->movement_state >= IVP_MT_NOT_SIM)
+            continue;
+
+        for (int c = core->objects.len() - 1; c >= 0; --c)
+            core->objects.element_at(c)->unlink_contact_points(IVP_TRUE);
+
+        core->q_world_f_core_calm_reference[0].set(&core->q_world_f_core_next_psi);
+        core->position_world_f_core_calm_reference[0].set(&core->pos_world_f_core_last_psi);
+        core->time_of_calm_reference[0] = ref_time;
+
+        // Prepare connected cores together before testing their unit for sleep.
+        IVP_Simulation_Unit *unit = core->sim_unit_of_core;
+        int j = 0;
+        while (j < num_units && units[j] != unit)
+            ++j;
+        if (j < num_units)
+            continue;
+        if (num_units < capacity) {
+            units[num_units++] = unit;
+        } else {
+            unit->do_sim_unit_union_find();
+            unit->sim_unit_calc_movement_state(env);
+        }
+    }
+
+    for (int i = 0; i < num_units; ++i) {
+        units[i]->do_sim_unit_union_find();
+        units[i]->sim_unit_calc_movement_state(env);
+    }
+}
+
 IVP_BOOL IVP_Real_Object::disable_simulation() {    
     IVP_Core *core=get_core();
     if(core->physical_unmoveable) {

@@ -290,6 +290,7 @@ public:
 
     
     //////// Simulation
+    static void disable_simulation_list(IVP_Environment *env, IVP_Real_Object **objects, int count);
     IVP_BOOL disable_simulation();          // Freeze object immediately disregarding the speed, return IVP_TRUE when success
     void ensure_in_simulation(); 	// Frozen object is woken up in next PSI (fast).
     void ensure_in_simulation_now(); 	// Wakes up object immediately (slower).

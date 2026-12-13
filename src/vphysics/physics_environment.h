@@ -38,7 +38,7 @@ public:
  void SetAlternateGravity(const Vector &) override { VPHYSICS_BRINGUP_STUB(); }
  void GetAlternateGravity(Vector *v) const override { VPHYSICS_BRINGUP_STUB(); if(v) v->Init(); }
  float GetDeltaFrameTime(int maxTicks) const override;
- void ForceObjectsToSleep(IPhysicsObject **, int) override { VPHYSICS_BRINGUP_STUB(); }
+ void ForceObjectsToSleep(IPhysicsObject **pList, int listCount) override;
  void SetPredicted(bool) override { VPHYSICS_BRINGUP_STUB(); }
  bool IsPredicted() override { VPHYSICS_BRINGUP_STUB(); return false; }
  void SetPredictionCommandNum(int) override { VPHYSICS_BRINGUP_STUB(); }

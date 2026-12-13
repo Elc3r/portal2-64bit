@@ -131,3 +131,53 @@ and places portals at the security camera, detaches cameras, and transitions
 to `sp_a1_intro7`. All stage markers pass and the scripted quit returns the
 engine's expected status 3. The three reconstructed methods no longer issue
 bringup warnings in that run. Other provisional extensions remain unsupported.
+
+## Batch sleep for client ragdolls
+
+`CPhysicsEnvironment::ForceObjectsToSleep` (0x00016290) converts up to 1024
+objects at a time. The native wrapper ignores nonpositive counts. The client
+packs only present ragdoll elements into the list to avoid uninitialized slots.
+
+`IVP_Real_Object::disable_simulation_list` (0x00083660) skips immovable cores,
+cancels queued wakes and silently unlinks contacts for simulated cores. It
+copies the next PSI orientation and last PSI position into calm reference 0.
+The reference time is current time minus 20 seconds, rounded to float.
+The double at 0x000e6078 in the reference binary confirms the offset.
+Up to 256 distinct simulation units are evaluated in encounter order after
+preparing their cores. Additional units are evaluated immediately. Each
+evaluation rebuilds connectivity before calculating the unit's movement state.
+
+Debug and Release solver tests cover 1025 awake objects and an untouched
+neighbor, pending wakes, duplicate entries, static and sleeping objects,
+a ball-socket pair sleeping and waking together, and removal of live friction
+contacts. The previous Release stub fails the batch sleep check. No live i386 comparison was performed.
+
+An isolated Release client on `sp_a1_intro2` explicitly created a ballbot
+ragdoll with `ragdoll_sleepaftertime 0`. The unmodified physics module put
+all 15 awake parts to sleep in one call. All three later checks still saw
+15 asleep. The previous module left all 15 awake at each check.
+The probe supplied temporary client-side cache storage because the
+`VCollideAllocUserData` stub returns null and `CreateRagdollCache` otherwise
+crashes before sleep can run. This verifies batch sleep only. The follow-up below removes
+that workaround. Local evidence is under
+`build/force-sleep/` (crash-sample.txt, six-console.log, seven-console.log).
+
+## Collision model user data
+
+`CPhysicsCollision::VCollideAllocUserData` (0x0000b700) frees the existing
+block first. A zero size leaves the pointer null. Otherwise the returned
+block is also stored in `vcollide_t::pUserData`. The reference Mach-O import
+at 0x00119028 identifies the allocator as `g_pMemAlloc`.
+`VCollideFreeUserData` (0x0000b760) frees non-null storage and clears the
+pointer. `VCollideUnload` (0x0000b670) calls it before deleting solids and text.
+This change covers user data only. The native loader still uses unpacked text.
+
+Debug and Release tests exercise 1000 load, replacement and unload cycles,
+zero size, repeated frees and isolation between two models. In a Release
+game on `sp_a1_intro2`, a test command triggered client ragdoll creation with
+the original shared cache code and no substitute buffer. The Atlas model
+received a non-null cache. With the sleep delay set to zero, all 15 parts
+went from awake to asleep in one call and remained asleep for three checks.
+The game completed scripted shutdown. This probe bypasses the server input
+that did not trigger a client ragdoll in the earlier run. Local evidence is
+under `build/vcollide-userdata/`.

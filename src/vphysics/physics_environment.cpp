@@ -1581,6 +1581,26 @@ float CPhysicsEnvironment::GetDeltaFrameTime(int maxTicks) const
     return static_cast<float>(maxTicks) * m_pPhysEnv->get_delta_PSI_time() + remainder;
 }
 
+// VPHYSICS_RECONSTRUCTED: CPhysicsEnvironment::ForceObjectsToSleep @ 0x00016290.
+// Reference: portal2-osx32-vphysics (see RECONSTRUCTION.md).
+// Evidence: Ghidra decompilation.
+// Coverage: convert up to 1024 objects per IVP call. Ignore nonpositive counts.
+// Verification: Debug/Release IVP batch, constraint and contact tests.
+void CPhysicsEnvironment::ForceObjectsToSleep(IPhysicsObject **pList, int listCount)
+{
+    IVP_Real_Object *objects[1024];
+    while (listCount > 0)
+    {
+        const int count = MIN(listCount, (int)ARRAYSIZE(objects));
+        for (int i = 0; i < count; ++i)
+            objects[i] = static_cast<CPhysicsObject *>(pList[i])->GetObject();
+
+        IVP_Real_Object::disable_simulation_list(m_pPhysEnv, objects, count);
+        pList += count;
+        listCount -= count;
+    }
+}
+
 float CPhysicsEnvironment::GetSimulationTime( void ) const
 {
 	return (float)m_pPhysEnv->get_current_time().get_time();

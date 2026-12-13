@@ -248,7 +248,8 @@ void CRagdoll::VPhysicsUpdate( IPhysicsObject *pPhysics )
 //-----------------------------------------------------------------------------
 void CRagdoll::PhysForceRagdollToSleep()
 {
-	IPhysicsObject *pList[32];
+	IPhysicsObject *pList[ARRAYSIZE(m_ragdoll.list)];
+	int count = 0;
 	Vector vel;
 	AngularImpulse angVel;
 	vel.Init();
@@ -258,10 +259,10 @@ void CRagdoll::PhysForceRagdollToSleep()
 		if ( m_ragdoll.list[i].pObject )
 		{
 			m_ragdoll.list[i].pObject->SetVelocity( &vel, &angVel );
-			pList[i] = m_ragdoll.list[i].pObject;
+			pList[count++] = m_ragdoll.list[i].pObject;
 		}
 	}
-	physenv->ForceObjectsToSleep(pList, m_ragdoll.listCount);
+	physenv->ForceObjectsToSleep(pList, count);
 }
 
 #define RAGDOLL_SLEEP_TOLERANCE	1.0f

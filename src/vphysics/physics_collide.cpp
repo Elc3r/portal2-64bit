@@ -30,6 +30,7 @@
 
 #include "mathlib/polyhedron.h"
 #include "tier1/byteswap.h"
+#include "tier0/memalloc.h"
 
 // memdbgon must be the last include file in a .cpp file!!!
 #include "tier0/memdbgon.h"
@@ -49,8 +50,6 @@ public:
 
  IVPhysicsKeyParser *VPhysicsKeyParserCreate(vcollide_t *v) override { return v ? VPhysicsKeyParserCreate(v->pKeyValues) : nullptr; }
  float CollideGetRadius(const CPhysCollide *) override { VPHYSICS_BRINGUP_STUB(); return 0; }
- void *VCollideAllocUserData(vcollide_t *, size_t) override { VPHYSICS_BRINGUP_STUB(); return nullptr; }
- void VCollideFreeUserData(vcollide_t *) override { VPHYSICS_BRINGUP_STUB(); }
  void VCollideCheck(vcollide_t *, const char *) override { VPHYSICS_BRINGUP_STUB(); }
 
 	CPhysicsCollision()
@@ -98,7 +97,9 @@ public:
 
 	// loads a set of solids into a vcollide_t
 	virtual void			VCollideLoad( vcollide_t *pOutput, int solidCount, const char *pBuffer, int size, bool swap );
-	// destroyts the set of solids created by VCollideLoad
+	void *VCollideAllocUserData( vcollide_t *pVCollide, size_t userDataSize ) override;
+	void VCollideFreeUserData( vcollide_t *pVCollide ) override;
+	// Destroys the set of solids created by VCollideLoad
 	virtual void			VCollideUnload( vcollide_t *pVCollide );
 
 	// Trace an AABB against a collide
@@ -1719,9 +1720,40 @@ void CPhysicsCollision::VCollideLoad( vcollide_t *pOutput, int solidCount, const
 	pOutput->descSize = 0;
 }
 
-// destroys the set of solids created by VCollideCreateCPhysCollide
+// VPHYSICS_RECONSTRUCTED: CPhysicsCollision::VCollideAllocUserData @ 0x0000b700.
+// Reference: portal2-osx32-vphysics (see RECONSTRUCTION.md).
+// Evidence: Ghidra decompilation and Mach-O g_pMemAlloc import.
+// Coverage: replace the previous allocation, including zero-size release.
+// Verification: Debug/Release lifecycle tests and Release ragdoll probe.
+void *CPhysicsCollision::VCollideAllocUserData( vcollide_t *pVCollide, size_t userDataSize )
+{
+	VCollideFreeUserData( pVCollide );
+	if ( userDataSize )
+		pVCollide->pUserData = g_pMemAlloc->Alloc( userDataSize );
+
+	return pVCollide->pUserData;
+}
+
+// VPHYSICS_RECONSTRUCTED: CPhysicsCollision::VCollideFreeUserData @ 0x0000b760.
+// Reference: portal2-osx32-vphysics (see RECONSTRUCTION.md).
+// Evidence: Ghidra decompilation and Mach-O g_pMemAlloc import.
+// Coverage: free owned storage and clear the pointer.
+// Verification: Debug/Release lifecycle tests and Release ragdoll probe.
+void CPhysicsCollision::VCollideFreeUserData( vcollide_t *pVCollide )
+{
+	if ( pVCollide->pUserData )
+		g_pMemAlloc->Free( pVCollide->pUserData );
+	pVCollide->pUserData = nullptr;
+}
+
+// VPHYSICS_RECONSTRUCTED: CPhysicsCollision::VCollideUnload @ 0x0000b670.
+// Reference: portal2-osx32-vphysics (see RECONSTRUCTION.md).
+// Evidence: Ghidra decompilation and vtable slot at 0x00119578.
+// Coverage: release user data first; retain existing solid and text cleanup.
+// Verification: Debug/Release lifecycle tests and Release ragdoll probe.
 void CPhysicsCollision::VCollideUnload( vcollide_t *pVCollide )
 {
+	VCollideFreeUserData( pVCollide );
 	for ( int i = 0; i < pVCollide->solidCount; i++ )
 	{
 #if _DEBUG
