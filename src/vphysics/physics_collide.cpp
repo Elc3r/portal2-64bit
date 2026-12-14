@@ -1,4 +1,3 @@
-#include "bringup_stubs.h"
 //========= Copyright Valve Corporation, All rights reserved. ============//
 //
 // Purpose: 
@@ -46,10 +45,7 @@ struct bboxcache_t
 class CPhysicsCollision : public IPhysicsCollision
 {
 public:
-	// Temporary Portal 2 bringup; intentionally unsupported entry points.
-
- IVPhysicsKeyParser *VPhysicsKeyParserCreate(vcollide_t *v) override { return v ? VPhysicsKeyParserCreate(v->pKeyValues) : nullptr; }
- void VCollideCheck(vcollide_t *, const char *) override { VPHYSICS_BRINGUP_STUB(); }
+	IVPhysicsKeyParser *VPhysicsKeyParserCreate(vcollide_t *v) override { return v ? VPhysicsKeyParserCreate(v->pKeyValues) : nullptr; }
 
 	CPhysicsCollision()
 	{
@@ -94,6 +90,7 @@ public:
 	CPhysCollide *BBoxToCollide( const Vector &mins, const Vector &maxs );
 	CPhysConvex	*BBoxToConvex( const Vector &mins, const Vector &maxs );
 
+	void VCollideCheck( vcollide_t *pVCollide, const char *pName ) override;
 	// loads a set of solids into a vcollide_t
 	virtual void			VCollideLoad( vcollide_t *pOutput, int solidCount, const char *pBuffer, int size, bool swap );
 	void *VCollideAllocUserData( vcollide_t *pVCollide, size_t userDataSize ) override;
@@ -1696,6 +1693,29 @@ float CPhysicsCollision::CollideSurfaceArea( CPhysCollide *pCollide )
 	return area;
 }
 
+
+// VPHYSICS_RECONSTRUCTED: CPhysicsCollision::VCollideCheck @ 0x0000b7a0.
+// Reference: portal2-osx32-vphysics (see vphysics/RECONSTRUCTION.md).
+// Evidence: Ghidra decompilation and scalar mask 0x06 at 0x0000b9c2.
+// Coverage: One diagnostic per solid lacking a map or complete vertex spans.
+// Verification: x86_64 Debug and Release module tests. See reconstruction notes.
+void CPhysicsCollision::VCollideCheck( vcollide_t *pVCollide, const char *pName )
+{
+	for ( int i = 0; i < pVCollide->solidCount; ++i )
+	{
+		const CPhysCollide *solid = pVCollide->solids[i];
+		const collidemap_t *map = solid ? solid->GetCollideMap() : NULL;
+		if ( map )
+		{
+			int leaf = 0;
+			while ( leaf < map->leafCount && map->leafmap[leaf].HasSpans() )
+				++leaf;
+			if ( leaf == map->leafCount )
+				continue;
+		}
+		Warning( "PERFORMANCE (%s): Collision model will not support the fastest tracing code\n", pName );
+	}
+}
 
 // loads a set of solids into a vcollide_t
 void CPhysicsCollision::VCollideLoad( vcollide_t *pOutput, int solidCount, const char *pBuffer, int bufferSize, bool swap )

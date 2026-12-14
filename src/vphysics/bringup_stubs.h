@@ -4,8 +4,7 @@
 #include "tier0/dbg.h"
 #include <atomic>
 
-// Deliberate temporary Portal 2 compatibility stubs. These do not implement
-// prediction, alternate gravity or the other missing gameplay behavior.
+// Only the optional OBJECT_WELDING interface still uses these stubs.
 // Warn once per entry point so callers cannot mistake this for full support.
 #define VPHYSICS_BRINGUP_STUB() do { \
     static std::atomic_flag warned = ATOMIC_FLAG_INIT; \

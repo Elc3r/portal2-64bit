@@ -1692,6 +1692,17 @@ float CPhysicsObject::GetSphereRadius() const
 	return ConvertDistanceToHL( m_pObject->to_ball()->get_radius() );
 }
 
+// VPHYSICS_RECONSTRUCTED: CPhysicsObject::SetSphereRadius @ 0x00025450.
+// Reference: portal2-osx32-vphysics (see vphysics/RECONSTRUCTION.md).
+// Evidence: Ghidra decompilation and IVP_Real_Object::set_extra_radius call.
+// Coverage: Ball-only radius update in IVP units.
+// Verification: x86_64 Debug and Release module tests. See reconstruction notes.
+void CPhysicsObject::SetSphereRadius( float radius )
+{
+	if ( m_collideType == COLLIDE_BALL )
+		m_pObject->set_extra_radius( ConvertDistanceToIVP( radius ) );
+}
+
 float CPhysicsObject::CalculateLinearDrag( const Vector &unitDirection ) const
 {
 	IVP_U_Float_Point ivpDir;

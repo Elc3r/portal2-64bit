@@ -315,3 +315,26 @@ parsed data and traversed all 15 solids. A separate Release game run with
 the instrumented client created and slept all 15 parts on sp_a1_intro2
 and completed the portal cycle. It did not measure joint friction over
 time or compare with a running i386 client. Logs are in build/ragdoll-parse/.
+
+## Sphere resize and collision model diagnostics
+
+`SetSphereRadius` (0x00025450) checks for COLLIDE_BALL, converts the requested
+distance to IVP units and delegates to the existing set_extra_radius method.
+The backend updates the bounding radius on growth and recalculates the core
+bounds on shrink. No other shape is changed.
+
+`VCollideCheck` (0x0000b7a0) diagnoses fast tracing eligibility. The original
+counts leaves matching mask 0x06. This port uses leafmap_t::HasSpans() and
+stops on the first failure per solid. A missing map also triggers the warning.
+A null solid is treated as a missing map. This check does not alter geometry.
+
+Local x86_64 Debug and Release tests covered growth, shrink, unchanged radius,
+a non-ball object, serialization and a simulation step. The previous Release
+failed the first resize. Diagnostics covered an empty set, single and RLE
+spans, a cubemap-only last leaf, a 65-ledge model without a map and multiple
+failing solids. Both builds emitted one warning per failing solid.
+The optional OBJECT_WELDING methods remain stubbed outside this configuration.
+Local evidence is under `build/physics-check/`.
+An isolated Release run with mod_check_vcollide enabled on sp_a2_bridge_intro
+reported fast-trace warnings and completed both bridge cycles (BRIDGE_DONE).
+The default remains off.

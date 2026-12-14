@@ -1,4 +1,3 @@
-#include "bringup_stubs.h"
 //========= Copyright Valve Corporation, All rights reserved. ============//
 //
 // Purpose: 

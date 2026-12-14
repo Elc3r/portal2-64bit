@@ -1,4 +1,3 @@
-#include "bringup_stubs.h"
 //========= Copyright Valve Corporation, All rights reserved. ============//
 //
 // Purpose: 
@@ -14,6 +13,9 @@
 #endif
 
 #include "vphysics_interface.h"
+#if OBJECT_WELDING
+#include "bringup_stubs.h"
+#endif
 
 class IVP_Real_Object;
 class IVP_Environment;
@@ -79,7 +81,6 @@ class CPhysicsObject : public IPredictedPhysicsObject
 public:
 	// Portal 2 extensions; unsupported entry points are explicitly marked.
 
- void SetSphereRadius(float) override { VPHYSICS_BRINGUP_STUB(); }
  void SetUseAlternateGravity(bool bSet) override;
  void SetCollisionHints(uint32 collisionHints) override;
  uint32 GetCollisionHints() const override;
@@ -160,6 +161,7 @@ public:
 	void			SetContents( unsigned int contents );
 
 	float			GetSphereRadius() const;
+	void			SetSphereRadius( float radius ) override;
 	Vector			GetMassCenterLocalSpace() const;
 	float			GetEnergy() const;
 
