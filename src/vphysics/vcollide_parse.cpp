@@ -8,6 +8,7 @@
 #include "cbase.h"
 
 #include "vcollide_parse_private.h"
+#include "vphysics/collision_set.h"
 
 #include "tier1/strtools.h" 
 #include "vphysics/constraints.h"
@@ -49,9 +50,8 @@ static void ReadVector4D( const char *pString, Vector4D& out )
 class CVPhysicsParse : public IVPhysicsKeyParser
 {
 public:
- // Unsupported Portal 2 ragdoll metadata: keep caller defaults and advance.
- void ParseCollisionRules(ragdollcollisionrules_t *, IVPhysicsKeyHandler *) override { VPHYSICS_BRINGUP_STUB(); SkipBlock(); }
- void ParseRagdollAnimatedFriction(ragdollanimatedfriction_t *p, IVPhysicsKeyHandler *) override { VPHYSICS_BRINGUP_STUB(); if(p) memset(p,0,sizeof(*p)); SkipBlock(); }
+	void		ParseCollisionRules( ragdollcollisionrules_t *pRules, IVPhysicsKeyHandler *unknownKeyHandler ) override;
+	void		ParseRagdollAnimatedFriction( ragdollanimatedfriction_t *pFriction, IVPhysicsKeyHandler *unknownKeyHandler ) override;
 
 				~CVPhysicsParse() {}
 
@@ -296,6 +296,91 @@ void CVPhysicsParse::ParseRagdollConstraint( constraint_ragdollparams_t *pConstr
 	}
 }
 
+
+// VPHYSICS_RECONSTRUCTED: CVPhysicsParse::ParseCollisionRules @ 0x00042e00.
+// Reference: portal2-osx32-vphysics (see vphysics/RECONSTRUCTION.md).
+// Evidence: Ghidra text parser and IPhysicsCollisionSet dispatch.
+// Coverage: Caller defaults, ordered pairs and unknown keys. Invalid indices are skipped.
+// Verification: x86_64 Debug and Release parser tests and Atlas fixture.
+void CVPhysicsParse::ParseCollisionRules( ragdollcollisionrules_t *pRules, IVPhysicsKeyHandler *unknownKeyHandler )
+{
+	char key[MAX_KEYVALUE] = {}, value[MAX_KEYVALUE];
+	while ( m_pText )
+	{
+		m_pText = ParseKeyvalue( m_pText, key, value );
+		if ( key[0] == '}' )
+		{
+			NextBlock();
+			return;
+		}
+
+		if ( !Q_stricmp( key, "selfcollisions" ) )
+		{
+			// Presence disables subsequent pairs, regardless of the value.
+			pRules->bSelfCollisions = false;
+		}
+		else if ( !Q_stricmp( key, "collisionpair" ) )
+		{
+			if ( !pRules->bSelfCollisions || !pRules->pCollisionSet )
+				continue;
+
+			// CPhysicsCollisionSet stores 32 rows of 32 bits.
+			char *end;
+			long first = strtol( value, &end, 10 );
+			if ( end == value || first < 0 || first >= 32 )
+				continue;
+			while ( *end == ' ' || *end == '\t' )
+				++end;
+			if ( *end != ',' )
+				continue;
+			const char *secondToken = end + 1;
+			long second = strtol( secondToken, &end, 10 );
+			if ( end != secondToken && second >= 0 && second < 32 )
+				pRules->pCollisionSet->EnableCollisions( (int)first, (int)second );
+		}
+		else if ( unknownKeyHandler )
+		{
+			unknownKeyHandler->ParseKeyValue( pRules, key, value );
+		}
+	}
+}
+
+// VPHYSICS_RECONSTRUCTED: CVPhysicsParse::ParseRagdollAnimatedFriction @ 0x00043020.
+// Reference: portal2-osx32-vphysics (see vphysics/RECONSTRUCTION.md).
+// Evidence: Ghidra text parser and ragdollanimatedfriction_t field order.
+// Coverage: All five fields, handler defaults and unknown keys.
+// Verification: x86_64 Debug and Release parser tests and Atlas fixture.
+void CVPhysicsParse::ParseRagdollAnimatedFriction( ragdollanimatedfriction_t *pFriction, IVPhysicsKeyHandler *unknownKeyHandler )
+{
+	if ( unknownKeyHandler )
+		unknownKeyHandler->SetDefaults( pFriction );
+	else
+		memset( pFriction, 0, sizeof( *pFriction ) );
+
+	char key[MAX_KEYVALUE] = {}, value[MAX_KEYVALUE];
+	while ( m_pText )
+	{
+		m_pText = ParseKeyvalue( m_pText, key, value );
+		if ( key[0] == '}' )
+		{
+			NextBlock();
+			return;
+		}
+
+		if ( !Q_stricmp( key, "animfrictionmin" ) )
+			pFriction->minFriction = atof( value );
+		else if ( !Q_stricmp( key, "animfrictionmax" ) )
+			pFriction->maxFriction = atof( value );
+		else if ( !Q_stricmp( key, "animfrictiontimein" ) )
+			pFriction->timeIn = atof( value );
+		else if ( !Q_stricmp( key, "animfrictiontimeout" ) )
+			pFriction->timeOut = atof( value );
+		else if ( !Q_stricmp( key, "animfrictiontimehold" ) )
+			pFriction->timeHold = atof( value );
+		else if ( unknownKeyHandler )
+			unknownKeyHandler->ParseKeyValue( pFriction, key, value );
+	}
+}
 
 void CVPhysicsParse::ParseFluid( fluid_t *pFluid, IVPhysicsKeyHandler *unknownKeyHandler )
 {

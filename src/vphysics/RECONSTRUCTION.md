@@ -291,3 +291,27 @@ Evidence is under `build/prediction/`. The client still requires remote
 multiplayer and `cl_predictphysics 1`. Single-player exercises ordinary physics.
 A Release smoke run on `sp_a2_bridge_intro` reached `BRIDGE_DONE` after two
 disable/enable cycles. This checks ordinary simulation only.
+
+## Ragdoll text metadata
+
+The text parser is used by both native parser entry points. The local
+VCollide loader sets isPacked to false. The separate i386 packed parser
+(0x00043de0, 0x00043e40) is outside the scope of these two functions.
+
+ParseCollisionRules (0x00042e00) preserves caller defaults. A selfcollisions
+key disables subsequent collisionpair entries regardless of its value.
+Previously enabled pairs remain enabled. The native parser skips missing
+sets and rejects missing indices and indices outside the 32-row bitset.
+ParseRagdollAnimatedFriction (0x00043020) uses handler defaults or zeroes
+before reading the friction limits and three time fields. Both forward
+unknown keys to the handler and advance to the next block.
+
+Debug and Release tests verified pair order, bounds, defaults, unknown
+keys and the five values. The previous Release failed the pair check.
+A scan of 1,077 .phy entries in the local base and two DLC pak01 archives
+found neither block. A local Atlas fixture adds both blocks to a copy of
+the model. The module test loaded it through VCollideLoad, checked the
+parsed data and traversed all 15 solids. A separate Release game run with
+the instrumented client created and slept all 15 parts on sp_a1_intro2
+and completed the portal cycle. It did not measure joint friction over
+time or compare with a running i386 client. Logs are in build/ragdoll-parse/.
