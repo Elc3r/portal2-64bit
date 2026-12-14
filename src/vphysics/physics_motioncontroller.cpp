@@ -12,6 +12,7 @@
 #endif
 
 #include "cbase.h"
+#include "physics_prediction.h"
 #include "ivp_controller.hxx"
 
 #include "physics_motioncontroller.h"
@@ -99,6 +100,12 @@ public:
 	}
 	virtual void SetPriority( priority_t priority );
 
+	// VPHYSICS_RECONSTRUCTED: CPredictedPhysicsMotionController::Prediction_Resimulate @ 0x00021f50.
+	// Reference: portal2-osx32-vphysics (see vphysics/RECONSTRUCTION.md).
+	// Evidence: Ghidra decompilation and caller references.
+	// Coverage: Replay one target. Only global acceleration produces a velocity change.
+	// Verification: x86_64 Debug and Release module tests. See reconstruction notes for limits.
+	friend void ReplayMotion( IPhysicsMotionController *, CPhysicsObject *, float );
 private:
 	IMotionEvent			*m_handler;
 	CUtlVector<IVP_Core *>	m_coreList;
@@ -123,8 +130,41 @@ CPhysicsMotionController::~CPhysicsMotionController( void )
 	}
 }
 
+void ReplayMotion( IPhysicsMotionController *motion, CPhysicsObject *object, float dt )
+{
+	IMotionEvent *handler = static_cast<CPhysicsMotionController *>( motion )->m_handler;
+	if ( !handler || !object->IsReplaying() )
+		return;
+	Vector speed( 0, 0, 0 ), rot( 0, 0, 0 );
+	if ( handler->Simulate( motion, object, dt, speed, rot ) == IMotionEvent::SIM_GLOBAL_ACCELERATION )
+	{
+		speed *= dt;
+		rot *= dt;
+		object->AddVelocity( &speed, &rot );
+	}
+}
+
+// VPHYSICS_RECONSTRUCTED: CPredictedPhysicsMotionController::do_simulation_controller @ 0x00022080.
+// Reference: portal2-osx32-vphysics (see vphysics/RECONSTRUCTION.md).
+// Evidence: Ghidra decompilation and caller references.
+// Coverage: Record ordered motion targets around the existing IVP callback.
+// Verification: x86_64 Debug and Release module tests. See reconstruction notes for limits.
 void CPhysicsMotionController::do_simulation_controller(IVP_Event_Sim *event,IVP_U_Vector<IVP_Core> *core_list)
 {
+	if ( m_handler && core_list->len() && m_pVEnv->IsPredicted() )
+	{
+		m_pVEnv->RegisterMotion( this );
+		for ( int i = 0; i < core_list->len(); ++i )
+		{
+			IVP_Real_Object *body = core_list->element_at(i)->objects.element_at(0);
+			CPhysicsObject *object = static_cast<CPhysicsObject *>( body->client_data );
+			if ( object->IsMoveable() && object->IsPredicted() )
+			{
+				object->PreController();
+				m_pVEnv->RegisterMotionObject( this, object );
+			}
+		}
+	}
 	if ( m_handler )
 	{
 		for ( int i = 0; i < core_list->len(); i++ )
@@ -188,8 +228,19 @@ void CPhysicsMotionController::do_simulation_controller(IVP_Event_Sim *event,IVP
 				}
 				break;
 			}
+
 			// TODO(mastercoms): apply sv_maxvelocity?
 			//pCore->apply_velocity_limit();
+		}
+	}
+	if ( m_handler && m_pVEnv->IsPredicted() )
+	{
+		for ( int i = 0; i < core_list->len(); ++i )
+		{
+			IVP_Real_Object *body = core_list->element_at(i)->objects.element_at(0);
+			CPhysicsObject *object = static_cast<CPhysicsObject *>( body->client_data );
+			if ( object->IsMoveable() && object->IsPredicted() )
+				object->PostController();
 		}
 	}
 }

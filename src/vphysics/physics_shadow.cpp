@@ -7,6 +7,7 @@
 //
 //=============================================================================//
 #include "cbase.h"
+#include "physics_prediction.h"
 
 #include "physics_shadow.h"
 #include "vphysics/player_controller.h"
@@ -142,10 +143,42 @@ static bool IsOnGround( IVP_Real_Object *pivp )
 	return bGround;
 }
 
+const int MAX_LIST_NORMALS = 8;
+struct PlayerState
+{
+	Vector target, groundPos, maxSpeed, impulse, speed;
+	float arrival;
+	IPhysicsObject *ground;
+	bool updated, teleport, enabled, onGround;
+};
+
+struct PlayerFrame
+{
+	int command;
+	PlayerState start;
+	Vector normals[MAX_LIST_NORMALS];
+	int count = 0;
+	float limit = 0;
+	bool grounded = false;
+	IVP_U_Float_Point gravity;
+};
+
+struct PlayerPrediction : PredictionHistory<PlayerFrame>
+{
+	PlayerState state;
+	bool replay = false;
+};
+
 class CPlayerController : public IVP_Controller_Independent, public IPhysicsPlayerController, public IVP_Listener_Object
 {
 public:
 	// Portal 2 extensions; unsupported entry points are explicitly marked.
+
+	PlayerPrediction *prediction = NULL;
+	bool Replaying() const { return prediction && prediction->replay; }
+	void ChangeCommand( int command, bool fresh );
+	void Resimulate( float dt );
+	void SimulateLive( IVP_Event_Sim *es );
 
  uint32 GetContactState(uint16 nGameFlags) override;
 
@@ -171,11 +204,24 @@ public:
 
 	void ForceTeleportToCurrentPosition()
 	{
-		m_forceTeleport = true;
+		if ( Replaying() )
+			prediction->state.teleport = true;
+		else
+			m_forceTeleport = true;
 	}
 
+	// VPHYSICS_RECONSTRUCTED: CPredictedPlayerController::GetShadowPosition @ 0x0002cda0.
+	// Reference: portal2-osx32-vphysics (see vphysics/RECONSTRUCTION.md).
+	// Evidence: Ghidra decompilation and caller references.
+	// Coverage: Read the object snapshot during replay.
+	// Verification: x86_64 Debug and Release module tests. See reconstruction notes for limits.
 	int GetShadowPosition( Vector *position, QAngle *angles )
 	{
+		if ( Replaying() )
+		{
+			m_pObject->GetPosition( position, angles );
+			return 1;
+		}
 		IVP_U_Matrix matrix;
 		
 		IVP_Environment *pEnv = m_pObject->GetObject()->get_environment();
@@ -265,11 +311,18 @@ CPlayerController::CPlayerController( CPhysicsObject *pObject )
 	m_pushableMassLimit = VPHYSICS_MAX_MASS;
 	m_pushableSpeedLimit = 1e4f;
 	m_forceTeleport = false;
+	m_enable = m_onground = m_updatedSinceLast = false;
+	m_secondsToArrival = 0;
+	m_maxSpeed.set_to_zero();
+	m_currentSpeed.set_to_zero();
+	m_lastImpulse.set_to_zero();
+	m_groundPosition.set_to_zero();
 	AttachObject();
 }
 
 CPlayerController::~CPlayerController( void ) 
 {
+	delete prediction;
 	DetachObject();
 }
 
@@ -359,8 +412,21 @@ int CPlayerController::TryTeleportObject( void )
 	return 1;
 }
 
+// VPHYSICS_RECONSTRUCTED: CPredictedPlayerController::StepUp @ 0x0002cea0.
+// Reference: portal2-osx32-vphysics (see vphysics/RECONSTRUCTION.md).
+// Evidence: Ghidra decompilation and caller references.
+// Coverage: Move the replay position without changing the IVP core.
+// Verification: x86_64 Debug and Release module tests. See reconstruction notes for limits.
 void CPlayerController::StepUp( float height )
 {
+	if ( Replaying() )
+	{
+		Vector pos;
+		m_pObject->GetPosition( &pos, NULL );
+		pos.z += height;
+		m_pObject->SetPosition( pos, vec3_angle, true );
+		return;
+	}
 	if ( height == 0.0f )
 		return;
 
@@ -387,10 +453,17 @@ void CPlayerController::Jump()
 #endif
 }
 
-const int MAX_LIST_NORMALS = 8;
+
 class CNormalList
 {
 public:
+	void Capture( PlayerFrame &frame )
+	{
+		frame.count = m_Normals.Count();
+		for ( int i = 0; i < frame.count; ++i )
+			frame.normals[i] = m_Normals[i];
+	}
+
 	bool IsFull() { return m_Normals.Count() == MAX_LIST_NORMALS; }
 	void AddNormal( const Vector &normal )
 	{
@@ -454,7 +527,187 @@ private:
 	CUtlVectorFixed<Vector, MAX_LIST_NORMALS>	m_Normals;
 };
 
+void ResetPlayerPrediction( IPhysicsPlayerController *player )
+{
+	CPlayerController *controller = static_cast<CPlayerController *>( player );
+	delete controller->prediction;
+	controller->prediction = NULL;
+	if ( player->GetObject()->IsPredicted() )
+	{
+		controller->prediction = new PlayerPrediction;
+		PlayerPredictionCommand( player, -1, true );
+	}
+}
+
+// VPHYSICS_RECONSTRUCTED: CPredictedPlayerController::DoneReferencingPreviousCommands @ 0x0002c890.
+// Reference: portal2-osx32-vphysics (see vphysics/RECONSTRUCTION.md).
+// Evidence: Ghidra decompilation and caller references.
+// Coverage: Shared sentinel-aware history pruning.
+// Verification: x86_64 Debug and Release module tests. See reconstruction notes for limits.
+void PrunePlayerPrediction( IPhysicsPlayerController *player, int command )
+{
+	static_cast<CPlayerController *>( player )->prediction->Prune( command );
+}
+
+void ForgetPlayerGround( IPhysicsPlayerController *player, IPhysicsObject *object )
+{
+	PlayerPrediction &p = *static_cast<CPlayerController *>( player )->prediction;
+	if ( p.replay && p.state.ground == object )
+		p.state.ground = NULL;
+	FOR_EACH_VEC( p.frames, i )
+		if ( p.frames[i].start.ground == object )
+			p.frames[i].start.ground = NULL;
+}
+
+void PlayerPredictionCommand( IPhysicsPlayerController *player, int command, bool fresh )
+{
+	static_cast<CPlayerController *>( player )->ChangeCommand( command, fresh );
+}
+
+// VPHYSICS_RECONSTRUCTED: CPredictedPlayerController::OnPredictionCommandChanged @ 0x0002b6b0.
+// Reference: portal2-osx32-vphysics (see vphysics/RECONSTRUCTION.md).
+// Evidence: Ghidra decompilation and caller references.
+// Coverage: Player targets, flags, ground, speeds and impulse history.
+// Verification: x86_64 Debug and Release module tests. See reconstruction notes for limits.
+void CPlayerController::ChangeCommand( int command, bool fresh )
+{
+	PlayerPrediction &p = *prediction;
+	PlayerState &s = p.state;
+	if ( !fresh )
+	{
+		int previous = p.index;
+		p.index = p.Find( command );
+		if ( !p.replay || previous < 0 || p.index != previous+1 )
+			s = p.frames[MAX( 0, p.index )].start;
+		p.replay = true;
+		return;
+	}
+	if ( p.replay && p.index == p.frames.Count()-1 )
+	{
+		ConvertPositionToIVP( s.target, m_targetPosition );
+		ConvertPositionToIVP( s.groundPos, m_groundPosition );
+		ConvertPositionToIVP( s.maxSpeed, m_maxSpeed );
+		ConvertPositionToIVP( s.impulse, m_lastImpulse );
+		ConvertPositionToIVP( s.speed, m_currentSpeed );
+		m_secondsToArrival = s.arrival;
+		m_enable = s.enabled;
+		m_forceTeleport = s.teleport;
+		m_updatedSinceLast = s.updated;
+		m_onground = s.onGround;
+		SetGround( static_cast<CPhysicsObject *>( s.ground ) );
+	}
+	p.replay = false;
+	p.index = p.frames.AddToTail();
+	PlayerFrame &frame = p.frames[p.index];
+	frame.command = command;
+	frame.gravity.set_to_zero();
+	PlayerState &start = frame.start;
+	ConvertPositionToHL( m_targetPosition, start.target );
+	ConvertPositionToHL( m_groundPosition, start.groundPos );
+	ConvertPositionToHL( m_maxSpeed, start.maxSpeed );
+	ConvertPositionToHL( m_lastImpulse, start.impulse );
+	ConvertPositionToHL( m_currentSpeed, start.speed );
+	start.arrival = m_secondsToArrival;
+	start.ground = m_pGround;
+	start.updated = m_updatedSinceLast;
+	start.teleport = m_forceTeleport;
+	start.enabled = m_enable;
+	start.onGround = m_onground;
+}
+
+void ReplayPlayer( IPhysicsPlayerController *player, float dt )
+{
+	static_cast<CPlayerController *>( player )->Resimulate( dt );
+}
+
+// VPHYSICS_RECONSTRUCTED: CPredictedPlayerController::Prediction_Resimulate @ 0x0002c100.
+// Reference: portal2-osx32-vphysics (see vphysics/RECONSTRUCTION.md).
+// Evidence: Ghidra decompilation and caller references.
+// Coverage: Recorded contacts, ground, controller response and teleport. See limits.
+// Verification: x86_64 Debug and Release module tests. See reconstruction notes for limits.
+void CPlayerController::Resimulate( float dt )
+{
+	if ( !Replaying() || prediction->index < 0 || dt <= 0 )
+		return;
+	m_pObject->PreController();
+	PlayerState &s = prediction->state;
+	if ( !s.enabled )
+		return;
+	PlayerFrame &frame = prediction->frames[prediction->index];
+	Vector position, velocity, base( 0, 0, 0 );
+	m_pObject->GetPosition( &position, NULL );
+	m_pObject->GetVelocity( &velocity, NULL );
+	if ( s.ground )
+	{
+		matrix3x4_t transform;
+		s.ground->GetPositionMatrix( &transform );
+		VectorTransform( s.groundPos, transform, s.target );
+		s.ground->GetVelocityAtPoint( s.groundPos, &base );
+	}
+
+	IVP_U_Float_Point delta, speed, impulse, baseSpeed;
+	ConvertPositionToIVP( s.target - position, delta );
+	if ( s.teleport || delta.quad_length() > m_maxDeltaPosition * m_maxDeltaPosition )
+	{
+		if ( s.teleport || !m_handler || m_handler->ShouldMoveTo( m_pObject, s.target ) )
+		{
+			m_pObject->SetPosition( s.target, vec3_angle, true );
+			s.teleport = false;
+			return;
+		}
+	}
+	ConvertPositionToIVP( velocity - base, speed );
+	ConvertPositionToIVP( base, baseSpeed );
+	ConvertPositionToIVP( s.impulse, impulse );
+	if ( s.onGround )
+		speed.add_multiple( &frame.gravity, -dt );
+	float scale = 1.0f / MAX( dt, s.arrival );
+	if ( s.updated )
+		ComputeController( speed, delta, m_maxSpeed, scale, m_dampFactor, &impulse );
+	else
+	{
+		float length = impulse.real_length();
+		IVP_U_Float_Point limit( length, length, length );
+		ComputeController( speed, delta, limit, scale, m_dampFactor, NULL );
+	}
+	speed.add( &baseSpeed );
+	s.updated = false;
+
+	CNormalList normals;
+	for ( int i = 0; i < frame.count; ++i )
+		normals.AddNormal( frame.normals[i] );
+	ConvertPositionToHL( speed, velocity );
+	IVP_U_Float_Point correction;
+	ConvertPositionToIVP( normals.ClampVector( velocity, frame.limit ) - velocity, correction );
+	speed.add( &correction );
+	impulse.add( &correction );
+	if ( frame.grounded && impulse.k[1] >= 0 )
+		speed.k[1] = impulse.k[1] = 0;
+	ConvertPositionToHL( impulse, s.impulse );
+	ConvertPositionToHL( speed, velocity );
+	m_pObject->SetVelocityInstantaneous( &velocity, NULL );
+	s.arrival = MAX( 0.0f, s.arrival - dt );
+}
+
+// VPHYSICS_RECONSTRUCTED: CPredictedPlayerController::do_simulation_controller @ 0x0002c020.
+// Reference: portal2-osx32-vphysics (see vphysics/RECONSTRUCTION.md).
+// Evidence: Ghidra decompilation and caller references.
+// Coverage: Record gravity and order around the existing player controller.
+// Verification: x86_64 Debug and Release module tests. See reconstruction notes for limits.
 void CPlayerController::do_simulation_controller( IVP_Event_Sim *es,IVP_U_Vector<IVP_Core> *)
+{
+	if ( prediction )
+	{
+		m_pObject->GetVPhysicsEnvironment()->RegisterPlayer( this, m_pObject );
+		m_pObject->PreController();
+		prediction->frames[prediction->index].gravity.set( es->environment->get_gravity() );
+	}
+	SimulateLive( es );
+	if ( prediction )
+		m_pObject->PostController();
+}
+
+void CPlayerController::SimulateLive( IVP_Event_Sim *es )
 {
 	if ( !m_enable )
 		return;
@@ -576,6 +829,13 @@ void CPlayerController::do_simulation_controller( IVP_Event_Sim *es,IVP_U_Vector
 	}
 	DestroyFrictionSnapshot( pSnapshot );
 
+	if ( prediction )
+	{
+		PlayerFrame &frame = prediction->frames[prediction->index];
+		frame.limit = limitVel;
+		frame.grounded = bGround;
+		normalList.Capture( frame );
+	}
 	Vector clamped = normalList.ClampVector( lastImpulseHL, limitVel );
 	Vector limit = clamped - lastImpulseHL;
 	IVP_U_Float_Point limitIVP;
@@ -608,8 +868,34 @@ void CPlayerController::SetEventHandler( IPhysicsPlayerControllerEvent *handler 
 	m_handler = handler;
 }
 
+// VPHYSICS_RECONSTRUCTED: CPredictedPlayerController::Update @ 0x0002c9f0.
+// Reference: portal2-osx32-vphysics (see vphysics/RECONSTRUCTION.md).
+// Evidence: Ghidra decompilation and caller references.
+// Coverage: Replay input and local ground target without waking the live body.
+// Verification: x86_64 Debug and Release module tests. See reconstruction notes for limits.
 void CPlayerController::Update( const Vector& position, const Vector& velocity, float secondsToArrival, bool onground, IPhysicsObject *ground )
 {
+	if ( Replaying() )
+	{
+		PlayerState &s = prediction->state;
+		s.updated = true;
+		if ( ( velocity - s.speed ).LengthSqr() < 1e-6f && ( position - s.target ).LengthSqr() < 1e-6f )
+			return;
+		s.target = position;
+		s.speed = velocity;
+		s.arrival = MAX( 0.0f, secondsToArrival );
+		s.enabled = velocity.LengthSqr() > 0.1f;
+		if ( s.enabled )
+			MaxSpeed( velocity );
+		s.ground = s.enabled ? ground : NULL;
+		if ( s.ground )
+		{
+			matrix3x4_t transform;
+			s.ground->GetPositionMatrix( &transform );
+			VectorITransform( s.target, transform, s.groundPos );
+		}
+		return;
+	}
 	IVP_U_Point	targetPositionIVP;
 	IVP_U_Float_Point targetSpeedIVP;
 
@@ -667,8 +953,18 @@ void CPlayerController::Update( const Vector& position, const Vector& velocity, 
 	}
 }
 
+// VPHYSICS_RECONSTRUCTED: CPredictedPlayerController::MaxSpeed @ 0x0002ccd0.
+// Reference: portal2-osx32-vphysics (see vphysics/RECONSTRUCTION.md).
+// Evidence: Ghidra decompilation and caller references.
+// Coverage: Save the requested replay speed.
+// Verification: x86_64 Debug and Release module tests. See reconstruction notes for limits.
 void CPlayerController::MaxSpeed( const Vector &velocity )
 {
+	if ( Replaying() )
+	{
+		prediction->state.maxSpeed = velocity;
+		return;
+	}
 	IVP_Core *pCore = m_pObject->GetObject()->get_core();
 	IVP_U_Float_Point ivpVel;
 	ConvertPositionToIVP( velocity, ivpVel );
@@ -692,8 +988,18 @@ void CPlayerController::MaxSpeed( const Vector &velocity )
 }
 
 
+// VPHYSICS_RECONSTRUCTED: CPredictedPlayerController::GetShadowVelocity @ 0x0002d000.
+// Reference: portal2-osx32-vphysics (see vphysics/RECONSTRUCTION.md).
+// Evidence: Ghidra decompilation and caller references.
+// Coverage: Read linear velocity from the replay state.
+// Verification: x86_64 Debug and Release module tests. See reconstruction notes for limits.
 void CPlayerController::GetShadowVelocity( Vector *velocity )
 {
+	if ( Replaying() )
+	{
+		m_pObject->GetVelocity( velocity, NULL );
+		return;
+	}
 	IVP_Core *core = m_pObject->GetObject()->get_core();
 	if ( velocity )
 	{

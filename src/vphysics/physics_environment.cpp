@@ -5,6 +5,7 @@
 // $NoKeywords: $
 //=============================================================================//
 #include "cbase.h"
+#include "physics_prediction.h"
 #include "tier0/threadtools.h"
 #include "physics_constraint.h"
 #include "physics_spring.h"
@@ -1167,8 +1168,209 @@ CPhysicsEnvironment::CPhysicsEnvironment( void )
 	m_lastObjectThisTick = 0;
 }
 
+struct ControllerCall
+{
+	IPhysicsMotionController *motion;
+	IPhysicsPlayerController *player;
+	IPhysicsObject *object;
+};
+
+struct MotionTarget
+{
+	IPhysicsMotionController *motion;
+	CPhysicsObject *object;
+};
+
+struct PhysicsCommand
+{
+	int number;
+	float dt = 0;
+	CUtlVector<ControllerCall> calls;
+	CUtlVector<MotionTarget> targets;
+};
+
+struct EnvironmentPrediction
+{
+	int current = -1;
+	int highest = -1;
+	bool replay = false;
+	CUtlVector<PhysicsCommand *> commands;
+
+	~EnvironmentPrediction() { commands.PurgeAndDeleteElements(); }
+
+	void Forget( const void *ptr )
+	{
+		// Invalidate in place, even when called by a replay callback.
+		FOR_EACH_VEC( commands, i )
+		{
+			auto &targets = commands[i]->targets;
+			FOR_EACH_VEC( targets, k )
+				if ( targets[k].motion == ptr || targets[k].object == ptr )
+					targets[k] = {};
+			CUtlVector<ControllerCall> &calls = commands[i]->calls;
+			FOR_EACH_VEC( calls, j )
+			{
+				ControllerCall &call = calls[j];
+				if ( call.object == ptr || call.motion == ptr || call.player == ptr )
+					call = {};
+			}
+		}
+	}
+};
+
+void CPhysicsEnvironment::AddObject( IPhysicsObject *object )
+{
+	if ( m_prediction )
+		static_cast<CPhysicsObject *>( object )->PredictionCommand( -1, true );
+	m_objects.AddToTail( object );
+}
+
+// VPHYSICS_RECONSTRUCTED: CPhysicsEnvironment::SetPredicted @ 0x00016370.
+// Reference: portal2-osx32-vphysics (see vphysics/RECONSTRUCTION.md).
+// Evidence: Ghidra decompilation and caller references.
+// Coverage: Require an empty environment before changing prediction mode.
+// Verification: x86_64 Debug and Release module tests. See reconstruction notes for limits.
+void CPhysicsEnvironment::SetPredicted( bool predicted )
+{
+	if ( m_objects.Count() || m_fluids.Count() || m_playerControllers.Count() )
+	{
+		Error( "Predicted physics not designed to change once objects have been made" );
+		return;
+	}
+	if ( predicted == IsPredicted() )
+		return;
+	delete m_prediction;
+	m_prediction = predicted ? new EnvironmentPrediction : NULL;
+}
+
+// VPHYSICS_RECONSTRUCTED: CPhysicsEnvironment::IsPredicted @ 0x000163b0.
+// Reference: portal2-osx32-vphysics (see vphysics/RECONSTRUCTION.md).
+// Evidence: Ghidra decompilation and caller references.
+// Coverage: Presence of native history storage selects prediction.
+// Verification: x86_64 Debug and Release module tests. See reconstruction notes for limits.
+bool CPhysicsEnvironment::IsPredicted()
+{
+	return m_prediction != NULL;
+}
+
+// VPHYSICS_RECONSTRUCTED: CPhysicsEnvironment::GetPredictionCommandNum @ 0x000165f0.
+// Reference: portal2-osx32-vphysics (see vphysics/RECONSTRUCTION.md).
+// Evidence: Ghidra decompilation and caller references.
+// Coverage: Current command including the initial -1 sentinel.
+// Verification: x86_64 Debug and Release module tests. See reconstruction notes for limits.
+int CPhysicsEnvironment::GetPredictionCommandNum()
+{
+	return m_prediction ? m_prediction->current : -1;
+}
+
+// VPHYSICS_RECONSTRUCTED: CPhysicsEnvironment::SetPredictionCommandNum @ 0x000163c0.
+// Reference: portal2-osx32-vphysics (see vphysics/RECONSTRUCTION.md).
+// Evidence: Ghidra decompilation and caller references.
+// Coverage: New maximum vs rewind, with motion targets owned by the command.
+// Verification: x86_64 Debug and Release module tests. See reconstruction notes for limits.
+void CPhysicsEnvironment::SetPredictionCommandNum( int command )
+{
+	if ( !m_prediction )
+		return;
+	EnvironmentPrediction &p = *m_prediction;
+	p.current = command;
+	p.replay = command <= p.highest;
+	if ( !p.replay )
+	{
+		PhysicsCommand *entry = new PhysicsCommand;
+		entry->number = command;
+		p.commands.AddToTail( entry );
+		p.highest = command;
+	}
+	FOR_EACH_VEC( m_playerControllers, i )
+		PlayerPredictionCommand( m_playerControllers[i], command, !p.replay );
+	FOR_EACH_VEC( m_objects, i )
+		static_cast<CPhysicsObject *>( m_objects[i] )->PredictionCommand( command, !p.replay );
+}
+
+// VPHYSICS_RECONSTRUCTED: CPhysicsEnvironment::DoneReferencingPreviousCommands @ 0x00016600.
+// Reference: portal2-osx32-vphysics (see vphysics/RECONSTRUCTION.md).
+// Evidence: Ghidra decompilation and caller references.
+// Coverage: Prune only when a retained command exists.
+// Verification: x86_64 Debug and Release module tests. See reconstruction notes for limits.
+void CPhysicsEnvironment::DoneReferencingPreviousCommands( int command )
+{
+	if ( !m_prediction )
+		return;
+	FOR_EACH_VEC( m_playerControllers, i )
+		PrunePlayerPrediction( m_playerControllers[i], command );
+	FOR_EACH_VEC( m_objects, i )
+		static_cast<CPhysicsObject *>( m_objects[i] )->PrunePrediction( command );
+
+	auto &commands = m_prediction->commands;
+	int n = 0;
+	while ( n < commands.Count() && commands[n]->number < command )
+		++n;
+	if ( n && n < commands.Count() )
+	{
+		for ( int i = 0; i < n; ++i )
+			delete commands[i];
+		commands.RemoveMultiple( 0, n );
+	}
+}
+
+void CPhysicsEnvironment::RegisterMotion( IPhysicsMotionController *motion )
+{
+	if ( m_prediction && !m_prediction->replay && m_prediction->commands.Count() )
+		m_prediction->commands.Tail()->calls.AddToTail( ControllerCall{ motion, NULL, NULL } );
+}
+
+void CPhysicsEnvironment::RegisterMotionObject( IPhysicsMotionController *motion, CPhysicsObject *object )
+{
+	if ( m_prediction && !m_prediction->replay && m_prediction->commands.Count() )
+		m_prediction->commands.Tail()->targets.AddToTail( MotionTarget{ motion, object } );
+}
+
+void CPhysicsEnvironment::RegisterPlayer( IPhysicsPlayerController *player, CPhysicsObject *object )
+{
+	if ( m_prediction && !m_prediction->replay && m_prediction->commands.Count() )
+		m_prediction->commands.Tail()->calls.AddToTail( ControllerCall{ NULL, player, object } );
+}
+
+// VPHYSICS_RECONSTRUCTED: CPhysicsEnvironment::RestorePredictedSimulation @ 0x00016820.
+// Reference: portal2-osx32-vphysics (see vphysics/RECONSTRUCTION.md).
+// Evidence: Ghidra decompilation and caller references.
+// Coverage: Exact command time and ordered controller playback without stepping IVP.
+// Verification: x86_64 Debug and Release module tests. See reconstruction notes for limits.
+void CPhysicsEnvironment::RestorePredictedSimulation()
+{
+	if ( !m_prediction || !m_prediction->replay )
+		return;
+	float dt = 0;
+	for ( int i = m_prediction->commands.Count()-1; i >= 0; --i )
+	{
+		PhysicsCommand &entry = *m_prediction->commands[i];
+		if ( entry.number != m_prediction->current )
+			continue;
+		dt = entry.dt;
+		FOR_EACH_VEC( entry.calls, j )
+		{
+			ControllerCall call = entry.calls[j];
+			if ( call.motion )
+			{
+				// Each invocation replays the controller's full command list.
+				FOR_EACH_VEC( entry.targets, k )
+					if ( entry.targets[k].motion == call.motion )
+						ReplayMotion( call.motion, entry.targets[k].object, dt );
+			}
+			else if ( call.player && call.player->GetObject() == call.object )
+				ReplayPlayer( call.player, dt );
+		}
+		break;
+	}
+	FOR_EACH_VEC( m_objects, i )
+		static_cast<CPhysicsObject *>( m_objects[i] )->PostSimulation( dt, false );
+}
+
 CPhysicsEnvironment::~CPhysicsEnvironment( void )
 {
+	delete m_prediction;
+	m_prediction = NULL;
 	// no callbacks during shutdown
 	SetCollisionSolver( NULL );
 	m_pPhysEnv->remove_listener_object_global( m_pSleepEvents );
@@ -1311,7 +1513,7 @@ IPhysicsObject *CPhysicsEnvironment::CreatePolyObject( const CPhysCollide *pColl
 	IPhysicsObject *pObject = ::CreatePhysicsObject( this, pCollisionModel, materialIndex, position, angles, pParams, false );
 	if ( pObject )
 	{
-		m_objects.AddToTail( pObject );
+		AddObject( pObject );
 	}
 	return pObject;
 }
@@ -1321,7 +1523,7 @@ IPhysicsObject *CPhysicsEnvironment::CreatePolyObjectStatic( const CPhysCollide 
 	IPhysicsObject *pObject = ::CreatePhysicsObject( this, pCollisionModel, materialIndex, position, angles, pParams, true );
 	if ( pObject )
 	{
-		m_objects.AddToTail( pObject );
+		AddObject( pObject );
 	}
 	return pObject;
 }
@@ -1346,7 +1548,7 @@ IPhysicsObject *CPhysicsEnvironment::UnserializeObjectFromBuffer( void *pGameDat
 	IPhysicsObject *pObject = ::CreateObjectFromBuffer( this, pGameData, pBuffer, bufferSize, enableCollisions );
 	if ( pObject )
 	{
-		m_objects.AddToTail( pObject );
+		AddObject( pObject );
 	}
 	return pObject;
 }
@@ -1421,6 +1623,12 @@ bool CPhysicsEnvironment::TransferObject( IPhysicsObject *pObject, IPhysicsEnvir
 	Assert( objectTemplate.hasShadowController == false );
 
 	//destroy the existing version of the object
+	if ( m_prediction )
+	{
+		FOR_EACH_VEC( m_playerControllers, j )
+			ForgetPlayerGround( m_playerControllers[j], pObject );
+		m_prediction->Forget( pObject );
+	}
 	m_objects.FastRemove( iIndex );
 	pPhysics->ForceSilentDelete();
 	m_pSleepEvents->DeleteObject( pPhysics );
@@ -1429,7 +1637,7 @@ bool CPhysicsEnvironment::TransferObject( IPhysicsObject *pObject, IPhysicsEnvir
 	//now recreate in place in the destination environment
 	CPhysicsEnvironment *pDest = static_cast<CPhysicsEnvironment *>(pDestinationEnvironment);
 	CreateObjectFromBuffer_UseExistingMemory( pDest, pGameData, (unsigned char *)&objectTemplate, sizeof(objectTemplate), pPhysics );
-	pDest->m_objects.AddToTail( pObject );
+	pDest->AddObject( pObject );
 
 	//even if this is going to sleep in a second, put it active right away to fix some object hitching problems
 	pPhysics->Wake();
@@ -1518,12 +1726,25 @@ IPhysicsConstraintGroup *CPhysicsEnvironment::CreateConstraintGroup( const const
 	return CreatePhysicsConstraintGroup( m_pPhysEnv, group );
 }
 
+// VPHYSICS_RECONSTRUCTED: CPhysicsEnvironment::Simulate @ 0x00015250.
+// Reference: portal2-osx32-vphysics (see vphysics/RECONSTRUCTION.md).
+// Evidence: Ghidra decompilation and caller references.
+// Coverage: Prediction hooks around the existing live simulation only.
+// Verification: x86_64 Debug and Release module tests. See reconstruction notes for limits.
 void CPhysicsEnvironment::Simulate( float deltaTime )
 {
 	LOCAL_THREAD_LOCK();
 
 	if ( !m_pPhysEnv )
 		return;
+
+	if ( m_prediction )
+	{
+		if ( m_prediction->replay )
+			return;
+		FOR_EACH_VEC( m_objects, i )
+			static_cast<CPhysicsObject *>( m_objects[i] )->PreSimulation();
+	}
 
 	ClearDeadObjects();
 #if DEBUG_CHECK_CONTATCTS_AUTO
@@ -1573,6 +1794,13 @@ void CPhysicsEnvironment::Simulate( float deltaTime )
 	if ( m_pCollisionListener->GetHandler() )
 	{
 		m_pSleepEvents->ProcessActiveObjects( m_pPhysEnv, m_pCollisionListener->GetHandler() );
+	}
+	if ( m_prediction )
+	{
+		if ( m_prediction->commands.Count() )
+			m_prediction->commands.Tail()->dt = deltaTime;
+		FOR_EACH_VEC( m_objects, i )
+			static_cast<CPhysicsObject *>( m_objects[i] )->PostSimulation( deltaTime, true );
 	}
 	//visualize_collisions();
 	VirtualMeshPSI();
@@ -1673,6 +1901,12 @@ void CPhysicsEnvironment::DestroyObject( IPhysicsObject *pObject )
 
 	if ( index != -1 )
 	{
+		if ( m_prediction )
+		{
+			FOR_EACH_VEC( m_playerControllers, j )
+				ForgetPlayerGround( m_playerControllers[j], pObject );
+			m_prediction->Forget( pObject );
+		}
 		m_objects.FastRemove( index );
 	}
 	else
@@ -1816,10 +2050,13 @@ void CPhysicsEnvironment::AddPlayerController( IPhysicsPlayerController *pContro
 		return;
 	}
 	m_playerControllers.AddToTail( pController );
+	ResetPlayerPrediction( pController );
 }
 
 void CPhysicsEnvironment::RemovePlayerController( IPhysicsPlayerController *pController )
 {
+	if ( m_prediction )
+		m_prediction->Forget( pController );
 	m_playerControllers.FindAndRemove( pController );
 }
 
@@ -1881,6 +2118,8 @@ IPhysicsMotionController *CPhysicsEnvironment::CreateMotionController( IMotionEv
 
 void CPhysicsEnvironment::DestroyMotionController( IPhysicsMotionController *pController )
 {
+	if ( m_prediction )
+		m_prediction->Forget( pController );
 	delete pController;
 }
 
@@ -1974,7 +2213,7 @@ void CPhysicsEnvironment::PhantomRemove( CPhysicsObject *pObject )
 IPhysicsObject *CPhysicsEnvironment::CreateSphereObject( float radius, int materialIndex, const Vector& position, const QAngle& angles, objectparams_t *pParams, bool isStatic )
 {
 	IPhysicsObject *pObject = ::CreatePhysicsSphere( this, radius, materialIndex, position, angles, pParams, isStatic );
-	m_objects.AddToTail( pObject );
+	AddObject( pObject );
 	return pObject;
 }
 

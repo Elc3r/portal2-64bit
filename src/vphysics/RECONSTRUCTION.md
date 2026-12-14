@@ -252,3 +252,42 @@ failed the discovery check. A Release run on `sp_a2_bridge_intro` toggled
 `projector1` off and on twice, then completed scripted shutdown. The same map script
 reported the missing search branch only on the previous build. Contact counts were measured in the solver tests.
 Local evidence is under `build/contact-recheck/`.
+
+## Command history and predicted physics
+
+The environment owns command numbers, step durations, ordered controller
+calls and motion targets (0x00016370 through 0x000169d0). Only new command
+maxima append history. Replaying a command uses its recorded duration and
+never advances IVP time. Acknowledgement discards older commands when a
+retained entry exists. The initial object/player entry is -1.
+
+Objects expose IPredictedPhysicsObject only in predicted environments.
+The native implementation uses optional history on the existing object so
+that transfer can reconstruct it in place. Creation and buffer restore seed
+history after initialization (0x00025d60, 0x00026c40, 0x00028c80). Transfer
+starts a new history in the destination. Object and controller removal
+invalidate pending references. No command history enters save data.
+
+The five states per command retain the fields used for replay (orientation,
+position, angular and linear velocity, sleep state). Their phases are command
+start, pre-simulation, first controller entry, last controller exit and
+post-simulation. Corrections propagate across consecutive commands and into
+the next live step. The original copies of the last error vectors are omitted
+because the replay arithmetic consumes the corrected state directly.
+
+Motion replay uses the recorded object list for each invocation, applying
+only SIM_GLOBAL_ACCELERATION (0x00021f50). Player replay (0x0002c100) uses
+the existing controller math, recorded gravity, contact planes and speed
+limit. It uses the replay target for teleport permission and avoids waking
+the live core on replay input. Stale reads before the retained window use
+the oldest start state and skip completion. These are native safety choices.
+Moving ground, teleport vetoes, multiple IVP substeps and network correction
+timing still need comparison against the original client.
+
+Local x86_64 Debug and Release tests cover 1,000 commands with pruning,
+repeated replay, position and velocity corrections, unchanged IVP time,
+player step-up, multiple motion targets, deletion, serialization and transfer.
+Evidence is under `build/prediction/`. The client still requires remote
+multiplayer and `cl_predictphysics 1`. Single-player exercises ordinary physics.
+A Release smoke run on `sp_a2_bridge_intro` reached `BRIDGE_DONE` after two
+disable/enable cycles. This checks ordinary simulation only.

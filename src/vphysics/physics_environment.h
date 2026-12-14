@@ -39,12 +39,12 @@ public:
  void GetAlternateGravity(Vector *pGravityVector) const override;
  float GetDeltaFrameTime(int maxTicks) const override;
  void ForceObjectsToSleep(IPhysicsObject **pList, int listCount) override;
- void SetPredicted(bool) override { VPHYSICS_BRINGUP_STUB(); }
- bool IsPredicted() override { VPHYSICS_BRINGUP_STUB(); return false; }
- void SetPredictionCommandNum(int) override { VPHYSICS_BRINGUP_STUB(); }
- int GetPredictionCommandNum() override { VPHYSICS_BRINGUP_STUB(); return 0; }
- void DoneReferencingPreviousCommands(int) override { VPHYSICS_BRINGUP_STUB(); }
- void RestorePredictedSimulation() override { VPHYSICS_BRINGUP_STUB(); }
+ void SetPredicted(bool) override;
+ bool IsPredicted() override;
+ void SetPredictionCommandNum(int) override;
+ int GetPredictionCommandNum() override;
+ void DoneReferencingPreviousCommands(int) override;
+ void RestorePredictedSimulation() override;
  void DestroyCollideOnDeadObjectFlush(CPhysCollide *pCollide) override;
 
 	CPhysicsEnvironment( void );
@@ -160,7 +160,13 @@ public:
 	// a constraint is being disabled - report the game DLL as "broken"
 	void NotifyConstraintDisabled( IPhysicsConstraint *pConstraint );
 
+	void RegisterMotion( IPhysicsMotionController *motion );
+	void RegisterMotionObject( IPhysicsMotionController *motion, CPhysicsObject *object );
+	void RegisterPlayer( IPhysicsPlayerController *player, CPhysicsObject *object );
+
 private:
+	void AddObject( IPhysicsObject *object );
+	struct EnvironmentPrediction *m_prediction = NULL;
 	IVP_Environment					*m_pPhysEnv;
 	IVP_Controller					*m_pDragController;
 	IVPhysicsDebugOverlay			*m_pDebugOverlay;			// Interface to use for drawing debug overlays.

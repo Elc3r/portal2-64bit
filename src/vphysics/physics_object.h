@@ -74,7 +74,7 @@ enum
 };
 
 
-class CPhysicsObject : public IPhysicsObject
+class CPhysicsObject : public IPredictedPhysicsObject
 {
 public:
 	// Portal 2 extensions; unsupported entry points are explicitly marked.
@@ -83,7 +83,16 @@ public:
  void SetUseAlternateGravity(bool bSet) override;
  void SetCollisionHints(uint32 collisionHints) override;
  uint32 GetCollisionHints() const override;
- IPredictedPhysicsObject *GetPredictedInterface() const override { VPHYSICS_BRINGUP_STUB(); return nullptr; }
+	IPredictedPhysicsObject *GetPredictedInterface() const override;
+	void SetErrorDelta_Position( const Vector &delta ) override;
+	void SetErrorDelta_Velocity( const Vector &delta ) override;
+	void PredictionCommand( int command, bool fresh );
+	void PrunePrediction( int command );
+	void PreSimulation();
+	void PreController();
+	void PostController();
+	void PostSimulation( float dt, bool live );
+	bool IsReplaying() const;
  void SyncWith(IPhysicsObject *pOther) override;
 #if OBJECT_WELDING
  void WeldToObject(IPhysicsObject *) override { VPHYSICS_BRINGUP_STUB(); }
@@ -247,6 +256,7 @@ private:
 
 	// NOTE: If m_pGameData is not the first member, the constructor debug code must be modified
 	void			*m_pGameData;
+	struct ObjectPrediction *m_prediction;
 	IVP_Real_Object	*m_pObject;
 	const CPhysCollide *m_pCollide;
 	IPhysicsShadowController	*m_pShadow;
