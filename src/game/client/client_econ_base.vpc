@@ -183,7 +183,7 @@ $Project
 
 	$Folder	"Link Libraries" [$POSIX]
 	{
-		$File	"$SRCDIR\lib\common\$PLATFORM\jpeglib$_STATICLIB_EXT"
+		$File	"$SRCDIR\lib\common\$PLATFORM\jpeglib$_STATICLIB_EXT" [!$OSX64]
 		$File	"$SRCDIR\lib\$PLATFORM\release\libpng$_STATICLIB_EXT" [!$OSX64]
 		$Lib	"$LIBPUBLIC\png" [$OSX64]
 		$File	"$SRCDIR\lib\$PLATFORM\release\libz$_STATICLIB_EXT" [$LINUXALL]
