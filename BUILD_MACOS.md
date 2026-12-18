@@ -1,59 +1,85 @@
-# Portal 2 for macOS (Intel x86_64)
+# Portal 2 for Intel macOS
 
-Use a checkout without spaces in its path. Install Xcode with the macOS SDK and
-select it with `xcode-select`. Use Python 3.12 or later. On Apple Silicon install
-Rosetta to run the Intel game. Start Steam with an account that owns Portal 2.
+Use Xcode with the macOS SDK, Python 3.12 or later and a checkout without spaces
+in its path. On Apple Silicon install Rosetta to run the x86_64 game. Start
+Steam with an account that owns Portal 2.
 
-## Local build
+## Build
 
-Put a copy of the game data in `../game` next to this checkout. It must contain
-`platform`, `portal2`, `portal2_dlc1` and `portal2_dlc2`, including the sound
-cache from DLC 2. Supply an x86_64 Steamworks runtime with the legacy API at
-`../game/bin/libsteam_api.dylib`. The original 32-bit Mac library won't work.
+Run from the repository root. Supply a local x86_64 Steamworks library with
+the legacy API. The original i386 library cannot be used.
 
-Run from the repository root.
+```sh
+python3 devtools/build_portal2_macos.py --steam-api "/path/to/libsteam_api.dylib"
+```
+
+Later builds can use the copy in `../game/bin/libsteam_api.dylib` by default.
+The script prepares Protobuf and VPC, downloads and verifies FFmpeg 6.1.6 on
+first use and builds the All scheme of `portal2_osx64.xcodeproj`.
+
+VPC publishes the executable to `../game`, engine libraries to `../game/bin`
+and game libraries to `../game/portal2/bin`. **Keep this development directory
+separate from Steam.** Debug and Release publish to the same directory.
+
+## Steam installation
+
+The build also creates `build/steam/Release/` containing only these files.
+
+```text
+portal2.sh
+portal2_osx
+bin/osx64/*.dylib
+portal2/bin/osx64/{client,server,matchmaking}.dylib
+```
+
+Quit the game. Back up the original `portal2.sh` and `portal2_osx` outside
+the installation. If either osx64 directory already exists, back it up too.
+Merge the output into the installed Portal 2 directory, preserving existing
+folders. For the default Steam library use the following command after backup.
+
+```sh
+ditto build/steam/Release "$HOME/Library/Application Support/Steam/steamapps/common/Portal 2"
+```
+
+Launch Portal 2 from Steam. The script forwards Steam arguments, selects the
+64-bit libraries and adds `-insecure` to keep VAC disabled. The original
+`gameinfo.txt`, data, DLCs, settings, saves and osx32 binaries stay in place.
+No development directory, custom gameinfo, symlinks or steam_appid.txt are
+required. Steam updates or file verification can replace the two launch files.
+To revert, restore the backed-up files and remove only the added libraries.
+
+## Local development
+
+For local play, copy the Steam data into `../game`, including `platform`,
+`update`, `portal2`, both DLCs and language directories. Exclude the launch
+files and all bin directories. The game uses the original search paths and
+Steam account. Local runs can sync settings with Steam Cloud. Previous
+development saves under `build/macos/Release/userdata/SAVE` can be copied into
+`../game/portal2/SAVE` without overwriting existing saves.
 
 ```sh
 python3 devtools/build_portal2_macos.py --run
+devtools/launch_portal2_dev.command +map sp_a1_intro1
+devtools/launch_portal2_dev.command --intro
+devtools/launch_portal2_dev.command --debug --intro
 ```
 
-Omit `--run` to build only. The script prepares Protobuf, builds VPC and
-downloads and verifies FFmpeg 6.1.6 on first use. VPC generates
-`portal2_osx64.xcodeproj`. Xcode builds the All scheme. The script checks each
-binary for x86_64 and packages `build/macos/Release/Portal 2.app`.
+`--run` launches the new build with normal video settings. Place game arguments
+last. The dev launcher runs the latest VPC output in a window with the console
+and skips movies unless given `--intro`. Its `--debug` option builds Debug first.
+Both keep VAC disabled. The dev console log is in `../game/portal2/console.log`.
 
-To use another data directory and a separate Steamworks library, pass both paths.
-
-```sh
-python3 devtools/build_portal2_macos.py --game-dir "/path/to/Portal 2" --steam-api "/path/to/libsteam_api.dylib"
-```
-
-VPC still writes binaries into `../game` even with `--game-dir`. Keep that
-directory separate from the Steam installation. The app links to local assets,
-so keep the data directory in place. Rebuild after moving it. Close the game
-before packaging. Settings and saves persist in `build/macos/Release/userdata`
-across repackaging. Back them up before deleting `build`. To migrate old saves,
-copy the old runtime's `portal2/SAVE` contents into `userdata/SAVE`.
-
-## Development
+## Xcode and packaging
 
 ```sh
 python3 devtools/build_portal2_macos.py --generate-only
 open portal2_osx64.xcodeproj
 python3 devtools/build_portal2_macos.py --configuration Debug -j 4
 python3 devtools/build_portal2_macos.py --package-only
-devtools/launch_portal2_dev.command +map sp_a1_intro1
-devtools/launch_portal2_dev.command --intro
-devtools/launch_portal2_dev.command --debug --intro
 ```
 
-These commands are independent. Debug uses its own app and userdata under
-`build/macos/Debug`. Use the same configuration for building and packaging.
-`--package-only` reads `build/xcode-intel/Build/Products/<configuration>`.
-If building in Xcode, use `build/xcode-intel` as the project's Derived Data
-directory or run the build script again to update its products.
-
-The dev launcher skips movies by default and writes `portal2/console.log`
-under the app's `Contents/MacOS`. Copy the log before repackaging.
-Both launchers use `-insecure` to keep VAC disabled. Place game arguments
-after `--run` or after the dev launcher's options.
+These commands are independent. Packaging uses the selected configuration
+(default Release) from `build/xcode-intel/Build/Products/<configuration>` and
+replaces `build/steam/<configuration>`. Keep game data out of the output folder.
+For builds from Xcode set Derived Data to `build/xcode-intel` before using
+`--package-only`, or build again with the script.
