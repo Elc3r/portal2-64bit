@@ -335,7 +335,7 @@ bool CLagCompensationManager::BacktrackEntity( CBaseEntity *entity, float flTarg
 	if ( track->Count() <= 0 )
 		return false;
 
-	int curr = track->Head();
+	intp curr = track->Head();
 
 	LagRecord *prevRecord = NULL;
 	LagRecord *record = NULL;
@@ -716,7 +716,7 @@ void CLagCompensationManager::RecordDataIntoTrack( CBaseEntity *entity, LagRecor
 	int flDeadtime = gpGlobals->curtime - sv_maxunlag.GetFloat();
 
 	// remove tail records that are too old
-	int tailIndex = track->Tail();
+	intp tailIndex = track->Tail();
 	while ( track->IsValidIndex( tailIndex ) )
 	{
 		LagRecord &tail = track->Element( tailIndex );
