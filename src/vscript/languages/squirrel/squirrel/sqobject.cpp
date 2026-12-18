@@ -252,15 +252,39 @@ bool SafeRead(HSQUIRRELVM v,SQWRITEFUNC read,SQUserPointer up,SQUserPointer dest
 	return true;
 }
 
+// Portal 2 stores Squirrel bytecode with i386 integer widths. Convert each
+// field separately so the in-memory VM can keep pointer-sized SQIntegers.
+static bool WriteInt32(HSQUIRRELVM v, SQWRITEFUNC write, SQUserPointer up, SQInteger value)
+{
+	SQInt32 disk = (SQInt32)value;
+	return SafeWrite(v, write, up, &disk, sizeof(disk));
+}
+
+static bool ReadInt32(HSQUIRRELVM v, SQREADFUNC read, SQUserPointer up, SQInteger &value)
+{
+	SQInt32 disk;
+	_CHECK_IO(SafeRead(v, read, up, &disk, sizeof(disk)));
+	value = disk;
+	return true;
+}
+
+static bool ReadUInt32(HSQUIRRELVM v, SQREADFUNC read, SQUserPointer up, SQUnsignedInteger &value)
+{
+	unsigned int disk;
+	_CHECK_IO(SafeRead(v, read, up, &disk, sizeof(disk)));
+	value = disk;
+	return true;
+}
+
 bool WriteTag(HSQUIRRELVM v,SQWRITEFUNC write,SQUserPointer up,SQInteger tag)
 {
-	return SafeWrite(v,write,up,&tag,sizeof(tag));
+	return WriteInt32(v,write,up,tag);
 }
 
 bool CheckTag(HSQUIRRELVM v,SQWRITEFUNC read,SQUserPointer up,SQInteger tag)
 {
 	SQInteger t;
-	_CHECK_IO(SafeRead(v,read,up,&t,sizeof(t)));
+	_CHECK_IO(ReadInt32(v,read,up,t));
 	if(t != tag){
 		v->Raise_Error(_SC("invalid or corrupted closure stream"));
 		return false;
@@ -273,11 +297,11 @@ bool WriteObject(HSQUIRRELVM v,SQUserPointer up,SQWRITEFUNC write,SQObjectPtr &o
 	_CHECK_IO(SafeWrite(v,write,up,&type(o),sizeof(SQObjectType)));
 	switch(type(o)){
 	case OT_STRING:
-		_CHECK_IO(SafeWrite(v,write,up,&_string(o)->_len,sizeof(SQInteger)));
+		_CHECK_IO(WriteInt32(v,write,up,_string(o)->_len));
 		_CHECK_IO(SafeWrite(v,write,up,_stringval(o),rsl(_string(o)->_len)));
 		break;
 	case OT_INTEGER:
-		_CHECK_IO(SafeWrite(v,write,up,&_integer(o),sizeof(SQInteger)));break;
+		_CHECK_IO(WriteInt32(v,write,up,_integer(o)));break;
 	case OT_FLOAT:
 		_CHECK_IO(SafeWrite(v,write,up,&_float(o),sizeof(SQFloat)));break;
 	case OT_NULL:
@@ -296,14 +320,15 @@ bool ReadObject(HSQUIRRELVM v,SQUserPointer up,SQREADFUNC read,SQObjectPtr &o)
 	switch(t){
 	case OT_STRING:{
 		SQInteger len;
-		_CHECK_IO(SafeRead(v,read,up,&len,sizeof(SQInteger)));
+		_CHECK_IO(ReadInt32(v,read,up,len));
+		if (len < 0) return false;
 		_CHECK_IO(SafeRead(v,read,up,_ss(v)->GetScratchPad(rsl(len)),rsl(len)));
 		o=SQString::Create(_ss(v),_ss(v)->GetScratchPad(-1),len);
 				   }
 		break;
 	case OT_INTEGER:{
 		SQInteger i;
-		_CHECK_IO(SafeRead(v,read,up,&i,sizeof(SQInteger))); o = i; break;
+		_CHECK_IO(ReadInt32(v,read,up,i)); o = i; break;
 					}
 	case OT_FLOAT:{
 		SQFloat f;
@@ -349,14 +374,14 @@ bool SQFunctionProto::Save(SQVM *v,SQUserPointer up,SQWRITEFUNC write)
 	_CHECK_IO(WriteObject(v,up,write,_sourcename));
 	_CHECK_IO(WriteObject(v,up,write,_name));
 	_CHECK_IO(WriteTag(v,write,up,SQ_CLOSURESTREAM_PART));
-	_CHECK_IO(SafeWrite(v,write,up,&nliterals,sizeof(nliterals)));
-	_CHECK_IO(SafeWrite(v,write,up,&nparameters,sizeof(nparameters)));
-	_CHECK_IO(SafeWrite(v,write,up,&noutervalues,sizeof(noutervalues)));
-	_CHECK_IO(SafeWrite(v,write,up,&nlocalvarinfos,sizeof(nlocalvarinfos)));
-	_CHECK_IO(SafeWrite(v,write,up,&nlineinfos,sizeof(nlineinfos)));
-	_CHECK_IO(SafeWrite(v,write,up,&ndefaultparams,sizeof(ndefaultparams)));
-	_CHECK_IO(SafeWrite(v,write,up,&ninstructions,sizeof(ninstructions)));
-	_CHECK_IO(SafeWrite(v,write,up,&nfunctions,sizeof(nfunctions)));
+	_CHECK_IO(WriteInt32(v,write,up,nliterals));
+	_CHECK_IO(WriteInt32(v,write,up,nparameters));
+	_CHECK_IO(WriteInt32(v,write,up,noutervalues));
+	_CHECK_IO(WriteInt32(v,write,up,nlocalvarinfos));
+	_CHECK_IO(WriteInt32(v,write,up,nlineinfos));
+	_CHECK_IO(WriteInt32(v,write,up,ndefaultparams));
+	_CHECK_IO(WriteInt32(v,write,up,ninstructions));
+	_CHECK_IO(WriteInt32(v,write,up,nfunctions));
 	_CHECK_IO(WriteTag(v,write,up,SQ_CLOSURESTREAM_PART));
 	for(i=0;i<nliterals;i++){
 		_CHECK_IO(WriteObject(v,up,write,_literals[i]));
@@ -369,7 +394,7 @@ bool SQFunctionProto::Save(SQVM *v,SQUserPointer up,SQWRITEFUNC write)
 
 	_CHECK_IO(WriteTag(v,write,up,SQ_CLOSURESTREAM_PART));
 	for(i=0;i<noutervalues;i++){
-		_CHECK_IO(SafeWrite(v,write,up,&_outervalues[i]._type,sizeof(SQUnsignedInteger)));
+		_CHECK_IO(WriteInt32(v,write,up,_outervalues[i]._type));
 		_CHECK_IO(WriteObject(v,up,write,_outervalues[i]._src));
 		_CHECK_IO(WriteObject(v,up,write,_outervalues[i]._name));
 	}
@@ -378,16 +403,21 @@ bool SQFunctionProto::Save(SQVM *v,SQUserPointer up,SQWRITEFUNC write)
 	for(i=0;i<nlocalvarinfos;i++){
 		SQLocalVarInfo &lvi=_localvarinfos[i];
 		_CHECK_IO(WriteObject(v,up,write,lvi._name));
-		_CHECK_IO(SafeWrite(v,write,up,&lvi._pos,sizeof(SQUnsignedInteger)));
-		_CHECK_IO(SafeWrite(v,write,up,&lvi._start_op,sizeof(SQUnsignedInteger)));
-		_CHECK_IO(SafeWrite(v,write,up,&lvi._end_op,sizeof(SQUnsignedInteger)));
+		_CHECK_IO(WriteInt32(v,write,up,lvi._pos));
+		_CHECK_IO(WriteInt32(v,write,up,lvi._start_op));
+		_CHECK_IO(WriteInt32(v,write,up,lvi._end_op));
 	}
 
 	_CHECK_IO(WriteTag(v,write,up,SQ_CLOSURESTREAM_PART));
-	_CHECK_IO(SafeWrite(v,write,up,_lineinfos,sizeof(SQLineInfo)*nlineinfos));
+	for(i=0;i<nlineinfos;i++){
+		_CHECK_IO(WriteInt32(v,write,up,_lineinfos[i]._line));
+		_CHECK_IO(WriteInt32(v,write,up,_lineinfos[i]._op));
+	}
 
 	_CHECK_IO(WriteTag(v,write,up,SQ_CLOSURESTREAM_PART));
-	_CHECK_IO(SafeWrite(v,write,up,_defaultparams,sizeof(SQInteger)*ndefaultparams));
+	for(i=0;i<ndefaultparams;i++){
+		_CHECK_IO(WriteInt32(v,write,up,_defaultparams[i]));
+	}
 
 	_CHECK_IO(WriteTag(v,write,up,SQ_CLOSURESTREAM_PART));
 	_CHECK_IO(SafeWrite(v,write,up,_instructions,sizeof(SQInstruction)*ninstructions));
@@ -396,7 +426,7 @@ bool SQFunctionProto::Save(SQVM *v,SQUserPointer up,SQWRITEFUNC write)
 	for(i=0;i<nfunctions;i++){
 		_CHECK_IO(_funcproto(_functions[i])->Save(v,up,write));
 	}
-	_CHECK_IO(SafeWrite(v,write,up,&_stacksize,sizeof(_stacksize)));
+	_CHECK_IO(WriteInt32(v,write,up,_stacksize));
 	_CHECK_IO(SafeWrite(v,write,up,&_bgenerator,sizeof(_bgenerator)));
 	_CHECK_IO(SafeWrite(v,write,up,&_varparams,sizeof(_varparams)));
 	return true;
@@ -414,14 +444,17 @@ bool SQFunctionProto::Load(SQVM *v,SQUserPointer up,SQREADFUNC read,SQObjectPtr 
 	_CHECK_IO(ReadObject(v, up, read, name));
 	
 	_CHECK_IO(CheckTag(v,read,up,SQ_CLOSURESTREAM_PART));
-	_CHECK_IO(SafeRead(v,read,up, &nliterals, sizeof(nliterals)));
-	_CHECK_IO(SafeRead(v,read,up, &nparameters, sizeof(nparameters)));
-	_CHECK_IO(SafeRead(v,read,up, &noutervalues, sizeof(noutervalues)));
-	_CHECK_IO(SafeRead(v,read,up, &nlocalvarinfos, sizeof(nlocalvarinfos)));
-	_CHECK_IO(SafeRead(v,read,up, &nlineinfos, sizeof(nlineinfos)));
-	_CHECK_IO(SafeRead(v,read,up, &ndefaultparams, sizeof(ndefaultparams)));
-	_CHECK_IO(SafeRead(v,read,up, &ninstructions, sizeof(ninstructions)));
-	_CHECK_IO(SafeRead(v,read,up, &nfunctions, sizeof(nfunctions)));
+	_CHECK_IO(ReadInt32(v,read,up,nliterals));
+	_CHECK_IO(ReadInt32(v,read,up,nparameters));
+	_CHECK_IO(ReadInt32(v,read,up,noutervalues));
+	_CHECK_IO(ReadInt32(v,read,up,nlocalvarinfos));
+	_CHECK_IO(ReadInt32(v,read,up,nlineinfos));
+	_CHECK_IO(ReadInt32(v,read,up,ndefaultparams));
+	_CHECK_IO(ReadInt32(v,read,up,ninstructions));
+	_CHECK_IO(ReadInt32(v,read,up,nfunctions));
+	if (nliterals < 0 || nparameters < 0 || noutervalues < 0 || nlocalvarinfos < 0 ||
+		nlineinfos < 0 || ndefaultparams < 0 || ninstructions <= 0 || nfunctions < 0)
+		return false;
 	
 
 	SQFunctionProto *f = SQFunctionProto::Create(ninstructions,nliterals,nparameters,
@@ -445,9 +478,9 @@ bool SQFunctionProto::Load(SQVM *v,SQUserPointer up,SQREADFUNC read,SQObjectPtr 
 	_CHECK_IO(CheckTag(v,read,up,SQ_CLOSURESTREAM_PART));
 
 	for(i = 0; i < noutervalues; i++){
-		SQUnsignedInteger type;
+		SQInteger type;
 		SQObjectPtr name;
-		_CHECK_IO(SafeRead(v,read,up, &type, sizeof(SQUnsignedInteger)));
+		_CHECK_IO(ReadInt32(v,read,up,type));
 		_CHECK_IO(ReadObject(v, up, read, o));
 		_CHECK_IO(ReadObject(v, up, read, name));
 		f->_outervalues[i] = SQOuterVar(name,o, (SQOuterType)type);
@@ -457,26 +490,31 @@ bool SQFunctionProto::Load(SQVM *v,SQUserPointer up,SQREADFUNC read,SQObjectPtr 
 	for(i = 0; i < nlocalvarinfos; i++){
 		SQLocalVarInfo lvi;
 		_CHECK_IO(ReadObject(v, up, read, lvi._name));
-		_CHECK_IO(SafeRead(v,read,up, &lvi._pos, sizeof(SQUnsignedInteger)));
-		_CHECK_IO(SafeRead(v,read,up, &lvi._start_op, sizeof(SQUnsignedInteger)));
-		_CHECK_IO(SafeRead(v,read,up, &lvi._end_op, sizeof(SQUnsignedInteger)));
+		_CHECK_IO(ReadUInt32(v,read,up,lvi._pos));
+		_CHECK_IO(ReadUInt32(v,read,up,lvi._start_op));
+		_CHECK_IO(ReadUInt32(v,read,up,lvi._end_op));
 		f->_localvarinfos[i] = lvi;
 	}
 	_CHECK_IO(CheckTag(v,read,up,SQ_CLOSURESTREAM_PART));
-	_CHECK_IO(SafeRead(v,read,up, f->_lineinfos, sizeof(SQLineInfo)*nlineinfos));
+	for(i=0;i<nlineinfos;i++){
+		_CHECK_IO(ReadInt32(v,read,up,f->_lineinfos[i]._line));
+		_CHECK_IO(ReadInt32(v,read,up,f->_lineinfos[i]._op));
+	}
 
 	_CHECK_IO(CheckTag(v,read,up,SQ_CLOSURESTREAM_PART));
-	_CHECK_IO(SafeRead(v,read,up, f->_defaultparams, sizeof(SQInteger)*ndefaultparams));
+	for(i=0;i<ndefaultparams;i++){
+		_CHECK_IO(ReadInt32(v,read,up,f->_defaultparams[i]));
+	}
 
 	_CHECK_IO(CheckTag(v,read,up,SQ_CLOSURESTREAM_PART));
 	_CHECK_IO(SafeRead(v,read,up, f->_instructions, sizeof(SQInstruction)*ninstructions));
 
 	_CHECK_IO(CheckTag(v,read,up,SQ_CLOSURESTREAM_PART));
 	for(i = 0; i < nfunctions; i++){
-		_CHECK_IO(_funcproto(o)->Load(v, up, read, o));
+		_CHECK_IO(SQFunctionProto::Load(v, up, read, o));
 		f->_functions[i] = o;
 	}
-	_CHECK_IO(SafeRead(v,read,up, &f->_stacksize, sizeof(f->_stacksize)));
+	_CHECK_IO(ReadInt32(v,read,up,f->_stacksize));
 	_CHECK_IO(SafeRead(v,read,up, &f->_bgenerator, sizeof(f->_bgenerator)));
 	_CHECK_IO(SafeRead(v,read,up, &f->_varparams, sizeof(f->_varparams)));
 	

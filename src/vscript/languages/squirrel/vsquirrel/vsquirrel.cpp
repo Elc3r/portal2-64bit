@@ -551,7 +551,7 @@ class CSquirrelVM : public IScriptVM
 {
 public:
 	CSquirrelVM( HSQUIRRELVM hVM = NULL )
-	  :	m_hVM( hVM ), m_hDbg( NULL ), m_PtrMap( DefLessFunc(void *) ), m_TypeMap( DefLessFunc(uintp) ), m_iUniqueIdSerialNumber( 0 )
+	  :	m_hVM( hVM ), m_hDbg( NULL ), m_PtrMap( DefLessFunc(void *) ), m_SaveIds( DefLessFunc(uintp) ), m_TypeMap( DefLessFunc(uintp) ), m_iUniqueIdSerialNumber( 0 )
 #ifndef VSQUIRREL_TEST
 	    , developer( "developer" )
 #else
@@ -1548,6 +1548,7 @@ public:
 		}
 
 		m_PtrMap.Purge();
+		m_SaveIds.Purge();
 	}
 
 	//-------------------------------------------------------------
@@ -1569,13 +1570,23 @@ public:
 			DevMsg( "Incompatible script version\n" );
 			return;
 		}
+		// Check the fixed-width VM header before modifying the live root table.
+		if ( pBuffer->GetBytesRemaining() < 20 )
+			return;
+		uint64 uniqueIdSerialNumber = (uint64)pBuffer->GetInt64();
+		int threadType = pBuffer->GetInt();
+		unsigned vmId = pBuffer->GetUnsignedInt();
+		if ( threadType != OT_THREAD || !vmId || pBuffer->GetInt() != OT_TABLE )
+		{
+			Warning( "Invalid 32-bit VScript save header\n" );
+			return;
+		}
+		pBuffer->SeekGet( CUtlBuffer::SEEK_CURRENT, -4 );
 		sq_collectgarbage( m_hVM );
 		m_hVM->_sharedstate->_gc_disableDepth++;
 		m_pBuffer = pBuffer;
-		uint64 uniqueIdSerialNumber = (uint64)m_pBuffer->GetInt64();
 		m_iUniqueIdSerialNumber = max( m_iUniqueIdSerialNumber, uniqueIdSerialNumber );
-		Verify( pBuffer->GetInt() == OT_THREAD );
-		m_PtrMap.Insert( pBuffer->GetPtr(), m_hVM );
+		m_PtrMap.Insert( reinterpret_cast<void *>( (uintp)vmId ), m_hVM );
 		ReadVM( m_hVM );
 		m_pBuffer = NULL;
 		m_PtrMap.Purge();
@@ -2233,6 +2244,27 @@ private:
 		SAVEVERSION = 2
 	};
 
+	// Portal 2 saves use 32-bit identity tokens, never live addresses. Reserve
+	// zero for NULL and one for TYPETAG_VECTOR, including on 64-bit hosts.
+	void WriteRef( void *ptr )
+	{
+		uintp key = reinterpret_cast<uintp>( ptr );
+		if ( !ptr || ptr == TYPETAG_VECTOR )
+		{
+			m_pBuffer->PutUnsignedInt( (unsigned)key );
+			return;
+		}
+		int index = m_SaveIds.Find( key );
+		if ( index == m_SaveIds.InvalidIndex() )
+			index = m_SaveIds.Insert( key, m_SaveIds.Count() + 2 );
+		m_pBuffer->PutUnsignedInt( m_SaveIds[index] );
+	}
+
+	void *ReadRef()
+	{
+		return reinterpret_cast<void *>( (uintp)m_pBuffer->GetUnsignedInt() );
+	}
+
 	void WriteObject( const SQObjectPtr &object )
 	{
 		switch ( object._type )
@@ -2287,7 +2319,7 @@ private:
 		unsigned i;
 
 		m_pBuffer->PutInt( OT_THREAD );
-		m_pBuffer->PutPtr( pVM );
+		WriteRef( pVM );
 
 		if ( pVM->_uiRef & MARK_FLAG )
 			return;
@@ -2314,7 +2346,7 @@ private:
 	void WriteArray( SQArray *pArray )
 	{
 		m_pBuffer->PutInt( OT_ARRAY );
-		m_pBuffer->PutPtr( pArray );
+		WriteRef( pArray );
 
 		if ( pArray->_uiRef & MARK_FLAG )
 			return;
@@ -2332,7 +2364,7 @@ private:
 	void WriteTable( SQTable *pTable )
 	{
 		m_pBuffer->PutInt( OT_TABLE );
-		m_pBuffer->PutPtr( pTable );
+		WriteRef( pTable );
 
 		if ( pTable->_uiRef & MARK_FLAG )
 			return;
@@ -2359,7 +2391,7 @@ private:
 	void WriteClass( SQClass *pClass )
 	{
 		m_pBuffer->PutInt( OT_CLASS );
-		m_pBuffer->PutPtr( pClass );
+		WriteRef( pClass );
 
 		if ( !pClass || ( pClass->_uiRef & MARK_FLAG ) )
 			return;
@@ -2444,7 +2476,7 @@ private:
 	void WriteInstance( SQInstance *pInstance )
 	{
 		m_pBuffer->PutInt( OT_INSTANCE );
-		m_pBuffer->PutPtr( pInstance );
+		WriteRef( pInstance );
 
 		if ( pInstance->_uiRef & MARK_FLAG )
 			return;
@@ -2459,7 +2491,7 @@ private:
 			WriteObject( pInstance->_values[i] );
 		}
 
-		m_pBuffer->PutPtr( pInstance->_class->_typetag );
+		WriteRef( pInstance->_class->_typetag );
 
 		if ( pInstance->_class->_typetag )
 		{
@@ -2474,7 +2506,7 @@ private:
 			{
 				InstanceContext_t *pContext = ((InstanceContext_t *)pInstance->_userpointer);
 				WriteObject( pContext->name );
-				m_pBuffer->PutPtr( pContext->pInstance );
+				WriteRef( pContext->pInstance );
 			}
 		}
 		else
@@ -2492,7 +2524,7 @@ private:
 		WriteObject(pGenerator->_closure);
 
 		m_pBuffer->PutInt( OT_GENERATOR );
-		m_pBuffer->PutPtr( pGenerator );
+		WriteRef( pGenerator );
 
 		if ( pGenerator->_uiRef & MARK_FLAG )
 			return;
@@ -2511,7 +2543,7 @@ private:
 	void WriteClosure( SQClosure *pClosure )
 	{
 		m_pBuffer->PutInt( OT_CLOSURE );
-		m_pBuffer->PutPtr( pClosure );
+		WriteRef( pClosure );
 		if ( pClosure->_uiRef & MARK_FLAG )
 			return;
 		pClosure->_uiRef |= MARK_FLAG;
@@ -2531,7 +2563,7 @@ private:
 	void WriteNativeClosure( SQNativeClosure *pNativeClosure )
 	{
 		m_pBuffer->PutInt( OT_NATIVECLOSURE );
-		m_pBuffer->PutPtr( pNativeClosure );
+		WriteRef( pNativeClosure );
 
 		if ( pNativeClosure->_uiRef & MARK_FLAG )
 			return;
@@ -2547,7 +2579,7 @@ private:
 	void WriteUserData( SQUserData *pUserData )
 	{
 		m_pBuffer->PutInt( OT_USERDATA );
-		m_pBuffer->PutPtr( pUserData );
+		WriteRef( pUserData );
 
 		if ( pUserData->_uiRef & MARK_FLAG )
 			return;
@@ -2563,7 +2595,7 @@ private:
 	{
 		m_pBuffer->PutInt( OT_USERPOINTER );
 		// Need to call back or something. Unsure, TBD. [4/3/2008 tom]
-		m_pBuffer->PutPtr( pUserPointer );
+		WriteRef( pUserPointer );
 	}
 
 	//-------------------------------------------------------------
@@ -2579,7 +2611,7 @@ private:
 	void WriteFuncProto( SQFunctionProto *pFuncProto )
 	{
 		m_pBuffer->PutInt( OT_FUNCPROTO );
-		m_pBuffer->PutPtr( pFuncProto );
+		WriteRef( pFuncProto );
 
 		// Using the map to track these as they're not collectables
 		if ( m_PtrMap.Find( pFuncProto ) != m_PtrMap.InvalidIndex() )
@@ -2604,7 +2636,7 @@ private:
 	template <typename T>
 	bool BeginRead( T **ppOld, T **ppNew )
 	{
-		*ppOld = (T *)m_pBuffer->GetPtr();
+		*ppOld = (T *)ReadRef();
 		if ( *ppOld )
 		{
 			int iNew = m_PtrMap.Find( *ppOld );
@@ -2802,6 +2834,7 @@ private:
 			ReadObject( pVM->_stack[i] );
 		}
 		stackSize = m_pBuffer->GetUnsignedInt();
+		pVM->_vargsstack.resize( stackSize );
 		for( i = 0; i < pVM->_vargsstack.size(); i++ ) 
 		{
 			ReadObject( pVM->_vargsstack[i] );
@@ -2982,7 +3015,7 @@ private:
 			{
 				ReadObject(pInstance->_values[i]);
 			}
-			m_pBuffer->GetPtr(); // ignored in this path
+			ReadRef(); // ignored in this path
 			if ( pInstance->_class->_typetag )
 			{
 				if ( pInstance->_class->_typetag == TYPETAG_VECTOR )
@@ -2999,7 +3032,7 @@ private:
 					pContext->pInstance = NULL;
 					ReadObject( pContext->name );
 					pContext->pClassDesc = (ScriptClassDesc_t *)( pInstance->_class->_typetag );
-					void *pOldInstance = m_pBuffer->GetPtr();
+					void *pOldInstance = ReadRef();
 					if ( sq_isstring(pContext->name) )
 					{
 						char *pszName = pContext->name._unVal.pString->_val;
@@ -3057,7 +3090,7 @@ private:
 				SQObjectPtr ignored;
 				ReadObject(ignored);
 			}
-			void *pOldTypeTag = m_pBuffer->GetPtr(); // ignored in this path
+			void *pOldTypeTag = ReadRef(); // ignored in this path
 
 			if ( pOldTypeTag )
 			{
@@ -3071,7 +3104,7 @@ private:
 				{
 					SQObjectPtr ignored;
 					ReadObject( ignored );
-					m_pBuffer->GetPtr();
+					ReadRef();
 				}
 			}
 			else 
@@ -3131,7 +3164,8 @@ private:
 		}
 
 		SQObjectPtr proto;
-		ReadObject( proto );
+		if ( !ReadObject( proto ) || !sq_isfunction( proto ) )
+			return NULL;
 		pClosure = SQClosure::Create( _ss(m_hVM), proto._unVal.pFunctionProto );
 		MapPtr( pOld, pClosure );
 
@@ -3184,7 +3218,7 @@ private:
 	//-------------------------------------------------------------
 	SQUserData *ReadUserData()
 	{
-		m_pBuffer->GetPtr();
+		ReadRef();
 		return NULL; // @TBD [4/15/2008 tom]
 	}
 
@@ -3193,7 +3227,7 @@ private:
 	//-------------------------------------------------------------
 	SQUserPointer *ReadUserPointer()
 	{
-		m_pBuffer->GetPtr();
+		ReadRef();
 		return NULL; // @TBD [4/15/2008 tom]
 	}
 
@@ -3203,7 +3237,9 @@ private:
 	static SQInteger SqReadFunc(SQUserPointer up,SQUserPointer data, SQInteger size)
  	{
  		CSquirrelVM *pThis = (CSquirrelVM *)up;
- 		pThis->m_pBuffer->Get( data, size );
+		if ( size < 0 || size > pThis->m_pBuffer->GetBytesRemaining() )
+			return 0;
+		pThis->m_pBuffer->Get( data, size );
  		return size;
  	}
  
@@ -3220,7 +3256,8 @@ private:
 		}
 
 		SQObjectPtr result;
-		SQFunctionProto::Load( m_hVM, this, &SqReadFunc, result );
+		if ( !SQFunctionProto::Load( m_hVM, this, &SqReadFunc, result ) )
+			return NULL;
 		pResult = result._unVal.pFunctionProto;
 		SQ_VALIDATE_REF_COUNT( pResult );
 		pResult->_uiRef++;
@@ -3307,6 +3344,7 @@ private:
 	// Serialization support
 	CUtlBuffer *m_pBuffer;
 	CUtlMap<void *, void *> m_PtrMap;
+	CUtlMap<uintp, unsigned, int> m_SaveIds;
 };
 
 //-----------------------------------------------------------------------------
