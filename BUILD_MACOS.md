@@ -32,14 +32,22 @@ bin/osx64/*.dylib
 portal2/bin/osx64/{client,server,matchmaking}.dylib
 ```
 
-Quit the game. Back up the original `portal2.sh` and `portal2_osx` outside
-the installation. If either osx64 directory already exists, back it up too.
-Merge the output into the installed Portal 2 directory, preserving existing
-folders. For the default Steam library use the following command after backup.
+Quit the game. Preview the changes, then install into the default Steam library.
 
 ```sh
-ditto build/steam/Release "$HOME/Library/Application Support/Steam/steamapps/common/Portal 2"
+python3 devtools/install_portal2_macos.py --dry-run
+python3 devtools/install_portal2_macos.py
 ```
+
+For another library pass `--game-dir "/path/to/steamapps/common/Portal 2"`.
+Use `--configuration Debug` to install a packaged Debug build.
+
+The installer checks Mach-O architectures with `lipo`. It preserves the original
+i386 executable as `portal2_osx.old` and the launcher that selects `bin/osx32`
+as `portal2.sh.old`. An x86_64 update creates no new backup. Existing backups
+are never overwritten. If a different 32-bit original needs the same backup
+name, installation stops before changing the game. Move the conflicting
+backup somewhere safe before trying again.
 
 Launch Portal 2 from Steam. The script forwards Steam arguments, selects the
 64-bit libraries and adds `-insecure` to keep VAC disabled. The original
