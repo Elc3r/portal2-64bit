@@ -11,7 +11,10 @@ case "$(uname -s)" in
         fi
         export DYLD_LIBRARY_PATH="$PWD/bin/osx64:$PWD/portal2/bin/osx64${DYLD_LIBRARY_PATH:+:$DYLD_LIBRARY_PATH}"
         executable=${GAMEEXE:-portal2_osx}
-        set -- -insecure "$@"
+        # -nobreakpad: Steam's bundled Breakpad trips an EXC_GUARD on current
+        # macOS and kills the process while hiding the real faulting thread.
+        # -condebug: keep portal2/console.log for post-crash forensics.
+        set -- -insecure -nobreakpad -condebug "$@"
         ;;
     Linux)
         export LD_LIBRARY_PATH="$PWD/bin/linux32${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
