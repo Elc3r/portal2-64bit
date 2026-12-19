@@ -1,4 +1,4 @@
-// Portal 2 IBik adapter for the FFmpeg video-material approach in source-engine.
+// Portal 2 IBik adapter for the FFmpeg video-material approach in https://github.com/nillerusr/source-engine.
 // Compressed movie storage is shared by the preload cache and active readers.
 #include "avi/ibik.h"
 #include "ffmpeg_movie.h"

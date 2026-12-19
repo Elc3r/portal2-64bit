@@ -27,7 +27,7 @@ Shared defaults are in `devtools/{base,debug,release}.xcconfig`; they use the
 installed macOS SDK and Apple's Clang directly. Generated projects and bootstrap
 binaries are ignored by Git.
 
-`unitlib/unitlib.cpp` has been restored from the local `source-engine` checkout
+`unitlib/unitlib.cpp` has been restored from [`Elc3r/source-engine`](https://github.com/Elc3r/source-engine)
 (HEAD `158e32ae`), using the existing Portal 2 unitlib header. Generation now
 passes source-file validation without `/nocheckfiles`. Optional Perforce library
 lookup messages do not prevent generation; automatic Perforce checkout during
@@ -495,8 +495,8 @@ this checkout's public interfaces. It does not use the incompatible CS:GO DLLs.
 It prints `VPHYSICS BRINGUP` on load, and unsupported entry points report
 `VPHYSICS BRINGUP STUB` on first invocation.
 
-The source was imported from the local `source-engine` checkout at `158e32ae`
-and its IVP checkout at `4753347`. `devtools/vphysics_import.json` records full
+The source was imported from [`Elc3r/source-engine`](https://github.com/Elc3r/source-engine) at `158e32ae`
+and its IVP submodule ([`nillerusr/source-physics`](https://github.com/nillerusr/source-physics)) at `4753347`. `devtools/vphysics_import.json` records full
 commit IDs and original SHA256 hashes. The donor IVP checkout's existing local
 `alloca.h` include is recorded there too. Original copyright notices are retained.
 The original IVP sources build unchanged; wrapper changes adapt the Portal 2
@@ -554,7 +554,7 @@ from successful loading or the basic solver test.
 
 The existing Portal 2 material-system sources now build as an x86-64 dylib.
 No material-system stubs or replacement shader backend were added. The older
-`source-engine` port at `158e32ae` provided the reference for pointer-sized
+[`Elc3r/source-engine`](https://github.com/Elc3r/source-engine) port at `158e32ae` provided the reference for pointer-sized
 occlusion-query conversions, queued vertex alignment and color-correction
 handles. Material sorting compares complete addresses without truncating their
 difference to an `int`.
@@ -594,7 +594,7 @@ modules, including the shader backend.
 ## Intel data-cache runtime
 
 The Portal 2 data-cache module builds as an x86-64 dylib using its existing
-sources and interfaces. No stubs were added. The older `source-engine` port at
+sources and interfaces. No stubs were added. The older [`Elc3r/source-engine`](https://github.com/Elc3r/source-engine) port at
 `158e32ae` provided the reference for pointer-sized async model-list indices,
 alignment and the frame-lock sentinel. Resource-list handles still encode small
 vector indices; their conversions now pass through a pointer-sized integer.
@@ -636,7 +636,7 @@ initialized without its renderer/filesystem integration.
 
 The existing Portal 2 studio renderer builds as an x86-64 dylib without new
 stubs. Decal-list handles preserve the pointer-sized indices used by
-`CUtlFixedLinkedList`, following the older `source-engine` port at `158e32ae`.
+`CUtlFixedLinkedList`, following the older [`Elc3r/source-engine`](https://github.com/Elc3r/source-engine) port at `158e32ae`.
 The Portal 2 array-drawing paths use the same conversions. Model face-count
 statistics hash complete pointer values, and their unsigned counter fields
 have explicit conversions in aggregate initialization.
@@ -768,8 +768,8 @@ are needed for the isolated tests.
 
 The macOS x86-64 `valve_avi` target now supplies the original Portal 2 `IBik` /
 `VBik001` interface using real FFmpeg decoding. Its reference is the older
-`source-engine/video/video_bink` implementation introduced in `cf44c39a`.
-`devtools/valve_avi_ffmpeg_reference.json` records the reference checkout and
+[`source-engine/video/video_bink`](https://github.com/nillerusr/source-engine/tree/cf44c39a/video/video_bink) implementation introduced in `cf44c39a`.
+`devtools/valve_avi_ffmpeg_reference.json` records the reference repository and
 file hashes. The newer `video_services` interfaces and manual YUV converter were
 not imported: this adapter preserves Portal 2's API and uses libswscale for
 actual frame strides and RGBA conversion.
@@ -907,7 +907,7 @@ SDK. The OSX64 target now uses CoreText/CoreGraphics through the existing
 Unicode rasterization, kerning, bold/italic traits and the existing VGUI font
 effects. Custom TTF data and Valve `.vfont` files are registered from copied
 memory for this process. No fontconfig/FreeType runtime is added. The older
-`source-engine` fork was checked for dependencies and its CEF-free build, but
+[`Elc3r/source-engine`](https://github.com/Elc3r/source-engine) fork was checked for dependencies and its CEF-free build, but
 its FreeType font backend was not copied into this Cocoa target. Pixel metrics
 need not match the original ATSU implementation exactly.
 
@@ -949,7 +949,7 @@ and are not claimed by these tests.
 
 The `vgui_dll` VPC target now builds `vgui2.dylib` for macOS x86-64 in Debug
 and Release. It keeps Portal 2's native Cocoa/Carbon input backend, rather than
-importing the older `source-engine` fork's SDL/InputWin32 implementation. The
+importing the older [`Elc3r/source-engine`](https://github.com/Elc3r/source-engine) fork's SDL/InputWin32 implementation. The
 only source compatibility change needed for this build replaces the removed
 64-bit `GetGlobalMouse` fallback with `CGEventGetLocation`, preserving global
 top-left screen coordinates before subtracting the surface's window bounds.
@@ -992,7 +992,7 @@ This stage adds no replacement input, surface or localization implementations.
 x86-64. The repository previously contained the interface and a VPC project
 reference but no implementation or `localize/localize.vpc`. The imported base
 is the separate local `cstrike15_src/localize` module: its ILocalize virtual
-methods match Portal 2, whereas the older `source-engine` implementation is
+methods match Portal 2, whereas the older [`Elc3r/source-engine`](https://github.com/Elc3r/source-engine) implementation is
 embedded in VGUI and exposes an older interface. Original copyright notices
 are retained. `devtools/localize_import.json` records SHA256 hashes of the donor
 implementation, VPC script and interface; that donor directory has no git
@@ -1061,7 +1061,7 @@ fallback layering uses loose files. This is still an Intel/Rosetta port.
 existing VPC-selected Cocoa TOGL/OpenGL path (`DX_TO_GL_ABSTRACTION`). It retains
 Portal 2's shader API and shader-loading implementation. No empty shader API,
 replacement renderer, SDL migration or new graphics stubs were added. The older
-`source-engine` checkout at `158e32ae` provided the reference for pointer-sized
+[`Elc3r/source-engine`](https://github.com/Elc3r/source-engine) port at `158e32ae` provided the reference for pointer-sized
 private shader IDs, invalid sentinels and shader-file-cache indices.
 
 ```sh
@@ -1131,7 +1131,7 @@ are covered below. Full shader-cache loading, queued rendering and Portal
 shader VPC project has POSIX paths for the existing generated `.inc` headers and
 links mathlib/shaderlib. Explicit float conversions in the standard shader
 sources preserve the old expressions while allowing modern Clang's C++11
-initializer-list checks. The older `source-engine` checkout at `158e32ae` provided
+initializer-list checks. The older [`Elc3r/source-engine`](https://github.com/Elc3r/source-engine) port at `158e32ae` provided
 references for conversions in water, spritecard, HDR sky, floatcombine and morph
 constants. No generated shader headers or game bytecode were replaced.
 
@@ -1184,7 +1184,7 @@ GenDebugFontTex filled a 128x128 A8R8G8B8 texture using `unsigned long *`. On
 macOS64 that writes 128 KiB into its 64 KiB backing allocation. The later crashes
 appeared in unrelated consumers, including the driver's glPixelStorei command
 packer and filesystem locale/uppercase handling. Texels now use uint32, matching
-the older `source-engine` checkout at `158e32ae`. SetDisplayParams also returns
+the older [`Elc3r/source-engine`](https://github.com/Elc3r/source-engine) port at `158e32ae`. SetDisplayParams also returns
 its success value explicitly, as in that port.
 
 Use `--launcher --guard-malloc` to inject Apple's libgmalloc into only the staged
@@ -1200,7 +1200,7 @@ Capability queries for D24X8, D16, D24X4S4 and D15S1 depth surfaces now return
 D3DERR_NOTAVAILABLE without asserting: TOGL's surface implementation supports
 D24S8. The default backbuffer reference check now accounts for the device's
 ownership retained after GetRenderTarget; HDR target and Windows D3D checks
-remain. The older `source-engine` checkout at `158e32ae` provided the reference
+remain. The older [`Elc3r/source-engine`](https://github.com/Elc3r/source-engine) port at `158e32ae` provided the reference
 for TOGL retaining the backbuffer. The unconditional POSIX minidump placeholder
 assert was removed from the normal startup path; no SEH/minidump substitute was
 introduced.
@@ -1428,7 +1428,7 @@ replacement material system, mesh or other engine provider was added.
 The existing VPC projects produce `libraytrace.a` and `libmeshutils.a` for macOS
 x86-64 in Debug and Release. The raytracer's SIMD sign mask is stored as
 `uint32`, preserving its bit pattern while avoiding a modern Clang narrowing
-error. This matches the local `source-engine` reference's `trace2.cpp`.
+error. This matches [`Elc3r/source-engine`](https://github.com/Elc3r/source-engine)'s `trace2.cpp`.
 
 Geometry regression tests exposed two existing convex-hull bugs, also present
 in the unmodified `cstrike15_src` reference. Initial tetrahedron construction
@@ -1480,7 +1480,7 @@ This source tree has `public/puzzlemaker/puzzlemaker.h` and the client's editor
 wrappers, but no `puzzlemaker/` implementation or VPC projects. Attempting to
 generate `+puzzlemaker_lib` fails with `Cannot open puzzlemaker_lib.vpc`. The
 supplied 63 MB `lib/common/puzzlemaker_lib.lib` contains Windows COFF-i386
-objects, not a Mach-O x86-64 library. The local `source-engine`, `hl2_src` and
+objects, not a Mach-O x86-64 library. [`Elc3r/source-engine`](https://github.com/Elc3r/source-engine), `hl2_src` and
 `cstrike15_src` references do not provide the missing implementation either.
 
 The OSX64 Portal 2 client therefore uses its existing conditional compilation
@@ -1663,7 +1663,7 @@ matching 1.5.2 private struct header), select FPS controller actions when the
 PuzzleMaker code is disabled, explicitly convert HUD pixel offsets, retain the
 numeric values of byte color-table constants, and test the local-team pointer
 against null. The Battery ammo definition uses explicit integer zeros, matching
-the local `source-engine` fork and avoiding an ambiguous overload; both original
+[`Elc3r/source-engine`](https://github.com/Elc3r/source-engine) and avoiding an ambiguous overload; both original
 no-CVar/default-zero and integer-zero paths yield the same values here.
 
 ```sh
@@ -2367,7 +2367,7 @@ consistent:
   instead of `int`. Rebuild both engine and client to use the same signature.
 - `OnRequestFocus` sends safe VGUI handles and resolves them back to native
   panels before dispatch. The `MESSAGE_FUNC_HANDLE_HANDLE` macro, dispatch case
-  and sender conversion come from the local `source-engine` fork at `158e32ae`.
+  and sender conversion come from [`Elc3r/source-engine`](https://github.com/Elc3r/source-engine) at `158e32ae`.
   This retains the existing handle lifetime checks and avoids putting raw
   64-bit panel addresses into integer KeyValues fields.
 - OSX64 engine builds now match the existing client exclusion of PuzzleMaker.
@@ -2384,7 +2384,7 @@ consistent:
 - Data-table integer variants and their standard send/receive proxies use
   exactly 32 bits. The old `unsigned long` receive store overwrote neighbouring
   client fields on LP64, as the engine's existing Debug data-table test exposed.
-  The variant/proxy corrections follow the local `source-engine` fork. Float bit
+  The variant/proxy corrections follow [`Elc3r/source-engine`](https://github.com/Elc3r/source-engine). Float bit
   serialization also uses a four-byte representation copied with `memcpy`;
   the legacy reader now uses its bounded 32-bit read. Wire widths are unchanged.
   The Debug data-table self-test remains enabled and now also checks unsigned
@@ -2460,8 +2460,8 @@ crashed in `CCoreDispInfo::GenerateDispSurfNormals`, while loading collision
 displacements. The macOS crash report and an LLDB reproduction identify the
 same invalid access; this was not simply a slow map load.
 
-`ddispinfo_t::m_AllowedVerts` now uses `uint32`, following the local
-`source-engine` fork at `158e32ae`. This is a disk-format bitmask with ten
+`ddispinfo_t::m_AllowedVerts` now uses `uint32`, following
+[`Elc3r/source-engine`](https://github.com/Elc3r/source-engine) at `158e32ae`. This is a disk-format bitmask with ten
 four-byte words. An LP64 `unsigned long` expanded each record from **176 to
 216 bytes**, changing the loader's record count and offsets. The actual first
 map has a 1,936-byte displacement lump: eleven valid records, rather than eight
@@ -2504,7 +2504,7 @@ the original record sizes: MDL 408, secondary MDL header 256, VVD 64, VSI 32,
 textures 64, models 148 and meshes 116 bytes. VTX and PHY headers are 36 and 16
 bytes respectively, checked by the regression fixture.
 
-The pointer-storage approach follows `source-engine` at `158e32ae` while
+The pointer-storage approach follows [`Elc3r/source-engine`](https://github.com/Elc3r/source-engine) at `158e32ae` while
 retaining this tree's Portal 2 fields and methods. On 64-bit hosts, the four
 old pointer slots in the main MDL header remain four-byte placeholders. Full
 native pointers occupy reserved secondary-header bytes and are accessed with
@@ -2620,7 +2620,7 @@ play PCM audio but could not create these MP3 mixers because it had no
 macOS x86-64 now loads `vaudio_minimp3` through the existing `VAudio002` ABI.
 Other platform selections retain the Miles project. VPC's native project
 selection and the `port`/`everything` groups include the new provider. The minimp3 headers and
-CC0 license are copied unchanged from the local `source-engine` port at
+CC0 license are copied unchanged from [`Elc3r/source-engine`](https://github.com/Elc3r/source-engine) at
 `158e32ae`, with hashes in `thirdparty/minimp3/source-reference.json`.
 The wrapper retains Portal 2's complete interface; its Miles device entry
 points report that a Miles device is unavailable. The macOS engine continues
@@ -2723,8 +2723,8 @@ They describe memory, not serialized entity IDs. Four-byte sizes caused
 `CRestore::EmptyFields` to leave the upper half of a previous string pointer
 intact. Reusing `PhysObjectHeader_t` for a record with an omitted `modelName`
 then passed that invalid pointer to the model-name lookup during autosave load.
-The size correction follows the native-width approach in the local
-`source-engine` fork, using the concrete types for strings and handles.
+The size correction follows the native-width approach in
+[`Elc3r/source-engine`](https://github.com/Elc3r/source-engine), using the concrete types for strings and handles.
 
 Handle-array save selection now advances by `EHANDLE` elements. Empty fields
 and unread array tails use `Term()` rather than filling the native storage
@@ -2831,7 +2831,7 @@ tier1, and vstdlib, not the engine's corresponding libraries. ARM64 profiling
 uses monotonic nanoseconds with a matching 1 GHz timer scale. Pointer-based
 handles retain their full width on 64-bit hosts.
 
-`common/sse2neon.h` was copied unchanged from the local `source-engine` checkout
+`common/sse2neon.h` was copied unchanged from [`Elc3r/source-engine`](https://github.com/Elc3r/source-engine)
 (HEAD `158e32ae`), retaining its original license and contributor notices.
 It supplies the intrinsics referenced by the shared headers used by VPC.
 

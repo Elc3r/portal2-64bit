@@ -1,5 +1,5 @@
 // MP3 stream provider for the native macOS audio backend.
-// Based on the minimp3 integration in the local source-engine port.
+// Based on the minimp3 integration in https://github.com/Elc3r/source-engine.
 #include "interface.h"
 #include "dbg.h"
 #include "vaudio/ivaudio.h"
