@@ -167,6 +167,10 @@ void CVPhysicsParse::ParseSolid( solid_t *pSolid, IVPhysicsKeyHandler *unknownKe
 		{
 			Q_strncpy( pSolid->surfaceprop, value, sizeof(pSolid->surfaceprop) );
 		}
+		else if ( !Q_stricmp( key, "contents" ) )
+		{
+			pSolid->contents = atoi(value);
+		}
 		else if ( !Q_stricmp( key, "mass" ) )
 		{
 			pSolid->params.mass = atof(value);
