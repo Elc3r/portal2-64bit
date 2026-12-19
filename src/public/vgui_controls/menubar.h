@@ -41,7 +41,7 @@ protected:
 	virtual void PerformLayout();
 	virtual void Paint();
 	MESSAGE_FUNC( OnMenuClose, "MenuClose" );
-	MESSAGE_FUNC_INT( OnCursorEnteredMenuButton, "CursorEnteredMenuButton", VPanel);
+	MESSAGE_FUNC_HANDLE( OnCursorEnteredMenuButton, "CursorEnteredMenuButton", VPanel);
 
 private:
 	CUtlVector<MenuButton *> m_pMenuButtons;

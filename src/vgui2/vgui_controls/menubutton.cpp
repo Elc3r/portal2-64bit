@@ -237,7 +237,7 @@ void MenuButton::OnCursorEntered()
 	// forward the message on to the parent of this menu.
 	KeyValues *msg = new KeyValues ("CursorEnteredMenuButton");
 	// tell the parent this menuitem is the one that was entered so it can open the menu if it wants
-	msg->SetInt("VPanel", GetVPanel());
+	msg->SetInt("VPanel", ivgui()->PanelToHandle( GetVPanel() ));
 	ivgui()->PostMessage(GetVParent(), msg, NULL);
 }
 

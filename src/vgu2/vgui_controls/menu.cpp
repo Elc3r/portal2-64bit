@@ -2322,13 +2322,16 @@ int Menu::GetCurrentlyHighlightedItem()
 //-----------------------------------------------------------------------------
 // Purpose: Respond to cursor entering a menuItem.
 //-----------------------------------------------------------------------------
-void Menu::OnCursorEnteredMenuItem(int VPanel)
+void Menu::OnCursorEnteredMenuItem(VPANEL menuItem)
 {
-	VPANEL menuItem = (VPANEL)VPanel;
+	if ( !menuItem )
+		return;
 	// if we are in mouse mode
 	if (m_iInputMode == MOUSE)
 	{
 		MenuItem *item = static_cast<MenuItem *>(ipanel()->GetPanel(menuItem, GetModuleName()));
+		if ( !item )
+			return;
 		// arm the menu
 		item->ArmItem();
 		// open the cascading menu if there is one.
@@ -2340,13 +2343,16 @@ void Menu::OnCursorEnteredMenuItem(int VPanel)
 //-----------------------------------------------------------------------------
 // Purpose: Respond to cursor exiting a menuItem
 //-----------------------------------------------------------------------------
-void Menu::OnCursorExitedMenuItem(int VPanel)
+void Menu::OnCursorExitedMenuItem(VPANEL menuItem)
 {
-	VPANEL menuItem = (VPANEL)VPanel;
+	if ( !menuItem )
+		return;
 	// only care if we are in mouse mode
 	if (m_iInputMode == MOUSE)
 	{
 		MenuItem *item = static_cast<MenuItem *>(ipanel()->GetPanel(menuItem, GetModuleName()));
+		if ( !item )
+			return;
 		// unhighlight the item.
 		// note menuItems with cascading menus will stay lit.
 		item->DisarmItem();
