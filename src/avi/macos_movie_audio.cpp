@@ -44,21 +44,22 @@ struct MacOSMovieAudio::State
         }
     }
 };
-MacOSMovieAudio::MacOSMovieAudio() : state(new State) {}
+MacOSMovieAudio::MacOSMovieAudio() = default;
 MacOSMovieAudio::~MacOSMovieAudio() = default;
 void MacOSMovieAudio::Close()
 {
-    state.reset(new State);
+    state.reset();
     filename.clear();
     data.reset();
 }
 bool MacOSMovieAudio::Open(const char *path, double seconds, FFmpegMovieData bytes)
 {
-    std::string copy = path ? path : ""; // path may refer to this->filename.
     Close();
-    if (copy.empty() || !state->decoder.Open(copy.c_str(), bytes) || !state->decoder.Seek(seconds))
+    state.reset(new State);
+    if (!path || !*path || !state->decoder.Open(path, bytes) ||
+        (seconds != 0 && !state->decoder.Seek(seconds)))
     { state->error.store(-2); return false; }
-    filename = copy;
+    filename = path;
     data = std::move(bytes);
     State &s = *state;
     s.origin = s.lastClock = s.pausedClock = seconds;
@@ -84,8 +85,8 @@ bool MacOSMovieAudio::Open(const char *path, double seconds, FFmpegMovieData byt
 }
 bool MacOSMovieAudio::Start()
 {
+    if (!state || !state->queue || Failed()) return false;
     State &s = *state;
-    if (!s.queue || Failed()) return false;
     if (s.started) return s.paused ? Resume() : true;
     OSStatus status = s.queuedFrames.load() ? AudioQueueStart(s.queue, nullptr) : 0;
     if (status) { s.error.store(status); return false; }
@@ -95,6 +96,7 @@ bool MacOSMovieAudio::Start()
 }
 bool MacOSMovieAudio::Pause()
 {
+    if (!state) return true;
     State &s = *state;
     if (!s.started || s.paused) return !Failed();
     double current = Clock();
@@ -106,6 +108,7 @@ bool MacOSMovieAudio::Pause()
 }
 bool MacOSMovieAudio::Resume()
 {
+    if (!state) return false;
     State &s = *state;
     if (!s.started) return Start();
     if (!s.paused) return !Failed();
@@ -117,17 +120,21 @@ bool MacOSMovieAudio::Resume()
 }
 bool MacOSMovieAudio::Seek(double seconds)
 {
-    bool wasStarted = state->started, wasPaused = state->paused;
-    std::string copy = filename;
-    if (!Open(copy.c_str(), seconds, data)) return false;
-    if (wasStarted && wasPaused)
-    { state->started = state->paused = true; return true; }
-    return !wasStarted || Start();
+    if (!state || filename.empty()) return false;
+    MacOSMovieAudio replacement;
+    replacement.volume = volume;
+    if (!replacement.Open(filename.c_str(), seconds, data)) return false;
+    if (state->paused)
+        replacement.state->started = replacement.state->paused = true;
+    else if (state->started && !replacement.Start())
+        return false;
+    state = std::move(replacement.state);
+    return true;
 }
 bool MacOSMovieAudio::SetVolume(float value)
 {
     volume = std::isfinite(value) ? std::max(0.0f, std::min(value, 1.0f)) : 0;
-    if (!state->queue) return true;
+    if (!state || !state->queue) return true;
     OSStatus status = AudioQueueSetParameter(state->queue, kAudioQueueParam_Volume, volume);
     if (status) state->error.store(status);
     return status == 0;
@@ -135,11 +142,12 @@ bool MacOSMovieAudio::SetVolume(float value)
 float MacOSMovieAudio::Volume() const
 {
     AudioQueueParameterValue actual = volume;
-    if (state->queue) AudioQueueGetParameter(state->queue, kAudioQueueParam_Volume, &actual);
+    if (state && state->queue) AudioQueueGetParameter(state->queue, kAudioQueueParam_Volume, &actual);
     return actual;
 }
 double MacOSMovieAudio::Clock() const
 {
+    if (!state) return 0;
     State &s = *state;
     if (!s.started) return s.origin;
     if (s.paused) return s.pausedClock;
@@ -158,7 +166,7 @@ double MacOSMovieAudio::Clock() const
     s.lastClock = std::max(s.lastClock, clock);
     return s.lastClock;
 }
-bool MacOSMovieAudio::Failed() const { return state->error.load() != 0; }
+bool MacOSMovieAudio::Failed() const { return Error() != 0; }
 bool MacOSMovieAudio::Finished() const
-{ return state->eof.load() && Clock() >= state->origin + double(state->queuedFrames.load()) / FFmpegAudio::Rate; }
-int MacOSMovieAudio::Error() const { return state->error.load(); }
+{ return state && state->eof.load() && Clock() >= state->origin + double(state->queuedFrames.load()) / FFmpegAudio::Rate; }
+int MacOSMovieAudio::Error() const { return state ? state->error.load() : 0; }

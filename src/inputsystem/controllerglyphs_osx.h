@@ -9,6 +9,9 @@ class COSXControllerGlyphs
 public:
 	void Update( const ControllerHandle_t *handles, uint32 count, int (*getType)( ControllerHandle_t ) )
 	{
+		if ( count > STEAM_CONTROLLER_MAX_COUNT )
+			count = STEAM_CONTROLLER_MAX_COUNT;
+
 		for ( uint32 i = 0; i < count; ++i )
 		{
 			if ( i >= m_count || m_devices[i].handle != handles[i] )

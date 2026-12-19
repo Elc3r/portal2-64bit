@@ -1582,6 +1582,8 @@ struct mstudio_meshvertexdata_t
 	const mstudio_modelvertexdata_t *GetModelVertexData() const
 	{
 #ifdef PLATFORM_64BITS
+		if ( !index_ptr_modelvertexdata )
+			return NULL;
 		const mstudio_modelvertexdata_t *result;
 		memcpy( &result, (const byte *)this + index_ptr_modelvertexdata, sizeof(result) );
 		return result;

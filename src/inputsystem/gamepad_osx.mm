@@ -10,10 +10,16 @@ namespace
 
 void StartOSXGamepads()
 {
+	StopOSXGamepads();
+
 	NSNotificationCenter *center = NSNotificationCenter.defaultCenter;
 	void (^notify)(NSNotification *) = ^(NSNotification *) { changed.store( true ); };
 	connected = [center addObserverForName:GCControllerDidConnectNotification object:nil queue:nil usingBlock:notify];
 	disconnected = [center addObserverForName:GCControllerDidDisconnectNotification object:nil queue:nil usingBlock:notify];
+#if !__has_feature(objc_arc)
+	[connected retain];
+	[disconnected retain];
+#endif
 }
 
 void StopOSXGamepads()
@@ -21,6 +27,10 @@ void StopOSXGamepads()
 	NSNotificationCenter *center = NSNotificationCenter.defaultCenter;
 	if ( connected ) [center removeObserver:connected];
 	if ( disconnected ) [center removeObserver:disconnected];
+#if !__has_feature(objc_arc)
+	[connected release];
+	[disconnected release];
+#endif
 	connected = disconnected = nil;
 	changed.store( false );
 }

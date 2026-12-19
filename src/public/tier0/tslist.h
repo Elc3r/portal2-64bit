@@ -561,15 +561,21 @@ public:
 		struct Value_t
 		{
 			Node_t *pNode;
-			int32	sequence;
+			uintp sequence; // Fill the other half of the link, with unsigned wraparound.
 		} value;
 
-		int64 value64;
+#ifndef _WIN64
+		TSLHeadValue_t value64;
+#endif
 	} TSLIST_HEAD_ALIGN_POST;
 
 	CTSQueue()
 	{
 		COMPILE_TIME_ASSERT( sizeof(Node_t) >= sizeof(TSLNodeBase_t) );
+#ifndef _WIN64
+		COMPILE_TIME_ASSERT( sizeof(NodeLink_t) == sizeof(TSLHeadValue_t) );
+		COMPILE_TIME_ASSERT( __alignof(NodeLink_t) >= sizeof(TSLHeadValue_t) );
+#endif
 		if ( ((size_t)&m_Head) % TSLIST_HEAD_ALIGNMENT != 0 )
 		{
 			Error( "CTSQueue: Misaligned queue\n" );
@@ -700,20 +706,20 @@ public:
 
 		for (;;)
 		{
-			oldTail.value.sequence = m_Tail.value.sequence;
-			oldTail.value.pNode = m_Tail.value.pNode;
-			if ( InterlockedCompareExchangeNode( &(oldTail.value.pNode->pNext), pNode, End() ) == End() )
+			oldTail = ReadNodeLink( &m_Tail );
+			Node_t *pNext = InterlockedCompareExchangeNode( &oldTail.value.pNode->pNext, pNode, End() );
+			if ( pNext == End() )
 			{
 				break;
 			}
 			else
 			{
 				// Another thread is trying to push, help it along
-				FinishPush( oldTail.value.pNode->pNext, oldTail );
+				FinishPush( pNext, oldTail );
 			}
 		}
 
-		FinishPush( pNode, oldTail ); // This can fail if another thread pushed between the sequence and node grabs above. Later pushes or pops corrects
+		FinishPush( pNode, oldTail ); // Another thread may already have advanced the tail.
 
 		m_Count++;
 
@@ -723,27 +729,20 @@ public:
 	Node_t *Pop()
 	{
 		#define TSQUEUE_BAD_NODE_LINK ( (Node_t *)INT_TO_POINTER( 0xdeadbeef ) )
-		NodeLink_t * volatile		pHead = &m_Head;
-		NodeLink_t * volatile		pTail = &m_Tail;
-		Node_t * volatile *			pHeadNode = &m_Head.value.pNode;
-		volatile int * volatile		pHeadSequence = &m_Head.value.sequence;
-		Node_t * volatile * 		pTailNode = &pTail->value.pNode;
-
 		NodeLink_t head;
 		NodeLink_t newHead;
-		Node_t *pNext;
-		int tailSequence;
 		T elem;
 
 		for (;;)
 		{
-			head.value.sequence = *pHeadSequence; // must grab sequence first, which allows condition below to ensure pNext is valid
-			ThreadMemoryBarrier(); // need a barrier to prevent reordering of these assignments
-			head.value.pNode	= *pHeadNode;
-			tailSequence		= pTail->value.sequence;
-         	pNext				= head.value.pNode->pNext;
-
-			if ( pNext && head.value.sequence == *pHeadSequence ) // Checking pNext only to force optimizer to not reorder the assignment to pNext and the compare of the sequence
+			head = ReadNodeLink( &m_Head );
+			const NodeLink_t tail = ReadNodeLink( &m_Tail );
+#if defined(POSIX) && defined(PLATFORM_64BITS)
+			Node_t *pNext = __atomic_load_n( &head.value.pNode->pNext, __ATOMIC_ACQUIRE );
+#else
+			Node_t *pNext = InterlockedCompareExchangeNode( &head.value.pNode->pNext, NULL, NULL );
+#endif
+			if ( pNext && head.value.sequence == ReadNodeLink( &m_Head ).value.sequence )
 			{
 				if ( bTestOptimizer )
 				{
@@ -753,7 +752,7 @@ public:
 						continue;
 					}
 				}
-				if ( head.value.pNode == *pTailNode )
+				if ( head.value.pNode == tail.value.pNode )
 				{
 					if ( pNext == End() )
 					{
@@ -761,16 +760,14 @@ public:
 					}
 
 					// Another thread is trying to push, help it along
-					NodeLink_t &oldTail = head; // just reuse local memory for head to build old tail
-					oldTail.value.sequence = tailSequence; // reuse head pNode
-					FinishPush( pNext, oldTail );
+					FinishPush( pNext, tail );
 				}
 				else if ( pNext != End() )
 				{
 					elem = pNext->elem; // NOTE: next could be a freed node here, by design
 					newHead.value.pNode = pNext;
 					newHead.value.sequence = head.value.sequence + 1;
-					if ( InterlockedCompareExchangeNodeLink( pHead, newHead, head ) )
+					if ( InterlockedCompareExchangeNodeLink( &m_Head, newHead, head ) )
 					{
 						ThreadMemoryBarrier();
 
@@ -840,6 +837,23 @@ public:
 private:
 	Node_t *End() { return (Node_t *)this; } // just need a unique signifier
 
+	// Take the pointer and ABA sequence from the same publication.
+	NodeLink_t ReadNodeLink( NodeLink_t *pLink )
+	{
+#ifdef _WIN64
+		AUTO_LOCK( m_ExchangeMutex );
+		return *pLink;
+#else
+		NodeLink_t link;
+#if defined(POSIX) && defined(PLATFORM_64BITS)
+		link.value64 = TSListReadHead( &pLink->value64 );
+#else
+		link.value64 = ThreadInterlockedCompareExchange64( &pLink->value64, 0, 0 );
+#endif
+		return link;
+#endif
+	}
+
 #ifndef _WIN64
 	Node_t *InterlockedCompareExchangeNode( Node_t * volatile *ppNode, Node_t *value, Node_t *comperand )
 	{
@@ -848,7 +862,7 @@ private:
 
 	bool InterlockedCompareExchangeNodeLink( NodeLink_t volatile *pLink, const NodeLink_t &value, const NodeLink_t &comperand )
 	{
-		return ThreadInterlockedAssignIf64( (int64 *)pLink, value.value64, comperand.value64 );
+		return TSListAssignHead( &pLink->value64, value.value64, comperand.value64 );
 	}
 
 #else
@@ -864,9 +878,10 @@ private:
 	bool InterlockedCompareExchangeNodeLink( NodeLink_t volatile *pLink, const NodeLink_t &value, const NodeLink_t &comperand )
 	{
 		AUTO_LOCK( m_ExchangeMutex );
-		if ( pLink->value64 == comperand.value64 )
+		if ( pLink->value.pNode == comperand.value.pNode && pLink->value.sequence == comperand.value.sequence )
 		{
-			pLink->value64  = value.value64;
+			pLink->value.pNode = value.value.pNode;
+			pLink->value.sequence = value.value.sequence;
 			return true;
 		}
 		return false;

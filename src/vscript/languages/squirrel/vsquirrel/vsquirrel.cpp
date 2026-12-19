@@ -2820,20 +2820,37 @@ private:
 	//-------------------------------------------------------------
 	//
 	//-------------------------------------------------------------
+	bool ReadStackSize( unsigned &stackSize )
+	{
+		if ( !m_pBuffer->IsValid() || m_pBuffer->GetBytesRemaining() < (int)sizeof(uint32) )
+			return false;
+
+		stackSize = m_pBuffer->GetUnsignedInt();
+		// Even OT_NULL writes a 32-bit type tag. Limit allocations for large saves too.
+		const unsigned maxStackSlots = 1u << 20;
+		const int remaining = m_pBuffer->GetBytesRemaining();
+		return remaining >= 0 && stackSize <= maxStackSlots && stackSize <= (unsigned)remaining / sizeof(uint32);
+	}
+
 	void ReadVM( SQVM *pVM )
 	{
 		unsigned i;
 
 		ReadObject( pVM->_roottable );
-		pVM->_top = m_pBuffer->GetInt();
-		pVM->_stackbase  =  m_pBuffer->GetInt();
-		unsigned stackSize = m_pBuffer->GetUnsignedInt();
+		const int top = m_pBuffer->GetInt();
+		const int stackBase = m_pBuffer->GetInt();
+		unsigned stackSize;
+		if ( !ReadStackSize( stackSize ) || stackBase < 0 || top < stackBase || (unsigned)top > stackSize )
+			return;
+		pVM->_top = top;
+		pVM->_stackbase = stackBase;
 		pVM->_stack.resize( stackSize );
 		for( i = 0; i < pVM->_stack.size(); i++ ) 
 		{
 			ReadObject( pVM->_stack[i] );
 		}
-		stackSize = m_pBuffer->GetUnsignedInt();
+		if ( !ReadStackSize( stackSize ) )
+			return;
 		pVM->_vargsstack.resize( stackSize );
 		for( i = 0; i < pVM->_vargsstack.size(); i++ ) 
 		{

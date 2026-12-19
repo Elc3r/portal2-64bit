@@ -5,6 +5,7 @@ import os
 from pathlib import Path
 import subprocess
 import tarfile
+import tempfile
 import urllib.request
 
 root = Path(__file__).resolve().parent.parent
@@ -13,14 +14,19 @@ version = "6.1.6"
 digest = "d4fcb164028dd3beee5d92c0ac72e46aac6973c75ea12dc14de07bf8f407370a"
 work.mkdir(parents=True, exist_ok=True)
 archive = work / f"ffmpeg-{version}.tar.xz"
-if not archive.exists():
-    urllib.request.urlretrieve(f"https://ffmpeg.org/releases/{archive.name}", archive)
-if hashlib.sha256(archive.read_bytes()).hexdigest() != digest:
-    raise SystemExit(f"Incorrect SHA256: {archive}")
+if not archive.exists() or hashlib.sha256(archive.read_bytes()).hexdigest() != digest:
+    with tempfile.TemporaryDirectory(dir=work) as staging:
+        download = Path(staging) / archive.name
+        urllib.request.urlretrieve(f"https://ffmpeg.org/releases/{archive.name}", download)
+        if hashlib.sha256(download.read_bytes()).hexdigest() != digest:
+            raise SystemExit(f"Incorrect SHA256: {archive}")
+        os.replace(download, archive)
 source = work / f"ffmpeg-{version}"
 if not source.exists():
-    with tarfile.open(archive) as tar:
-        tar.extractall(work, filter="data")
+    with tempfile.TemporaryDirectory(dir=work) as staging:
+        with tarfile.open(archive) as tar:
+            tar.extractall(staging, filter="data")
+        os.replace(Path(staging) / source.name, source)
 prefix = work / "install"
 build = work / "obj"
 build.mkdir(exist_ok=True)
