@@ -70,10 +70,7 @@ public:
             }
             UpdateVolume();
         }
-        int width = 1, height = 1;
-        while (width < decoder.Width()) width *= 2;
-        while (height < decoder.Height()) height *= 2;
-        texture.InitProceduralTexture(name, "VideoCacheTextures", width, height, IMAGE_FORMAT_BGRA8888,
+        texture.InitProceduralTexture(name, "VideoCacheTextures", decoder.Width(), decoder.Height(), IMAGE_FORMAT_BGRA8888,
             TEXTUREFLAGS_CLAMPS | TEXTUREFLAGS_CLAMPT | TEXTUREFLAGS_NOMIP |
             TEXTUREFLAGS_PROCEDURAL | TEXTUREFLAGS_SINGLECOPY | TEXTUREFLAGS_NOLOD | TEXTUREFLAGS_EIGHTBITALPHA);
         if (!texture || texture->IsError()) return false;
@@ -248,8 +245,15 @@ public:
             if (!bytes) return BIKMATERIAL_INVALID;
         }
         if (movies.Count() >= BIKMATERIAL_INVALID) return BIKMATERIAL_INVALID;
+        // Replace extension dots so NormalizeTextureName does not strip our unique suffix
+        // when multiple screens (e.g. arrival/departure elevators) play the same .bik file.
+        char baseName[MAX_PATH];
+        V_strncpy(baseName, name, sizeof(baseName));
+        V_FixSlashes(baseName, '/');
+        for (char *p = baseName; *p; ++p)
+            if (*p == '.') *p = '_';
         char uniqueName[MAX_PATH];
-        Q_snprintf(uniqueName, sizeof(uniqueName), "%s_ffmpeg_%d", name, allocations);
+        Q_snprintf(uniqueName, sizeof(uniqueName), "%s_ffmpeg_%d", baseName, allocations);
         Movie *movie = new Movie;
         if (!movie->Init(uniqueName, path, flags, bytes)) { delete movie; return BIKMATERIAL_INVALID; }
         ++allocations;

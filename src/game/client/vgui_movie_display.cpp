@@ -226,7 +226,7 @@ void CMovieDisplayScreen::SetupMovie( void )
 			CalculatePlaybackDimensions( m_playbackInfo.m_nSourceWidth, m_playbackInfo.m_nSourceHeight );
 
 			// Bind our texture
-			m_nTextureId = surface()->CreateNewTextureID( true );
+			m_nTextureId = surface()->CreateNewTextureID( false );
 			g_pMatSystemSurface->DrawSetTextureMaterial( m_nTextureId, m_playbackInfo.m_pMaterial );
 
 			// Hold this as the master screen
@@ -473,7 +473,7 @@ bool CMovieDisplayScreen::BeginPlayback( const char *pFilename )
 	CalculatePlaybackDimensions( m_playbackInfo.m_nSourceWidth, m_playbackInfo.m_nSourceHeight );
 	
 	// Bind our texture
-	m_nTextureId = surface()->CreateNewTextureID( true );
+	m_nTextureId = surface()->CreateNewTextureID( false );
 	g_pMatSystemSurface->DrawSetTextureMaterial( m_nTextureId, m_playbackInfo.m_pMaterial );
 
 	return true;
@@ -512,10 +512,10 @@ void CMovieDisplayScreen::Paint( void )
 	if ( bUsingCustomUVs )
 	{
 		surface()->DrawTexturedSubRect( xpos, ypos, xpos+m_nPlaybackWidth, ypos+m_nPlaybackHeight, 
-			m_hScreenEntity->GetUMin(), 
-			m_hScreenEntity->GetVMin(), 
-			m_hScreenEntity->GetUMax(), 
-			m_hScreenEntity->GetVMax() );
+			m_hScreenEntity->GetUMin() * m_playbackInfo.m_flU, 
+			m_hScreenEntity->GetVMin() * m_playbackInfo.m_flV, 
+			m_hScreenEntity->GetUMax() * m_playbackInfo.m_flU, 
+			m_hScreenEntity->GetVMax() * m_playbackInfo.m_flV );
 	}
 	else
 	{
