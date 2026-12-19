@@ -21,7 +21,7 @@ class ServerClass;
 class CEventInfo;
 
 #define INVALID_PACKED_ENTITY_HANDLE (0)
-typedef int PackedEntityHandle_t;
+typedef intp PackedEntityHandle_t; // CUtlFixedLinkedList indices are node addresses.
 
 //-----------------------------------------------------------------------------
 // Purpose: Individual entity data, did the entity exist and what was it's serial number
