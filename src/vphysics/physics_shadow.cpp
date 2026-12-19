@@ -171,7 +171,7 @@ struct PlayerPrediction : PredictionHistory<PlayerFrame>
 class CPlayerController : public IVP_Controller_Independent, public IPhysicsPlayerController, public IVP_Listener_Object
 {
 public:
-	// Portal 2 extensions; unsupported entry points are explicitly marked.
+	// Portal 2 extensions.
 
 	PlayerPrediction *prediction = NULL;
 	bool Replaying() const { return prediction && prediction->replay; }

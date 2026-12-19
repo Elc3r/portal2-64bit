@@ -68,7 +68,7 @@ library paths, and reverting an installation, see [BUILD_MACOS.md](BUILD_MACOS.m
 | [devtools/build_portal2_macos.py](devtools/build_portal2_macos.py) | End-to-end build, dependency setup, and packaging script |
 | [devtools/install_portal2_macos.py](devtools/install_portal2_macos.py) | Steam overlay installer with architecture checks and backups |
 | [devtools/launch_portal2_dev.command](devtools/launch_portal2_dev.command) | Local development launcher (windowed mode, console log) |
-| [external/vpc/README.md](external/vpc/README.md) | VPC bootstrap on macOS and detailed porting notes |
+| [external/vpc/README.md](external/vpc/README.md) | VPC bootstrap and Xcode generation on macOS |
 
 ## Disclaimer
 

@@ -223,7 +223,6 @@ public:
     InitReturnVal_t Init() override
     {
         if (!g_pFullFileSystem || !g_pMaterialSystem) return INIT_FAILED;
-        Msg("VALVE_AVI FFMPEG: video/audio and memory preloading enabled\n");
         return BaseClass::Init();
     }
     void Shutdown() override

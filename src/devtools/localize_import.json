@@ -1,9 +1,0 @@
-{
-  "reference": "local cstrike15_src snapshot (not a git checkout)",
-  "interface": "Localize_001; public ILocalize virtual methods match Portal 2",
-  "original_sha256": {
-    "localize/localize.cpp": "9f6039655c089201ba78b7c1dcf3fde52ded850181fa7245fdb14004e65f7e87",
-    "localize/localize.vpc": "3b28a8b8925ed584133c11417573456780117e31152c2b281f16fc2d1be1fdfa",
-    "public/localize/ilocalize.h": "b1f6d7665aafde15c6bf83664fa00716eaf3e09bd61ef7fae8aab19017cf9dfa"
-  }
-}

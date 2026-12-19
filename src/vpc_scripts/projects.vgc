@@ -53,11 +53,6 @@ $Project "animEngine_python2.6"
 //	"utils/xbox/AppInstaller/AppInstaller.vpc" 	[$X360]
 //}
 
-$Project "appframework_demo"
-{
-	"appframework/appframework_demo.vpc" [$OSX64]
-}
-
 $Project "appframework"
 {
 	"appframework/appframework.vpc" 	[$WIN32 || $X360 || $DEDICATED || $PS3 || $POSIX]
@@ -939,11 +934,6 @@ $Project "p4lib"
 $Project "particle_import"
 {
 	"utils/particle_import/particle_import.vpc" [$WIN32]
-}
-
-$Project "png_link_smoke"
-{
-	"tests/png_link_smoke.vpc" [$OSX64]
 }
 
 $Project "png"

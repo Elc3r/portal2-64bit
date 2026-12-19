@@ -32,7 +32,7 @@ struct vphysics_save_iphysicsobject_t;
 class CPhysicsEnvironment : public IPhysicsEnvironment
 {
 public:
-	// Portal 2 extensions; unsupported entry points are explicitly marked.
+	// Portal 2 extensions.
 
  void SetAlternateGravity(const Vector &gravityVector) override;
  void GetAlternateGravity(Vector *pGravityVector) const override;

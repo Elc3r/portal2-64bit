@@ -79,7 +79,7 @@ enum
 class CPhysicsObject : public IPredictedPhysicsObject
 {
 public:
-	// Portal 2 extensions; unsupported entry points are explicitly marked.
+	// Portal 2 extensions; OBJECT_WELDING entry points remain stubbed.
 
  void SetUseAlternateGravity(bool bSet) override;
  void SetCollisionHints(uint32 collisionHints) override;

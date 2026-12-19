@@ -117,7 +117,7 @@ private:
 class CPhysicsSurfaceProps : public IPhysicsSurfacePropsInternal
 {
 public:
-	// Temporary Portal 2 bringup; intentionally unsupported entry points.
+	// Portal 2 extensions.
 
  ISaveRestoreOps *GetMaterialIndexDataOps() const override { return MaterialIndexDataOps(); }
 
