@@ -1215,6 +1215,19 @@ void CInput::JoyStickForwardSideControl( float forward, float side, float &joyFo
 //-----------------------------------------------------------------------------
 void CInput::JoyStickMove( float frametime, CUserCmd *cmd )
 {
+#if defined( PLATFORM_OSX ) && defined( PLATFORM_64BITS )
+	// A gamepad may arrive after the named Xbox axis configuration was
+	// skipped for an empty slot. Apply it when the slot becomes an Xbox pad.
+	static int lastType[MAX_SPLITSCREEN_PLAYERS] = {};
+	int slot = GET_ACTIVE_SPLITSCREEN_SLOT();
+	int type = inputsystem->GetControllerTypeForSlot( slot );
+	if ( type != lastType[slot] )
+	{
+		lastType[slot] = type;
+		if ( type == INPUT_TYPE_X360 && m_fJoystickAdvancedInit )
+			Joystick_Advanced( true );
+	}
+#endif
 	// complete initialization if first time in ( needed as cvars are not available at initialization time )
 	if ( !m_fJoystickAdvancedInit )
 	{

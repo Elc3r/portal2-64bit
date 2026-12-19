@@ -9,6 +9,9 @@
 
 /* For force feedback testing. */
 #include "inputsystem.h"
+#if defined( PLATFORM_64BITS )
+#include "gamepad_osx.h"
+#endif
 #include "tier1/convar.h"
 
 
@@ -50,11 +53,17 @@ void CInputSystem::InitializeJoysticks()
 		Warning( "HID notifications unavailable, using startup joystick list.\n" );
 		ShutdownJoysticks();
 	}
+#if defined( PLATFORM_64BITS )
+	StartOSXGamepads();
+#endif
 	RefreshJoysticks();
 }
 
 void CInputSystem::ShutdownJoysticks()
 {
+#if defined( PLATFORM_64BITS )
+	StopOSXGamepads();
+#endif
 	if ( m_HIDAdded ) IOObjectRelease( m_HIDAdded );
 	if ( m_HIDRemoved ) IOObjectRelease( m_HIDRemoved );
 	if ( m_HIDPort ) IONotificationPortDestroy( m_HIDPort );
@@ -63,6 +72,8 @@ void CInputSystem::ShutdownJoysticks()
 	m_bHIDChanged = false;
 	for ( int i = 0; i < m_nJoystickCount; ++i )
 	{
+		if ( m_nControllerType[i] == INPUT_TYPE_X360 )
+			m_nControllerType[i] = INPUT_TYPE_GENERIC_JOYSTICK;
 		EnableJoystickInput( i, false );
 		HIDDisposeDevice( m_pJoystickInfo[i] );
 	}
@@ -119,19 +130,29 @@ void CInputSystem::RefreshJoysticks()
 	// Ignore unrelated HID changes without interrupting active controllers.
 	io_service_t controllers[MAX_JOYSTICKS];
 	CFMutableDictionaryRef properties[MAX_JOYSTICKS];
-	int count = 0;
+	void *pads[MAX_JOYSTICKS] = {};
+	int padCount = 0;
+#if defined( PLATFORM_64BITS )
+	padCount = CopyOSXGamepads( pads, MAX_JOYSTICKS );
+#endif
+	int count = padCount;
 	bool changed = false;
+	for ( int i = 0; i < padCount; ++i )
+		if ( i >= m_nJoystickCount || pads[i] != m_pJoystickInfo[i].m_Gamepad )
+			changed = true;
 	while ( count < MAX_JOYSTICKS )
 	{
 		io_service_t device = IOIteratorNext( devices );
 		if ( !device ) break;
 		CFMutableDictionaryRef props = nullptr;
 		if ( IORegistryEntryCreateCFProperties( device, &props, kCFAllocatorDefault, 0 ) == KERN_SUCCESS &&
-			props && IsJoystick( props ) )
+			props && IsJoystick( props ) &&
+			// A macOS gamepad can also expose raw and synthetic HID interfaces.
+			!( padCount && HIDNumber( props, CFSTR(kIOHIDPrimaryUsageKey) ) == kHIDUsage_GD_GamePad ) )
 		{
 			controllers[count] = device;
 			properties[count] = props;
-			if ( count >= m_nJoystickCount || !IOObjectIsEqualTo( device, m_pJoystickInfo[count].m_HIDService ) )
+			if ( count >= m_nJoystickCount || m_pJoystickInfo[count].m_Gamepad || !IOObjectIsEqualTo( device, m_pJoystickInfo[count].m_HIDService ) )
 				changed = true;
 			++count;
 		}
@@ -145,7 +166,9 @@ void CInputSystem::RefreshJoysticks()
 	changed |= count != m_nJoystickCount;
 	if ( !changed )
 	{
-		for ( int i = 0; i < count; ++i )
+		for ( int i = 0; i < padCount; ++i )
+			CFRelease( pads[i] );
+		for ( int i = padCount; i < count; ++i )
 		{
 			CFRelease( properties[i] );
 			IOObjectRelease( controllers[i] );
@@ -155,6 +178,8 @@ void CInputSystem::RefreshJoysticks()
 
 	for ( int i = 0; i < m_nJoystickCount; ++i )
 	{
+		if ( m_nControllerType[i] == INPUT_TYPE_X360 )
+			m_nControllerType[i] = INPUT_TYPE_GENERIC_JOYSTICK;
 		EnableJoystickInput( i, false );
 		HIDDisposeDevice( m_pJoystickInfo[i] );
 		InputState_t &state = m_InputState[ m_bIsPolling ];
@@ -174,8 +199,18 @@ void CInputSystem::RefreshJoysticks()
 			JoystickButtonEvent( JOYSTICK_AXIS_BUTTON( i, j ), 0 );
 	}
 	m_nJoystickCount = 0;
-	m_bXController = false;
-	for ( int i = 0; i < count; ++i )
+	m_bXController = padCount > 0;
+	for ( int i = 0; i < padCount; ++i )
+	{
+		JoystickInfo_t &info = m_pJoystickInfo[i];
+		info = JoystickInfo_t();
+		info.m_Gamepad = pads[i];
+		info.m_nDeviceId = i;
+		m_nControllerType[i] = INPUT_TYPE_X360;
+		EnableJoystickInput( i, true );
+		++m_nJoystickCount;
+	}
+	for ( int i = padCount; i < count; ++i )
 	{
 		io_service_t device = controllers[i];
 		JoystickInfo_t &info = m_pJoystickInfo[m_nJoystickCount];
@@ -417,6 +452,12 @@ void CInputSystem::HIDGetCollectionElements( CFMutableDictionaryRef deviceProper
 
 void CInputSystem::HIDDisposeDevice( JoystickInfo_t &info )
 {
+	if ( info.m_Gamepad )
+	{
+		CFRelease( info.m_Gamepad );
+		info.m_Gamepad = nullptr;
+		return;
+	}
     kern_return_t result = KERN_SUCCESS;
 	if ( info.m_FFInterface )
 	{
@@ -736,6 +777,41 @@ void CInputSystem::UpdateJoystickPOVControl( int nJoystick )
 }
 
 
+#if defined( PLATFORM_64BITS )
+void CInputSystem::PollOSXGamepad( int slot )
+{
+	OSXGamepadState pad;
+	ReadOSXGamepad( m_pJoystickInfo[slot].m_Gamepad, pad );
+	InputState_t &state = m_InputState[m_bIsPolling];
+	auto button = [&]( ButtonCode_t code, bool down )
+	{
+		if ( down != state.m_ButtonState.IsBitSet( code ) )
+			JoystickButtonEvent( code, down ? MAX_BUTTONSAMPLE : 0 );
+	};
+	for ( int i = 0; i < ARRAYSIZE( pad.buttons ); ++i )
+		button( JOYSTICK_BUTTON( slot, i ), pad.buttons[i] );
+	for ( int i = 0; i < ARRAYSIZE( pad.dpad ); ++i )
+		button( JOYSTICK_POV_BUTTON( slot, i ), pad.dpad[i] );
+
+	// Portal uses U for horizontal look and R for vertical look. The digital
+	// stick directions follow the XInput button order, independent of axes.
+	const float axes[] = { pad.leftX, pad.leftY, pad.leftTrigger - pad.rightTrigger, pad.rightY, pad.rightX, 0 };
+	for ( int i = 0; i < MAX_JOYSTICK_AXES; ++i )
+	{
+		AnalogCode_t code = JOYSTICK_AXIS( slot, i );
+		int value = fabsf( axes[i] ) < joy_axis_deadzone.GetFloat() ? 0 : int( axes[i] * 32767 );
+		int delta = value - state.m_pAnalogValue[code];
+		state.m_pAnalogDelta[code] = delta;
+		state.m_pAnalogValue[code] = value;
+		if ( delta ) PostEvent( IE_AnalogValueChanged, m_nLastSampleTick, code, value, delta );
+	}
+	const float directions[] = { pad.leftX, -pad.leftX, pad.leftY, -pad.leftY,
+		pad.leftTrigger, pad.rightTrigger, pad.rightX, -pad.rightX, pad.rightY, -pad.rightY };
+	for ( int i = 0; i < ARRAYSIZE( directions ); ++i )
+		button( JOYSTICK_AXIS_BUTTON( slot, i ), directions[i] > joy_axisbutton_threshold.GetFloat() );
+}
+#endif
+
 //-----------------------------------------------------------------------------
 // Purpose: Sample the joystick
 //-----------------------------------------------------------------------------
@@ -754,6 +830,13 @@ void CInputSystem::PollJoystick( void )
 		if ( info.m_bRemoved ) 
 			continue;
 
+#if defined( PLATFORM_64BITS )
+		if ( info.m_Gamepad )
+		{
+			PollOSXGamepad( i );
+			continue;
+		}
+#endif
 		// Poll joystick axes
 		for ( int j = 0; j < MAX_JOYSTICK_AXES; ++j )
 		{

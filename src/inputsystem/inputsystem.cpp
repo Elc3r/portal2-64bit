@@ -14,6 +14,9 @@
 #include "filesystem.h"
 #ifdef OSX
 #include <Carbon/Carbon.h>
+#if defined( PLATFORM_64BITS )
+#include "gamepad_osx.h"
+#endif
 #include "materialsystem/imaterialsystem.h"
 #endif
 
@@ -947,6 +950,9 @@ void CInputSystem::PollInputState()
 	CopyInputState( &m_InputState[ INPUT_STATE_CURRENT ], queuedState, true );
 
 #if defined( PLATFORM_OSX )
+#if defined( PLATFORM_64BITS )
+	if ( OSXGamepadsChanged() ) m_bHIDChanged = true;
+#endif
 	if ( m_bHIDChanged )
 	{
 		RefreshJoysticks();

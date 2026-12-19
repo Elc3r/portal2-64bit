@@ -218,6 +218,7 @@ public:
 		FFDeviceObjectReference m_FFInterface;
 		IOHIDDeviceInterface **m_Interface;
 		io_service_t m_HIDService;
+		void *m_Gamepad;
 		CInputSystem *m_pParent;
 		bool m_bRemoved;
 		bool m_bXBoxRumbleEnabled;
@@ -474,6 +475,7 @@ private:
 	void PollInputState_OSX();
 	void ShutdownJoysticks();
 	void RefreshJoysticks();
+	void PollOSXGamepad( int slot );
 	IONotificationPortRef m_HIDPort = nullptr;
 	io_iterator_t m_HIDAdded = IO_OBJECT_NULL;
 	io_iterator_t m_HIDRemoved = IO_OBJECT_NULL;
