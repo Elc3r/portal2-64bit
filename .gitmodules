@@ -1,0 +1,3 @@
+[submodule "lib"]
+	path = src/lib
+	url = https://github.com/dreadcraftteam/portal2_libs.git

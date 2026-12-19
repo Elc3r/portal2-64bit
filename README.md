@@ -21,6 +21,7 @@ legacy API — the original 32-bit `i386` binary cannot be used.
 
 ## Requirements
 
+- Git with [Git LFS](https://git-lfs.com/) (used by the `lib/` submodule)
 - macOS with Xcode and the macOS SDK
 - Python 3.12 or later
 - A checkout path without spaces
@@ -30,20 +31,31 @@ legacy API — the original 32-bit `i386` binary cannot be used.
 
 ## Quick Start
 
-1. Build and package for Intel macOS:
+1. Clone with submodules (ensure `git lfs install` has been run so `lib/`
+   downloads properly):
+
+   ```sh
+   git clone --recursive <repo-url>
+   ```
+
+   Prebuilt libraries in `lib/` are tracked via the
+   [`dreadcraftteam/portal2_libs`](https://github.com/dreadcraftteam/portal2_libs)
+   submodule (HTTPS, Git LFS).
+
+2. Build and package for Intel macOS:
 
    ```sh
    python3 devtools/build_portal2_macos.py --steam-api "/path/to/libsteam_api.dylib"
    ```
 
-2. Quit Portal 2, preview the overlay installation, then install into Steam:
+3. Quit Portal 2, preview the overlay installation, then install into Steam:
 
    ```sh
    python3 devtools/install_portal2_macos.py --dry-run
    python3 devtools/install_portal2_macos.py
    ```
 
-3. Launch Portal 2 normally from Steam.
+4. Launch Portal 2 normally from Steam.
 
 For full build options, local development workflows, Xcode usage, custom Steam
 library paths, and reverting an installation, see [BUILD_MACOS.md](BUILD_MACOS.md).
