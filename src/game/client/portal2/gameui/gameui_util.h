@@ -17,6 +17,9 @@ void SetGameUIActiveSplitScreenPlayerSlot( int nSlot );
 int GetGameUIActiveSplitScreenPlayerSlot();
 
 #include "tier1/convar.h"
+#include "vgui/vgui.h"
+
+vgui::HFont GetControllerButtonFont( int nSlot, vgui::HFont hXbox, vgui::HFont hSteam );
 
 void GameUI_MakeSafeName( const char *oldName, char *newName, int newNameBufSize );
 

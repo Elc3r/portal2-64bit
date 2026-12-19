@@ -71,6 +71,7 @@ private:
 	int				m_nButtonOffset;
 
 	vgui::HFont		m_hButtonFont;
+	vgui::HFont		m_hSteamButtonFont;
 	vgui::HFont		m_hItemFont;
 	vgui::HFont		m_hSymbolFont;
 

@@ -14,6 +14,7 @@
 #include "transitionpanel.h"
 #include "inputsystem/iinputsystem.h"
 #include "input.h"
+#include "gameui_util.h"
 
 // memdbgon must be the last include file in a .cpp file!!!
 #include "tier0/memdbgon.h"
@@ -178,7 +179,6 @@ CBaseModFooterPanel::CBaseModFooterPanel( vgui::Panel *parent, const char *panel
 	m_bUsesAlternateTiles = false;
 
 	m_bWasControllerActive = false;
-	m_bWasSteamController = false;
 
 #ifdef _PS3
 	m_pAvatarImage = NULL;
@@ -215,7 +215,7 @@ void CBaseModFooterPanel::ApplySchemeSettings( vgui::IScheme *pScheme )
 	const char *pButtonFontSC = pScheme->GetResourceString( "FooterPanel.ButtonFontSC" );
 	m_hButtonControllerFont = pScheme->GetFont( pButtonFont, true );
 	m_hButtonSCControllerFont = pScheme->GetFont( pButtonFontSC, true );
-	DetermineButtonFont();
+	m_hButtonFont = DetermineButtonFont();
 
 	const char *pTextFont = pScheme->GetResourceString( "FooterPanel.TextFont" );
 	m_hButtonTextLargeFont = pScheme->GetFont( pTextFont, true );
@@ -288,16 +288,10 @@ void CBaseModFooterPanel::ApplySchemeSettings( vgui::IScheme *pScheme )
 	m_bInitialized = true;
 }
 
-void CBaseModFooterPanel::DetermineButtonFont( void )
+HFont CBaseModFooterPanel::DetermineButtonFont( void ) const
 {
-	if ( !IsGameConsole() && g_pInputSystem->IsSteamControllerActive() )
-	{
-		m_hButtonFont = m_hButtonSCControllerFont;
-	}
-	else
-	{
-		m_hButtonFont = m_hButtonControllerFont;
-	}
+	return GetControllerButtonFont( CBaseModPanel::GetSingleton().GetLastActiveUserId(),
+		m_hButtonControllerFont, m_hButtonSCControllerFont );
 }
 
 void CBaseModFooterPanel::FixLayout()
@@ -315,7 +309,7 @@ void CBaseModFooterPanel::FixLayout()
 
 	int nButtonWide, nButtonTall;
 
-	DetermineButtonFont();
+	m_hButtonFont = DetermineButtonFont();
 	DetermineFooterFont();
 
 	// Determine if we're an alternate tile type
@@ -697,11 +691,10 @@ void CBaseModFooterPanel::PaintBackground()
 
 	if ( IsPC() )
 	{
-		if ( m_bWasControllerActive != bControllerIsActive || m_bWasSteamController != g_pInputSystem->IsSteamControllerActive() )
+		if ( m_bWasControllerActive != bControllerIsActive || m_hButtonFont != DetermineButtonFont() )
 		{
 			FixLayout();
 			m_bWasControllerActive = bControllerIsActive;
-			m_bWasSteamController = g_pInputSystem->IsSteamControllerActive();
 		}
 
 		WINDOW_TYPE wt = CBaseModPanel::GetSingleton().GetActiveWindowType();

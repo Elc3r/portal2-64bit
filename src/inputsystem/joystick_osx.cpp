@@ -205,6 +205,9 @@ void CInputSystem::RefreshJoysticks()
 		JoystickInfo_t &info = m_pJoystickInfo[i];
 		info = JoystickInfo_t();
 		info.m_Gamepad = pads[i];
+#if defined( PLATFORM_64BITS )
+		info.m_bPlayStation = IsPlayStationGamepad( pads[i] );
+#endif
 		info.m_nDeviceId = i;
 		m_nControllerType[i] = INPUT_TYPE_X360;
 		EnableJoystickInput( i, true );
@@ -220,8 +223,12 @@ void CInputSystem::RefreshJoysticks()
 		if ( HIDCreateOpenDeviceInterface( device, info ) )
 		{
 			info.m_HIDService = device;
-			if ( HIDNumber( properties[i], CFSTR(kIOHIDVendorIDKey) ) == 0x045e )
+			long vendor = HIDNumber( properties[i], CFSTR(kIOHIDVendorIDKey) );
+			if ( vendor == 0x045e )
 				m_bXController = true;
+			// Raw HID retains its own button order and axis mapping.
+			info.m_bPlayStation = vendor == 0x054c &&
+				HIDNumber( properties[i], CFSTR(kIOHIDPrimaryUsageKey) ) == kHIDUsage_GD_GamePad;
 			HIDGetCollectionElements( properties[i], info );
 			HIDSortJoystickButtons( info );
 			if ( FFIsForceFeedback( device ) == FF_OK )

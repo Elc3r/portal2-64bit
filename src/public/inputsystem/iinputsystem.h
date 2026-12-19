@@ -49,6 +49,14 @@ enum InputStandardCursor_t
 	INPUT_CURSOR_COUNT
 };
 
+// The physical button labels can differ from the input mapping.
+enum ControllerGlyphType_t
+{
+	CONTROLLER_GLYPHS_XBOX,
+	CONTROLLER_GLYPHS_PLAYSTATION,
+	CONTROLLER_GLYPHS_STEAM
+};
+
 #ifdef _PS3
 #include "cell/pad.h"
 typedef bool (*BCellPadDataHook_t)( CellPadData &data );
@@ -206,6 +214,14 @@ public:
 	virtual bool GetRadialMenuStickValues( int nSlot, float &fX, float &fY )=0;
 	virtual void ActivateSteamControllerActionSetForSlot( uint64 nSlot, GameActionSet_t eActionSet ) = 0;
 	virtual ControllerActionSetHandle_t GetActionSetHandle( GameActionSet_t eActionSet ) = 0;
+#if defined( PLATFORM_OSX ) && defined( PLATFORM_64BITS )
+	virtual ControllerGlyphType_t GetControllerGlyphTypeForSlot( int nSlot ) const = 0;
+#else
+	ControllerGlyphType_t GetControllerGlyphTypeForSlot( int )
+	{
+		return IsSteamControllerActive() ? CONTROLLER_GLYPHS_STEAM : CONTROLLER_GLYPHS_XBOX;
+	}
+#endif
 };
 
 DECLARE_TIER2_INTERFACE( IInputSystem, g_pInputSystem );

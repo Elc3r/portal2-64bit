@@ -1,5 +1,12 @@
 #import <Cocoa/Cocoa.h>
 
+bool InputSystem_IsOSXWindowVisible(void *handle)
+{
+    NSWindow *window = (NSWindow *)handle;
+    return [window isVisible] && ![window isMiniaturized] &&
+        ([window occlusionState] & NSWindowOcclusionStateVisible) != 0;
+}
+
 // The 64-bit launcher supplies an opaque NSWindow pointer. Return Source-style
 // content coordinates (origin at the top left), independent of the renderer.
 void InputSystem_GetOSXCursorPosition(void *handle, int *x, int *y)

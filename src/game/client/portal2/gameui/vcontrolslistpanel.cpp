@@ -7,6 +7,7 @@
 
 #include "vcontrolslistpanel.h"
 #include "gameui_interface.h"
+#include "gameui_util.h"
 #include "engineinterface.h"
 
 #include <vgui/iinput.h>
@@ -185,7 +186,7 @@ VControlsListPanel::VControlsListPanel( vgui::Panel *parent, const char *listNam
 	m_pInlineEditPanel = new CInlineEditPanel();
 
 	m_hFont = INVALID_FONT;
-	m_hButtonFont = INVALID_FONT;
+	m_hButtonFont = m_hSteamButtonFont = INVALID_FONT;
 	m_hItemFont = INVALID_FONT;
 	m_hSymbolFont = vgui::INVALID_FONT;
 
@@ -245,11 +246,7 @@ void VControlsListPanel::ApplySchemeSettings(IScheme *pScheme )
 	if ( IsPC() )
 	{
 		m_hSymbolFont = pScheme->GetFont( "MarlettLarge", true );
-
-		if ( g_pInputSystem->IsSteamControllerActive() )
-		{
-			m_hButtonFont = pScheme->GetFont( "GameUIButtonsSteamControllerMini", true );
-		}
+		m_hSteamButtonFont = pScheme->GetFont( "GameUIButtonsSteamControllerMini", true );
 	}
 
 	m_SelectedTextColor = GetSchemeColor( "SectionedListPanel.SelectedTextColor", pScheme );
@@ -452,6 +449,7 @@ void VControlsListPanel::SetInternalItemFont( HFont hFont )
 
 void VControlsListPanel::PostChildPaint()
 {
+	HFont buttonFont = GetControllerButtonFont( GetGameUIActiveSplitScreenPlayerSlot(), m_hButtonFont, m_hSteamButtonFont );
 	for ( int i = 0; i < GetItemCount(); i++ )
 	{
 		int nItemID = GetItemIDFromRow( i );
@@ -466,7 +464,7 @@ void VControlsListPanel::PostChildPaint()
 				int buttonLen = V_wcslen( pButtonString );
 
 				int buttonWide = 0, buttonTall = 0;
-				vgui::surface()->GetTextSize( m_hButtonFont, pButtonString, buttonWide, buttonTall );
+				vgui::surface()->GetTextSize( buttonFont, pButtonString, buttonWide, buttonTall );
 				
 				int x, y, wide, tall;
 				if ( GetCellBounds( nItemID, 0, x, y, wide, tall ) )
@@ -480,7 +478,7 @@ void VControlsListPanel::PostChildPaint()
 						vgui::surface()->DrawSetTextColor( 200, 200, 200, 255 );
 					}
 
-					vgui::surface()->DrawSetTextFont( m_hButtonFont );
+					vgui::surface()->DrawSetTextFont( buttonFont );
 					vgui::surface()->DrawSetTextPos( x + ( m_nButtonOffset - buttonWide ) / 2, y + ( tall - buttonTall ) / 2 + 1 );
 					vgui::surface()->DrawPrintText( pButtonString, buttonLen );
 				}

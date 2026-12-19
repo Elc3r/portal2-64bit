@@ -12,4 +12,5 @@ void StartOSXGamepads();
 void StopOSXGamepads();
 bool OSXGamepadsChanged();
 int CopyOSXGamepads( void **pads, int capacity );
+bool IsPlayStationGamepad( void *pad );
 void ReadOSXGamepad( void *pad, OSXGamepadState &state );

@@ -24,6 +24,9 @@
 #include "ienginevgui.h"
 #include "vgui/iinput.h"
 #include "inputsystem/iinputsystem.h"
+#ifdef PORTAL2
+#include "portal2/gameui/gameui_util.h"
+#endif
 
 
 // memdbgon must be the last include file in a .cpp file!!!
@@ -36,7 +39,6 @@
 #define OFFSCREEN_ICON_POSITION_RADIUS 100
 
 #define CAPTION_FONT_HANDLE		( ( IsLocatorSplitscreen() ) ? ( m_hCaptionFont_ss ) : ( m_hCaptionFont ) )
-#define BUTTON_FONT_HANDLE		( g_pInputSystem->IsSteamControllerActive()?( IsLocatorSplitscreen() ) ? ( m_hButtonFontSC_ss ) : ( m_hButtonFontSC ):( IsLocatorSplitscreen() ) ? ( m_hButtonFont_ss ) : ( m_hButtonFont ) )
 
 #define ICON_DIST_TOO_FAR	(60.0f * 12.0f)
 
@@ -124,6 +126,31 @@ static const char *g_SteamControllerOriginStrings[k_EControllerActionOrigin_Coun
 	"SC_Gyro_Yaw",			// 	k_EControllerActionOrigin_Gyro_Yaw,
 	"SC_Gyro_Roll"			// 	k_EControllerActionOrigin_Gyro_Roll,
 };
+
+#ifdef PORTAL2
+// Translate only origins with a gamepad equivalent. Steam-specific controls
+// such as grips and gyro still need their own font and localization tokens.
+static const char *GamepadBindingForSteamOrigin( const char *origin )
+{
+	static const struct { const char *steam; const char *gamepad; } bindings[] =
+	{
+		{ "SC_A_Button", "A_BUTTON" }, { "SC_B_Button", "B_BUTTON" },
+		{ "SC_X_Button", "X_BUTTON" }, { "SC_Y_Button", "Y_BUTTON" },
+		{ "SC_Start_Button", "START" }, { "SC_Back_Button", "BACK" },
+		{ "SC_L_Shoulder", "L_SHOULDER" }, { "SC_R_Shoulder", "R_SHOULDER" },
+		{ "SC_L_Trigger_Pull", "L_TRIGGER" }, { "SC_L_Trigger_Click", "L_TRIGGER" },
+		{ "SC_R_Trigger_Pull", "R_TRIGGER" }, { "SC_R_Trigger_Click", "R_TRIGGER" },
+		{ "SC_L_Stick_Move", "STICK1" }, { "SC_L_Stick_Click", "STICK1" },
+		{ "SC_Left_Pad_Click", "STICK1" }, { "SC_Right_Pad_Click", "STICK2" },
+		{ "SC_Left_Pad_DPad_N", "UP" }, { "SC_Left_Pad_DPad_S", "DOWN" },
+		{ "SC_Left_Pad_DPad_W", "LEFT" }, { "SC_Left_Pad_DPad_E", "RIGHT" },
+	};
+	for ( int i = 0; i < ARRAYSIZE( bindings ); ++i )
+		if ( !Q_stricmp( origin, bindings[i].steam ) )
+			return bindings[i].gamepad;
+	return NULL;
+}
+#endif
 
 bool IsLocatorSplitscreen( void )
 {
@@ -560,7 +587,7 @@ void CLocatorTarget::SetBinding( const char *pszBinding )
 #ifdef DEBUG
 	if ( !sc_debug_origins.GetBool() && (m_bWasControllerLast == bIsControllerNow && m_bWasSteamControllerLast == g_pInputSystem->IsSteamControllerActive()) )
 #else
-	if ( m_bWasControllerLast == bIsControllerNow || m_bWasSteamControllerLast == g_pInputSystem->IsSteamControllerActive() )
+	if ( m_bWasControllerLast == bIsControllerNow && m_bWasSteamControllerLast == g_pInputSystem->IsSteamControllerActive() )
 #endif
 	{
 		// We haven't toggled joystick enabled recently, so if it's the same bind, bail
@@ -609,8 +636,7 @@ void CLocatorTarget::SetBinding( const char *pszBinding )
 	{
 		if ( nBindingLookupFlags == BINDINGLOOKUP_STEAMCONTROLLER_ONLY && nSteamControllerCount > 0 )
 		{
-			// What to do if they have multiple controllers connected?
-			uint64 nController = nSteamControllerHandles[0];
+			uint64 nController = nSteamControllerHandles[nSlot >= 0 && nSlot < nSteamControllerCount ? nSlot : 0];
 
 			const char *pszSearchToken = szToken;
 			if ( pszSearchToken && pszSearchToken[0] == '+' )
@@ -733,7 +759,8 @@ void CLocatorTarget::SetSteamControllerBindingToOrigin( EControllerActionOrigin 
 				Msg("ORIGINS FOR %s\n", pszActionName);
 			}
 
-			Msg("   (%d) %s\n", pOrigins[i], g_szControllerOrigins[ pOrigins[i] ] );
+			if ( (unsigned)pOrigins[i] < ARRAYSIZE( g_szControllerOrigins ) )
+				Msg("   (%d) %s\n", pOrigins[i], g_szControllerOrigins[ pOrigins[i] ] );
 		}
 	}
 #endif
@@ -743,12 +770,14 @@ void CLocatorTarget::SetSteamControllerBindingToOrigin( EControllerActionOrigin 
 		if ( pOrigins[i] == k_EControllerActionOrigin_None )
 			break;
 
-		m_pchBindingChoices[ m_iBindingChoicesCount ] = g_SteamControllerOriginStrings[ pOrigins[i] ];
-		m_iBindChoicesOriginalToken[ m_iBindingChoicesCount ] = nOriginalToken;
-
-		m_iBindingChoicesCount++;
+		if ( (unsigned)pOrigins[i] >= ARRAYSIZE( g_SteamControllerOriginStrings ) || !g_SteamControllerOriginStrings[pOrigins[i]] )
+			continue;
 		if ( m_iBindingChoicesCount >= MAX_LOCATOR_BINDINGS_SHOWN )
 			break;
+
+		m_pchBindingChoices[ m_iBindingChoicesCount ] = g_SteamControllerOriginStrings[ pOrigins[i] ];
+		m_iBindChoicesOriginalToken[ m_iBindingChoicesCount ] = nOriginalToken;
+		m_iBindingChoicesCount++;
 	}
 }
 
@@ -2305,8 +2334,23 @@ void CLocatorPanel::DrawBindingName( CLocatorTarget *pTarget, const char *pchBin
 		// Draw the caption
 		wchar_t	wszCaption[ 64 ];
 
-		vgui::surface()->DrawSetTextFont( BUTTON_FONT_HANDLE );
-		int fontTall = vgui::surface()->GetFontTall( BUTTON_FONT_HANDLE );
+		bool split = IsLocatorSplitscreen();
+		vgui::HFont xboxFont = split ? m_hButtonFont_ss : m_hButtonFont;
+		vgui::HFont steamFont = split ? m_hButtonFontSC_ss : m_hButtonFontSC;
+#ifdef PORTAL2
+		vgui::HFont font = GetControllerButtonFont( GET_ACTIVE_SPLITSCREEN_SLOT(), xboxFont, steamFont );
+		if ( font != steamFont && !Q_strnicmp( pchBindingName, "SC_", 3 ) )
+		{
+			if ( const char *binding = GamepadBindingForSteamOrigin( pchBindingName ) )
+				pchBindingName = binding;
+			else
+				font = steamFont;
+		}
+#else
+		vgui::HFont font = g_pInputSystem->IsSteamControllerActive() ? steamFont : xboxFont;
+#endif
+		vgui::surface()->DrawSetTextFont( font );
+		int fontTall = vgui::surface()->GetFontTall( font );
 
 		char szBinding[ 256 ];
 
@@ -2315,7 +2359,7 @@ void CLocatorPanel::DrawBindingName( CLocatorTarget *pTarget, const char *pchBin
 		g_pVGuiLocalize->ConstructString( wszCaption, sizeof( wszCaption ), g_pVGuiLocalize->Find( szBinding ), 0 );
 		g_pVGuiLocalize->ConvertUnicodeToANSI( wszCaption, szBinding, sizeof( szBinding ) );
 
-		int iWidth = GetScreenWidthForCaption( wszCaption, BUTTON_FONT_HANDLE );
+		int iWidth = GetScreenWidthForCaption( wszCaption, font );
 
 		int iLargeIconShift = MAX( 0, iWidth - ( ScreenWidth() * ICON_SIZE + ICON_GAP + ICON_GAP ) );
 

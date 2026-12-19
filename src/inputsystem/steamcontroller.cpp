@@ -21,6 +21,30 @@ static CSteamAPIContext s_SteamAPIContext;
 CSteamAPIContext *steamapicontext = &s_SteamAPIContext;
 #endif //NO_STEAM
 
+#if defined( PLATFORM_OSX ) && defined( PLATFORM_64BITS )
+// The bundled SteamController003 headers predate GetInputTypeForHandle.
+// Use the matching flat API and accessor together when the runtime exports them.
+extern "C" void *SteamAPI_SteamController_v008() __attribute__((weak_import));
+extern "C" int SteamAPI_ISteamController_GetInputTypeForHandle( void *, ControllerHandle_t ) __attribute__((weak_import));
+
+static int GetSteamInputType( ControllerHandle_t handle )
+{
+	if ( SteamAPI_SteamController_v008 && SteamAPI_ISteamController_GetInputTypeForHandle )
+	{
+		if ( void *api = SteamAPI_SteamController_v008() )
+			return SteamAPI_ISteamController_GetInputTypeForHandle( api, handle );
+	}
+	return 0;
+}
+
+ControllerGlyphType_t CInputSystem::GetControllerGlyphTypeForSlot( int nSlot ) const
+{
+	if ( nSlot < 0 )
+		nSlot = 0;
+	return m_controllerGlyphs.ForSlot( nSlot, nSlot < m_nJoystickCount && m_pJoystickInfo[nSlot].m_bPlayStation );
+}
+#endif
+
 ConVar sc_joystick_map( "sc_joystick_map", "1", FCVAR_ARCHIVE, "How to map the analog joystick deadzone and extents 0 = Scaled Cross, 1 = Concentric Mapping to Square." );
 
 #define STEAMPAD_MAX_ANALOGSAMPLE_GYRO		32768
@@ -270,6 +294,9 @@ void CInputSystem::PollSteamControllers( void )
 
 	uint64 nControllerHandles[STEAM_CONTROLLER_MAX_COUNT];
 	m_unNumConnected = steamapicontext->SteamController()->GetConnectedControllers( nControllerHandles );
+#if defined( PLATFORM_OSX ) && defined( PLATFORM_64BITS )
+	m_controllerGlyphs.Update( nControllerHandles, m_unNumConnected, GetSteamInputType );
+#endif
 
 #ifdef DEBUG
 	if ( m_unNumConnected && sc_debug_sets.GetBool() )
@@ -432,6 +459,9 @@ bool CInputSystem::InitializeSteamControllers()
 	{
 		uint64 nControllerHandles[STEAM_CONTROLLER_MAX_COUNT];
 		m_unNumConnected = steamapicontext->SteamController()->GetConnectedControllers( nControllerHandles );
+#if defined( PLATFORM_OSX ) && defined( PLATFORM_64BITS )
+		m_controllerGlyphs.Update( nControllerHandles, m_unNumConnected, GetSteamInputType );
+#endif
 		if ( m_unNumConnected > 0 )
 		{
 			for ( uint32 i = 0; i < m_unNumConnected; i++ )

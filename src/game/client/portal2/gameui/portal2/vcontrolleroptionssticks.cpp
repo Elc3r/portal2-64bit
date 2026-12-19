@@ -110,7 +110,8 @@ void ControllerOptionsSticks::SetImageState( int nSetNewSetting )
 	bool bReversedStickLayout = ( nStickState == CONTROLLER_STICKS_SOUTHPAW ) ^ ( nLegacy == 1 );
 
 
-	if ( IsPC() && g_pInputSystem->IsSteamControllerActive() && ::input->GetLastUsedInput() == LASTINPUT_STEAMCONTROLLER )
+	ControllerGlyphType_t glyphs = g_pInputSystem->GetControllerGlyphTypeForSlot( m_iActiveUserSlot );
+	if ( IsPC() && glyphs == CONTROLLER_GLYPHS_STEAM && ::input->GetLastUsedInput() == LASTINPUT_STEAMCONTROLLER )
 	{
 		SetControlVisible( "ControllerImage", false );
 		SetControlVisible( "Normal_Move", false );
@@ -126,6 +127,10 @@ void ControllerOptionsSticks::SetImageState( int nSetNewSetting )
 	else
 	{
 		SetControlVisible( "ControllerImage", true );
+#if defined( PLATFORM_OSX ) && defined( PLATFORM_64BITS )
+		if ( ImagePanel *image = dynamic_cast<ImagePanel *>( FindChildByName( "ControllerImage" ) ) )
+			image->SetImage( glyphs == CONTROLLER_GLYPHS_PLAYSTATION ? "controller_layout_sticks_ps3" : "controller_layout_sticks" );
+#endif
 		SetControlVisible( "Normal_Move", !bReversedStickLayout );
 		SetControlVisible( "Normal_Look", !bReversedStickLayout );
 		SetControlVisible( "Southpaw_Move", bReversedStickLayout );

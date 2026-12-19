@@ -14,6 +14,7 @@
 #include "vgui/ilocalize.h"
 #include "vhybridbutton.h"
 #include "vcontrolslistpanel.h"
+#include "vgui_controls/imagepanel.h"
 #include "inputsystem/iinputsystem.h"
 #include "vgui/iinput.h"
 #include "vgenericconfirmation.h"
@@ -314,7 +315,7 @@ BaseClass(parent, panelName)
 	}
 	else
 	{
-		if ( g_pInputSystem->GetControllerTypeForSlot( m_iActiveUserSlot ) == INPUT_TYPE_STEAMCONTROLLER )
+		if ( g_pInputSystem->GetControllerTypeForSlot( CBaseModPanel::GetSingleton().GetLastActiveUserId() ) == INPUT_TYPE_STEAMCONTROLLER )
 		{
 			m_nLastUsedControllerType = LASTINPUT_STEAMCONTROLLER;
 		}
@@ -719,8 +720,9 @@ void ControllerOptionsButtons::RecalculateBindingLabels( void )
 		}
 	}
 
-	// set callouts for when sticks are bound
-	if ( IsPC() && g_pInputSystem->GetControllerTypeForSlot( m_iActiveUserSlot ) == INPUT_TYPE_STEAMCONTROLLER )
+	// Select the artwork separately from the input bindings.
+	ControllerGlyphType_t glyphs = g_pInputSystem->GetControllerGlyphTypeForSlot( m_iActiveUserSlot );
+	if ( IsPC() && glyphs == CONTROLLER_GLYPHS_STEAM )
 	{
 		pContainer->SetControlVisible( "ControllerImageCalloutsSteamController", bSticksBound );
 		pContainer->SetControlVisible( "ControllerImageCallouts", false );
@@ -733,6 +735,13 @@ void ControllerOptionsButtons::RecalculateBindingLabels( void )
 		pContainer->SetControlVisible( "ControllerImageCalloutsSteamController", false );
 		pContainer->SetControlVisible( "ControllerImageSteamController", false );
 		pContainer->SetControlVisible( "ControllerImage", true );
+#if defined( PLATFORM_OSX ) && defined( PLATFORM_64BITS )
+		bool ps = glyphs == CONTROLLER_GLYPHS_PLAYSTATION;
+		if ( ImagePanel *image = dynamic_cast<ImagePanel *>( pContainer->FindChildByName( "ControllerImage" ) ) )
+			image->SetImage( ps ? "controller_layout_buttons_ps3" : "controller_layout_buttons" );
+		if ( ImagePanel *callouts = dynamic_cast<ImagePanel *>( pContainer->FindChildByName( "ControllerImageCallouts" ) ) )
+			callouts->SetImage( ps ? "controller_stick_callouts_ps3" : "controller_stick_callouts_360" );
+#endif
 	}
 
 }

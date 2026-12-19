@@ -10,11 +10,49 @@
 #include "gameui_util.h"
 #include "strtools.h"
 #include "engineinterface.h"
+#include "inputsystem/iinputsystem.h"
+#include "vgui/isurface.h"
+#include "vgui_controls/controls.h"
+#include "tier1/utlmap.h"
 
 // memdbgon must be the last include file in a .cpp file!!!
 #include "tier0/memdbgon.h"
 
 using namespace vgui;
+
+HFont GetControllerButtonFont( int nSlot, HFont hXbox, HFont hSteam )
+{
+	if ( IsGameConsole() )
+		return hXbox;
+
+	ControllerGlyphType_t glyphs = g_pInputSystem->GetControllerGlyphTypeForSlot( nSlot );
+	if ( glyphs == CONTROLLER_GLYPHS_STEAM )
+		return hSteam;
+	if ( glyphs != CONTROLLER_GLYPHS_PLAYSTATION || hXbox == INVALID_FONT )
+		return hXbox;
+
+	// Both bitmap sets have 32px cells. Match the scheme's scaled height
+	// so resolution changes and split screen use the same layout as Xbox.
+	int tall = surface()->GetFontTall( hXbox );
+	if ( tall <= 0 )
+		return hXbox;
+
+	static CUtlMap<int, HFont> fonts( DefLessFunc( int ) );
+	int index = fonts.Find( tall );
+	if ( index == fonts.InvalidIndex() )
+	{
+		float scale = tall / 32.0f;
+		HFont font = surface()->CreateFont();
+		if ( font == INVALID_FONT || !surface()->SetBitmapFontGlyphSet( font,
+			"materials/vgui/fonts/buttons_ps3_32.vbf", scale, scale, ISurface::FONTFLAG_BITMAP ) )
+		{
+			Warning( "Unable to load PlayStation button font. Using Xbox icons.\n" );
+			font = INVALID_FONT;
+		}
+		index = fonts.Insert( tall, font );
+	}
+	return fonts[index] != INVALID_FONT ? fonts[index] : hXbox;
+}
 
 static int g_nGameUIActiveSplitscreenPlayerSlot = 0;
 

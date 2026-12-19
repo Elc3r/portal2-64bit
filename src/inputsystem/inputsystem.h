@@ -55,6 +55,9 @@ typedef char xKey_t;
 #include "appframework/ilaunchermgr.h"
 
 #include "inputsystem/iinputsystem.h"
+#if defined( PLATFORM_OSX ) && defined( PLATFORM_64BITS )
+#include "controllerglyphs_osx.h"
+#endif
 #include "tier2/tier2.h"
 
 #ifdef _PS3
@@ -221,6 +224,7 @@ public:
 		void *m_Gamepad;
 		CInputSystem *m_pParent;
 		bool m_bRemoved;
+		bool m_bPlayStation;
 		bool m_bXBoxRumbleEnabled;
 		OSXInputValue_t m_xaxis;
 		OSXInputValue_t m_yaxis;
@@ -316,6 +320,10 @@ private:
 
 	steampad_t m_Device[MAX_STEAM_CONTROLLERS];
 	uint32 m_unNumConnected;
+#if defined( PLATFORM_OSX ) && defined( PLATFORM_64BITS )
+	COSXControllerGlyphs m_controllerGlyphs;
+	double m_flGamepadWakeUntil = 0.0;
+#endif
 
 	bool	m_bControllerModeActive;
 
@@ -449,6 +457,9 @@ private:
 	bool GetRadialMenuStickValues( int nSlot, float &fX, float &fY );
 	
 	int GetControllerTypeForSlot( int nSlot ) { return m_nControllerType[nSlot]; }
+#if defined( PLATFORM_OSX ) && defined( PLATFORM_64BITS )
+	ControllerGlyphType_t GetControllerGlyphTypeForSlot( int nSlot ) const override;
+#endif
 	
 	// Called for mouse move events. Sets the current x and y and posts events for the mouse moving.
 	void UpdateMousePositionState( InputState_t &state, short x, short y );

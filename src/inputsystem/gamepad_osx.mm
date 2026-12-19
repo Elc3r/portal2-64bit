@@ -45,6 +45,13 @@ int CopyOSXGamepads( void **pads, int capacity )
 	return count;
 }
 
+bool IsPlayStationGamepad( void *pad )
+{
+	GCController *controller = (__bridge GCController *)pad;
+	return [controller.extendedGamepad isKindOfClass:[GCDualSenseGamepad class]] ||
+		[controller.extendedGamepad isKindOfClass:[GCDualShockGamepad class]];
+}
+
 void ReadOSXGamepad( void *pad, OSXGamepadState &state )
 {
 	@autoreleasepool

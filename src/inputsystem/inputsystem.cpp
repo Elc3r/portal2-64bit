@@ -309,6 +309,31 @@ void CInputSystem::SleepUntilInput( int nMaxSleepTimeMS )
 
 	MsgWaitForMultipleObjects( 1, &m_hEvent, FALSE, nMaxSleepTimeMS, QS_ALLEVENTS );
 #elif defined( OSX ) || defined( USE_SDL )
+#if defined( PLATFORM_OSX ) && defined( PLATFORM_64BITS ) && !defined( USE_SDL )
+	// Cocoa's event wait wakes on keyboard input, but not on polled gamepads.
+	// Cover the gaps between taps as well as held D-pad and stick directions.
+	const InputState_t &state = m_InputState[INPUT_STATE_CURRENT];
+	const double now = Plat_FloatTime();
+	if ( state.m_ButtonState.FindNextSetBit( JOYSTICK_FIRST ) != -1 )
+		m_flGamepadWakeUntil = now + 1.0;
+	else
+	{
+		FOR_EACH_VEC( state.m_Events, i )
+		{
+			const InputEvent_t &event = state.m_Events[i];
+			if ( ( event.m_nType == IE_ButtonPressed || event.m_nType == IE_ButtonReleased ) &&
+				IsJoystickCode( (ButtonCode_t)event.m_nData ) )
+			{
+				m_flGamepadWakeUntil = now + 1.0;
+				break;
+			}
+		}
+	}
+
+	extern bool InputSystem_IsOSXWindowVisible( void *window );
+	if ( now < m_flGamepadWakeUntil && InputSystem_IsOSXWindowVisible( m_pLauncherMgr->GetWindowRef() ) )
+		return;
+#endif
 	m_pLauncherMgr->WaitUntilUserInput( nMaxSleepTimeMS );
 #elif defined( _PS3 )
 	// no-op
