@@ -18,87 +18,186 @@
 ConVar joy_axisbutton_threshold( "joy_axisbutton_threshold", "0.3", FCVAR_ARCHIVE, "Analog axis range before a button press is registered." );
 ConVar joy_axis_deadzone( "joy_axis_deadzone", "0.2", FCVAR_ARCHIVE, "Dead zone near the zero point to not report movement." );
 
-//-----------------------------------------------------------------------------
-// Initialize all joysticks 
-//-----------------------------------------------------------------------------
-void CInputSystem::InitializeJoysticks( void ) 
-{  
- 	// assume no joystick
-	m_nJoystickCount = 0; 
+// Drain each iterator to arm its next notification. Defer device changes to
+// PollInputState so a run-loop callback cannot invalidate a joystick mid-poll.
+static void HIDDevicesChanged( void *context, io_iterator_t iterator )
+{
+	while ( io_object_t device = IOIteratorNext( iterator ) )
+	{
+		IOObjectRelease( device );
+		*static_cast<bool *>( context ) = true;
+	}
+}
 
-	// abort startup if user requests no joystick
-	if ( CommandLine()->FindParm("-nojoy" ) ) 
-		return; 
- 
-	IOReturn result = kIOReturnSuccess;
-    mach_port_t masterPort = 0;
-    io_iterator_t hidObjectIterator = 0;
-    CFMutableDictionaryRef hidMatchDictionary = NULL;
-		
-    result = IOMasterPort( MACH_PORT_NULL, &masterPort);
-    if ( kIOReturnSuccess != result ) 
+void CInputSystem::InitializeJoysticks()
+{
+	if ( CommandLine()->FindParm( "-nojoy" ) )
+		return;
+
+	m_HIDPort = IONotificationPortCreate( kIOMasterPortDefault );
+	if ( m_HIDPort &&
+		IOServiceAddMatchingNotification( m_HIDPort, kIOFirstMatchNotification, IOServiceMatching( kIOHIDDeviceKey ),
+			HIDDevicesChanged, &m_bHIDChanged, &m_HIDAdded ) == KERN_SUCCESS &&
+		IOServiceAddMatchingNotification( m_HIDPort, kIOTerminatedNotification, IOServiceMatching( kIOHIDDeviceKey ),
+			HIDDevicesChanged, &m_bHIDChanged, &m_HIDRemoved ) == KERN_SUCCESS )
 	{
-		DevMsg( 1, "joystick not found -- IOMasterPort error with bootstrap_port.\n");
-        return;
-    }
-	
-    hidMatchDictionary = IOServiceMatching(kIOHIDDeviceKey);
-    if ( !hidMatchDictionary ) 
+		HIDDevicesChanged( &m_bHIDChanged, m_HIDAdded );
+		HIDDevicesChanged( &m_bHIDChanged, m_HIDRemoved );
+		CFRunLoopAddSource( CFRunLoopGetMain(), IONotificationPortGetRunLoopSource( m_HIDPort ), kCFRunLoopCommonModes );
+	}
+	else
 	{
-        DevMsg( 1, "joystick not found -- Failed to get HID CFMutableDictionaryRef via IOServiceMatching.");
-        return;
-    }
-	
-    result = IOServiceGetMatchingServices( masterPort, hidMatchDictionary, &hidObjectIterator );
-    if ( kIOReturnSuccess != result ) 
+		Warning( "HID notifications unavailable, using startup joystick list.\n" );
+		ShutdownJoysticks();
+	}
+	RefreshJoysticks();
+}
+
+void CInputSystem::ShutdownJoysticks()
+{
+	if ( m_HIDAdded ) IOObjectRelease( m_HIDAdded );
+	if ( m_HIDRemoved ) IOObjectRelease( m_HIDRemoved );
+	if ( m_HIDPort ) IONotificationPortDestroy( m_HIDPort );
+	m_HIDAdded = m_HIDRemoved = IO_OBJECT_NULL;
+	m_HIDPort = nullptr;
+	m_bHIDChanged = false;
+	for ( int i = 0; i < m_nJoystickCount; ++i )
 	{
-        DevMsg( 1, "joystick not found -- Couldn't create a HID object iterator.");
-        return ;
-    }
-	
-    if ( !hidObjectIterator ) 	
-	{  
-		m_nJoystickCount = 0; 
-        return;
-    }
-	
-    io_object_t ioHIDDeviceObject = 0;	
-    while ( ( ioHIDDeviceObject = IOIteratorNext(hidObjectIterator ) ) ) 
+		EnableJoystickInput( i, false );
+		HIDDisposeDevice( m_pJoystickInfo[i] );
+	}
+	m_nJoystickCount = 0;
+	m_bXController = false;
+}
+
+static long HIDNumber( CFDictionaryRef properties, CFStringRef key )
+{
+	CFNumberRef value = (CFNumberRef)CFDictionaryGetValue( properties, key );
+	long number = 0;
+	if ( value && CFGetTypeID( value ) == CFNumberGetTypeID() )
+		CFNumberGetValue( value, kCFNumberLongType, &number );
+	return number;
+}
+
+static bool IsJoystickUsage( long page, long usage )
+{
+	return page == kHIDPage_GenericDesktop && ( usage == kHIDUsage_GD_Joystick ||
+		usage == kHIDUsage_GD_GamePad || usage == kHIDUsage_GD_MultiAxisController );
+}
+
+static bool IsJoystick( CFDictionaryRef properties )
+{
+	// Opening an arbitrary HID interface can synchronously ask macOS for
+	// input monitoring access. Identify game controllers before opening.
+	long page = HIDNumber( properties, CFSTR(kIOHIDPrimaryUsagePageKey) );
+	long usage = HIDNumber( properties, CFSTR(kIOHIDPrimaryUsageKey) );
+	if ( !page || !usage )
 	{
+		CFArrayRef elements = (CFArrayRef)CFDictionaryGetValue( properties, CFSTR(kIOHIDElementKey) );
+		if ( elements && CFGetTypeID( elements ) == CFArrayGetTypeID() )
+		{
+			for ( CFIndex i = 0; i < CFArrayGetCount( elements ); ++i )
+			{
+				CFDictionaryRef element = (CFDictionaryRef)CFArrayGetValueAtIndex( elements, i );
+				if ( CFGetTypeID( element ) != CFDictionaryGetTypeID() ) continue;
+				page = HIDNumber( element, CFSTR(kIOHIDElementUsagePageKey) );
+				usage = HIDNumber( element, CFSTR(kIOHIDElementUsageKey) );
+				if ( IsJoystickUsage( page, usage ) ) break;
+			}
+		}
+	}
+	return IsJoystickUsage( page, usage );
+}
+
+void CInputSystem::RefreshJoysticks()
+{
+	m_bHIDChanged = false;
+	io_iterator_t devices = IO_OBJECT_NULL;
+	if ( IOServiceGetMatchingServices( kIOMasterPortDefault, IOServiceMatching( kIOHIDDeviceKey ), &devices ) != KERN_SUCCESS )
+		return;
+
+	// Ignore unrelated HID changes without interrupting active controllers.
+	io_service_t controllers[MAX_JOYSTICKS];
+	CFMutableDictionaryRef properties[MAX_JOYSTICKS];
+	int count = 0;
+	bool changed = false;
+	while ( count < MAX_JOYSTICKS )
+	{
+		io_service_t device = IOIteratorNext( devices );
+		if ( !device ) break;
+		CFMutableDictionaryRef props = nullptr;
+		if ( IORegistryEntryCreateCFProperties( device, &props, kCFAllocatorDefault, 0 ) == KERN_SUCCESS &&
+			props && IsJoystick( props ) )
+		{
+			controllers[count] = device;
+			properties[count] = props;
+			if ( count >= m_nJoystickCount || !IOObjectIsEqualTo( device, m_pJoystickInfo[count].m_HIDService ) )
+				changed = true;
+			++count;
+		}
+		else
+		{
+			if ( props ) CFRelease( props );
+			IOObjectRelease( device );
+		}
+	}
+	IOObjectRelease( devices );
+	changed |= count != m_nJoystickCount;
+	if ( !changed )
+	{
+		for ( int i = 0; i < count; ++i )
+		{
+			CFRelease( properties[i] );
+			IOObjectRelease( controllers[i] );
+		}
+		return;
+	}
+
+	for ( int i = 0; i < m_nJoystickCount; ++i )
+	{
+		EnableJoystickInput( i, false );
+		HIDDisposeDevice( m_pJoystickInfo[i] );
+		InputState_t &state = m_InputState[ m_bIsPolling ];
+		for ( int j = 0; j < MAX_JOYSTICK_AXES; ++j )
+		{
+			AnalogCode_t code = JOYSTICK_AXIS( i, j );
+			int oldValue = state.m_pAnalogValue[code];
+			state.m_pAnalogValue[code] = 0;
+			state.m_pAnalogDelta[code] = -oldValue;
+			if ( oldValue ) PostEvent( IE_AnalogValueChanged, m_nLastSampleTick, code, 0, -oldValue );
+		}
+		for ( int j = 0; j < JOYSTICK_MAX_BUTTON_COUNT; ++j )
+			JoystickButtonEvent( JOYSTICK_BUTTON( i, j ), 0 );
+		for ( int j = 0; j < JOYSTICK_POV_BUTTON_COUNT; ++j )
+			JoystickButtonEvent( JOYSTICK_POV_BUTTON( i, j ), 0 );
+		for ( int j = 0; j < JOYSTICK_AXIS_BUTTON_COUNT; ++j )
+			JoystickButtonEvent( JOYSTICK_AXIS_BUTTON( i, j ), 0 );
+	}
+	m_nJoystickCount = 0;
+	m_bXController = false;
+	for ( int i = 0; i < count; ++i )
+	{
+		io_service_t device = controllers[i];
 		JoystickInfo_t &info = m_pJoystickInfo[m_nJoystickCount];
+		info = JoystickInfo_t();
 		info.m_pParent = this;
-		info.m_bRemoved = false;
-		info.m_Interface = NULL;
-		info.m_FFInterface = 0;
-		info.m_nButtonCount = 0;
-		info.m_nFlags = 0;
-		info.m_nAxisFlags = 0;
-		info.m_bXBoxRumbleEnabled = false;
-
-        // grab the device record
-        if ( !HIDBuildDevice( ioHIDDeviceObject, info ) )
-            continue;
-		
-        if ( FFIsForceFeedback(ioHIDDeviceObject) == FF_OK )
-		{
-            FFCreateDevice(ioHIDDeviceObject,&info.m_FFInterface);;
-        } 
-		else 
-		{
-            info.m_FFInterface = 0;
-        }
-		
 		info.m_nDeviceId = m_nJoystickCount;
-		info.m_nLastPolledButtons = 0;
-		info.m_nLastPolledAxisButtons = 0;
-		info.m_nLastPolledPOVState = 0;
-		memset( info.m_pLastPolledAxes, 0, sizeof(info.m_pLastPolledAxes) );
-
-		EnableJoystickInput( m_nJoystickCount, true );
-		++m_nJoystickCount;		
-    }
-
-    result = IOObjectRelease(hidObjectIterator);
+		if ( HIDCreateOpenDeviceInterface( device, info ) )
+		{
+			info.m_HIDService = device;
+			if ( HIDNumber( properties[i], CFSTR(kIOHIDVendorIDKey) ) == 0x045e )
+				m_bXController = true;
+			HIDGetCollectionElements( properties[i], info );
+			HIDSortJoystickButtons( info );
+			if ( FFIsForceFeedback( device ) == FF_OK )
+				FFCreateDevice( device, &info.m_FFInterface );
+			EnableJoystickInput( m_nJoystickCount, true );
+			++m_nJoystickCount;
+		}
+		else
+			IOObjectRelease( device );
+		CFRelease( properties[i] );
+	}
 }
 
 void HIDReportErrorNum(char *strError, long numError)
@@ -119,38 +218,6 @@ void CInputSystem::HIDSortJoystickButtons( JoystickInfo_t &info )
 	qsort( info.m_Buttons, info.m_nButtonCount, sizeof(info.m_Buttons[0]), ButtonSort );
 }
 
-
-bool CInputSystem::HIDBuildDevice( io_object_t ioHIDDeviceObject, JoystickInfo_t &info )
-{
-	CFMutableDictionaryRef hidProperties = 0;
-	kern_return_t result = IORegistryEntryCreateCFProperties( ioHIDDeviceObject, &hidProperties, kCFAllocatorDefault, kNilOptions);
-	if ((result == KERN_SUCCESS) && hidProperties) 
-	{
-		if ( HIDCreateOpenDeviceInterface( ioHIDDeviceObject, info ) ) 
-		{
-			HIDGetDeviceInfo( ioHIDDeviceObject, hidProperties, info ); 
-			HIDGetCollectionElements( hidProperties, info );
-			HIDSortJoystickButtons( info );
-		} 
-		else 
-			return false;
-
-		CFRelease(hidProperties);
-	} 
-	else
-		return false;
-	
-	// Filter device list to non-keyboard/mouse stuff 
-	if ( info.usagePage != kHIDPage_GenericDesktop ||
-		( ( info.usage != kHIDUsage_GD_Joystick &&
-		  info.usage != kHIDUsage_GD_GamePad &&
-		  info.usage != kHIDUsage_GD_MultiAxisController ) ) ) 
-	{
-		HIDDisposeDevice( info );
-		return false;
-	}
-	return true;
-}
 
 static void HIDRemovalCallback(void *target, IOReturn result, void *refcon, void *sender)
 {
@@ -191,93 +258,15 @@ bool CInputSystem::HIDCreateOpenDeviceInterface( io_object_t hidDevice, Joystick
         if ( result != kIOReturnSuccess )
 		{
             HIDReportErrorNum("Failed to open pDevice->interface via open.", result);
+			(*info.m_Interface)->Release( info.m_Interface );
+			info.m_Interface = nullptr;
 		}
         else
 		{
             (*info.m_Interface)->setRemovalCallback( info.m_Interface, HIDRemovalCallback, &info, this );
 		}
     }
-    return result == kIOReturnSuccess;
-}
-
-
-static void HIDTopLevelElementHandler(const void *value, void *parameter)
-{
-    CFTypeRef refCF = 0;
-    if (CFGetTypeID(value) != CFDictionaryGetTypeID())
-        return;
-	
-    refCF = CFDictionaryGetValue((CFDictionaryRef)value, CFSTR(kIOHIDElementUsagePageKey));
-    if ( !CFNumberGetValue((CFNumberRef)refCF, kCFNumberLongType, &((CInputSystem::JoystickInfo_t *) parameter)->usagePage) )
-        DevMsg( 1, "HIDTopLevelElementHandler CFNumberGetValue error retrieving pDevice->usagePage." );
-	
-    refCF = CFDictionaryGetValue((CFDictionaryRef)value, CFSTR(kIOHIDElementUsageKey));
-    if ( !CFNumberGetValue((CFNumberRef)refCF, kCFNumberLongType, &((CInputSystem::JoystickInfo_t *) parameter)->usage) )
-        DevMsg( 1, "HIDTopLevelElementHandler CFNumberGetValue error retrieving pDevice->usage." );
-}
-
-
-void CInputSystem::HIDGetDeviceInfo( io_object_t hidDevice, CFMutableDictionaryRef hidProperties, JoystickInfo_t &info )
-{
-    CFMutableDictionaryRef usbProperties = 0;
-    io_registry_entry_t parent1, parent2;
-	
-    if ((KERN_SUCCESS == IORegistryEntryGetParentEntry(hidDevice, kIOServicePlane, &parent1))
-        && (KERN_SUCCESS == IORegistryEntryGetParentEntry(parent1, kIOServicePlane, &parent2))
-        && (KERN_SUCCESS == IORegistryEntryCreateCFProperties(parent2, &usbProperties, kCFAllocatorDefault, kNilOptions))) 
-	{
-		if ( usbProperties ) 
-		{
-			CFTypeRef refCF = 0;
-
-			long vendorid = 0;
-			long productid = 0;
-			refCF = CFDictionaryGetValue((CFDictionaryRef)hidProperties, CFSTR(kIOHIDVendorIDKey) );
-			if (refCF)
-				CFNumberGetValue((CFNumberRef)refCF, kCFNumberLongType, &vendorid );
-			refCF = CFDictionaryGetValue((CFDictionaryRef)hidProperties, CFSTR(kIOHIDProductIDKey) );
-			if (refCF)
-				CFNumberGetValue((CFNumberRef)refCF, kCFNumberLongType, &productid );
-				
-			if ( vendorid == 0x045e )
-			{
-				m_bXController = true; // microsoft gamepad, lets call it a 360 controller
-			}
-			
-			/* get usage page and usage */
-			refCF = CFDictionaryGetValue((CFDictionaryRef)hidProperties, CFSTR(kIOHIDPrimaryUsagePageKey) );
-			if (refCF) 
-			{
-				if ( !CFNumberGetValue((CFNumberRef)refCF, kCFNumberLongType, &info.usagePage ) )
-					DevMsg( 1, "CInputSystem::HIDGetDeviceInfo error retrieving pDevice->usagePage." );
-				
-				refCF =	CFDictionaryGetValue((CFDictionaryRef)hidProperties, CFSTR(kIOHIDPrimaryUsageKey));
-				if (refCF)
-					if (!CFNumberGetValue((CFNumberRef)refCF, kCFNumberLongType, &info.usage))
-						DevMsg( 1, "CInputSystem::HIDGetDeviceInfo error retrieving pDevice->usage." );
-			}
-			
-			if (NULL == refCF) 					
-			{        
-				CFTypeRef refCFTopElement = 0;
-				refCFTopElement = CFDictionaryGetValue( (CFDictionaryRef)hidProperties, CFSTR(kIOHIDElementKey) );
-				{
-					CFRange range = { 0, CFArrayGetCount((CFArrayRef)refCFTopElement) };
-					CFArrayApplyFunction( (CFArrayRef)refCFTopElement, range, HIDTopLevelElementHandler, &info );
-				}
-			}
-		
-	
-			CFRelease( usbProperties );
-		} 
-		else
-			DevMsg( 1, "CInputSystem::HIDGetDeviceInfo IORegistryEntryCreateCFProperties failed to create usbProperties." );
-		
-		if (kIOReturnSuccess != IOObjectRelease(parent2) )
-			DevMsg( 1, "CInputSystem::HIDGetDeviceInfo IOObjectRelease error with parent2." );
-		if (kIOReturnSuccess != IOObjectRelease(parent1))
-			DevMsg( 1, "CInputSystem::HIDGetDeviceInfo IOObjectRelease error with parent1." );
-	}
+    return info.m_Interface != nullptr && result == kIOReturnSuccess;
 }
 
 
@@ -459,6 +448,7 @@ void CInputSystem::HIDDisposeDevice( JoystickInfo_t &info )
 	}
 	
 	result = (*info.m_Interface)->Release( info.m_Interface );
+	IOObjectRelease( info.m_HIDService );
 	if ( kIOReturnSuccess != result )
 	{
 		HIDReportErrorNum( "Failed to release IOHIDDeviceInterface.", result );

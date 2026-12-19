@@ -4,6 +4,8 @@
 #include <algorithm>
 #include <cmath>
 #include <vector>
+#include <mutex>
+#include <unordered_map>
 #include "vgui_surfacelib/osxfont.h"
 #include "vgui/ISurface.h"
 #include "fonteffects.h"
@@ -60,11 +62,23 @@ bool RegisterCoreTextFont(const void *bytes, size_t size)
     if (error) CFRelease(error);
     return result;
 }
+// Keep metrics local to the sized, styled font. Long console sessions can
+// produce arbitrarily many different runs, so bound both tables.
+struct COSXFont::MetricsCache
+{
+    struct ABC { int a, b, c; };
+    struct Kerned { float wide, a, c; };
+    std::mutex mutex;
+    std::unordered_map<uint32_t, ABC> glyphs;
+    std::unordered_map<uint64_t, Kerned> runs;
+};
+
 COSXFont::COSXFont() = default;
 COSXFont::~COSXFont() { if (m_Font) CFRelease(m_Font); }
 bool COSXFont::Create(const char *name, int tall, int weight, int blur, int scanlines, int flags)
 {
     if (m_Font) CFRelease(m_Font);
+    m_Cache.reset();
     m_Font = nullptr; m_szName = "";
     if (!name || !*name || tall <= 0 || tall > 512 || blur < 0 || blur > 32) return false;
     CFStringRef requested = CFStringCreateWithCString(nullptr, name, kCFStringEncodingUTF8);
@@ -90,6 +104,7 @@ bool COSXFont::Create(const char *name, int tall, int weight, int blur, int scan
         CTFontRef sized = CTFontCreateCopyWithAttributes(font, tall * CTFontGetSize(font) / units, nullptr, nullptr);
         CFRelease(font); font = sized;
     }
+    m_Cache.reset(new MetricsCache);
     m_Font = font; m_szName = name;
     m_iTall = tall; m_iWeight = weight; m_iFlags = flags;
     m_bAntiAliased = (flags & vgui::ISurface::FONTFLAG_ANTIALIAS) != 0;
@@ -117,6 +132,14 @@ void COSXFont::GetCharABCWidths(int ch, int &a, int &b, int &c)
     a = b = c = 0;
     if (!m_Font) return;
     uint32_t scalar = Scalar(ch);
+    std::lock_guard<std::mutex> lock(m_Cache->mutex);
+    auto &glyphs = m_Cache->glyphs;
+    auto it = glyphs.find(scalar);
+    if (it != glyphs.end())
+    {
+        a = it->second.a; b = it->second.b; c = it->second.c;
+        return;
+    }
     CTLineRef line = Line(static_cast<CTFontRef>(m_Font), &scalar, 1);
     if (!line) return;
     CGRect bounds = CTLineGetBoundsWithOptions(line, kCTLineBoundsUseGlyphPathBounds);
@@ -127,9 +150,24 @@ void COSXFont::GetCharABCWidths(int ch, int &a, int &b, int &c)
     if (m_bUnderlined) { a = std::min(a, 0); b = std::max(b, static_cast<int>(std::ceil(advance)) - a); }
     c = static_cast<int>(std::ceil(advance)) - a - b;
     CFRelease(line);
+    if (glyphs.size() >= 2048) glyphs.clear();
+    glyphs.emplace(scalar, MetricsCache::ABC{a, b, c});
 }
 void COSXFont::GetKernedCharWidth(wchar_t ch, wchar_t before, wchar_t after, float &wide, float &a, float &c)
 {
+    // Each Unicode scalar fits in 21 bits. Include both neighbours because
+    // kerning depends on the surrounding characters.
+    const uint64_t key = Scalar(ch) | (uint64_t(Scalar(before)) << 21) | (uint64_t(Scalar(after)) << 42);
+    if (m_Cache)
+    {
+        std::lock_guard<std::mutex> lock(m_Cache->mutex);
+        auto it = m_Cache->runs.find(key);
+        if (it != m_Cache->runs.end())
+        {
+            wide = it->second.wide; a = it->second.a; c = it->second.c;
+            return;
+        }
+    }
     int ia, ib, ic;
     GetCharABCWidths(ch, ia, ib, ic);
     a = ia; c = ic; wide = ia + ib + ic;
@@ -144,6 +182,10 @@ void COSXFont::GetKernedCharWidth(wchar_t ch, wchar_t before, wchar_t after, flo
     CFIndex end = begin + (Scalar(ch) > 0xffff ? 2 : 1);
     wide = CTLineGetOffsetForStringIndex(line, end, nullptr) - CTLineGetOffsetForStringIndex(line, begin, nullptr);
     CFRelease(line);
+    std::lock_guard<std::mutex> lock(m_Cache->mutex);
+    auto &runs = m_Cache->runs;
+    if (runs.size() >= 8192) runs.clear();
+    runs.emplace(key, MetricsCache::Kerned{wide, a, c});
 }
 void COSXFont::GetCharRGBA(wchar_t ch, int width, int height, unsigned char *rgba)
 {

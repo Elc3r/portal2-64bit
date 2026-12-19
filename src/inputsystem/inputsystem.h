@@ -217,8 +217,7 @@ public:
 #elif defined(OSX)
 		FFDeviceObjectReference m_FFInterface;
 		IOHIDDeviceInterface **m_Interface;
-		long usage;  // from IOUSBHID Parser.h
-		long usagePage;  // from IOUSBHID Parser.h
+		io_service_t m_HIDService;
 		CInputSystem *m_pParent;
 		bool m_bRemoved;
 		bool m_bXBoxRumbleEnabled;
@@ -473,10 +472,14 @@ private:
 	// Poll input state for different OSes.
 #elif defined( PLATFORM_OSX )
 	void PollInputState_OSX();
+	void ShutdownJoysticks();
+	void RefreshJoysticks();
+	IONotificationPortRef m_HIDPort = nullptr;
+	io_iterator_t m_HIDAdded = IO_OBJECT_NULL;
+	io_iterator_t m_HIDRemoved = IO_OBJECT_NULL;
+	bool m_bHIDChanged = false;
 	void HIDGetElementInfo( CFTypeRef refElement, OSXInputValue_t &input );
-	bool HIDBuildDevice( io_object_t ioHIDDeviceObject, JoystickInfo_t &info );
 	bool HIDCreateOpenDeviceInterface( io_object_t hidDevice, JoystickInfo_t &info );
-	void HIDGetDeviceInfo( io_object_t hidDevice, CFMutableDictionaryRef hidProperties, JoystickInfo_t &info );
 	void HIDGetElements( CFTypeRef refElementCurrent, JoystickInfo_t &info );
 	void HIDGetCollectionElements( CFMutableDictionaryRef deviceProperties, JoystickInfo_t &info );
 	void HIDDisposeDevice( JoystickInfo_t &info );

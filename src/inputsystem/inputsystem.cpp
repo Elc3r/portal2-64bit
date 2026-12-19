@@ -272,6 +272,9 @@ void CInputSystem::SetPS3CellPadNoDataHook( BCellPadNoDataHook_t hookFunc )
 //-----------------------------------------------------------------------------
 void CInputSystem::Shutdown()
 {
+#if defined( PLATFORM_OSX )
+	ShutdownJoysticks();
+#endif
 #if !defined( POSIX )
 	if ( m_hEvent != NULL )
 	{
@@ -943,6 +946,13 @@ void CInputSystem::PollInputState()
 	InputState_t &queuedState = m_InputState[ INPUT_STATE_QUEUED ];
 	CopyInputState( &m_InputState[ INPUT_STATE_CURRENT ], queuedState, true );
 
+#if defined( PLATFORM_OSX )
+	if ( m_bHIDChanged )
+	{
+		RefreshJoysticks();
+		joy_xcontroller_found.SetValue( m_bXController ? 1 : 0 );
+	}
+#endif
 	FindNewDevices();
 
 	// Sample the joystick
@@ -1045,7 +1055,7 @@ void CInputSystem::FindNewDevices( void )
 						bFound = true;
 				} 
 			}
-#else
+#elif !defined( PLATFORM_OSX )
 			InitializeJoysticks();
 #endif
 			if ( bFound )

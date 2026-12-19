@@ -3,6 +3,7 @@
 #define OSXFONT_CORETEXT_H
 #include "tier1/utlstring.h"
 #include <stddef.h>
+#include <memory>
 
 bool RegisterCoreTextFont(const void *data, size_t size);
 
@@ -34,6 +35,8 @@ protected:
     int m_iHeight = 0, m_iMaxCharWidth = 0, m_iAscent = 0, m_iDescent = 0;
     int m_iScanLines = 0, m_iBlur = 0;
 private:
+    struct MetricsCache;
+    std::unique_ptr<MetricsCache> m_Cache;
     const void *m_Font = nullptr; // CTFontRef; keep Apple SDK types out of shared headers.
 };
 #endif
