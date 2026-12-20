@@ -7,7 +7,8 @@ parts with code from other Source engine projects and leaks, plus work based
 on the original Mac game.
 
 - This port uses engine code from
-  [nillerusr/source-engine](https://github.com/nillerusr/source-engine).
+  [nillerusr/source-engine](https://github.com/nillerusr/source-engine) and
+  [Elc3r/source-engine](https://github.com/Elc3r/source-engine).
   See the [FFmpeg implementation references](src/devtools/valve_avi_ffmpeg_reference.json)
   for the video code.
 - [`unitlib.cpp`](https://github.com/nillerusr/source-engine/blob/ed8209cc35c61fbd8ddff8480962a01c981eef2f/unitlib/unitlib.cpp)

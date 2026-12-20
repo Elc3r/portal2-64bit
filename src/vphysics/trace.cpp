@@ -385,9 +385,7 @@ public:
 	}
 
 	// VPHYSICS_REFERENCE_CHECKED: CTraceIVP::SetLedge @ 0x0003fab0.
-	// Reference: portal2-osx32-vphysics (RECONSTRUCTION.md); decompilation/xrefs.
-	// Coverage: leafmap hint and two-triangle cache; imported support-map helpers.
-	// Verification: Debug/Release regressions passed; full FP parity unproven.
+	// Leafmap hint and two-triangle cache; imported support-map helpers.
 	void SetLedge( const IVP_Compact_Ledge *pLedge, int leafIndex = -1 )
 	{
 		m_pLedge = pLedge;
@@ -1138,9 +1136,7 @@ private:
 };
 
 // VPHYSICS_RECONSTRUCTED: CTraceSolverAABBTree::DoSweep @ 0x0003f800.
-// Reference: portal2-osx32-vphysics (RECONSTRUCTION.md); decompilation/assembly.
-// Coverage: ordered broadphase, independent candidate flag and ray shortening.
-// Verification: Debug/Release regressions passed; no live i386 parity test.
+// Ordered broadphase, independent candidate flag and ray shortening.
 void CTraceSolverAABBTree::DoSweep()
 {
 	for ( int i = 0; i < m_pTree->m_nodes.Count(); ++i )
@@ -1403,9 +1399,7 @@ void CTraceSolverSweptObject::DoSweep( void )
 }
 
 // VPHYSICS_RECONSTRUCTED: CPhysicsTrace::SweepBoxAxisAlignedIVP @ 0x00039870.
-// Reference: portal2-osx32-vphysics (RECONSTRUCTION.md); decompilation/assembly.
-// Coverage: root rejection, world-space sweep, trace finalization and bool contract.
-// Verification: Debug/Release regressions passed; no live i386 parity test.
+// Root rejection, world-space sweep, trace finalization and bool contract.
 bool CPhysicsTrace::SweepBoxAxisAlignedIVP( const Ray_t &ray, const CPhysCollide *pCollide,
 	const CPhysCollideAABBTree *pTree, trace_t *ptr )
 {
@@ -1544,9 +1538,7 @@ inline void VectorNormalize_FastLowPrecision( Vector &a )
 #endif
 
 // VPHYSICS_REFERENCE_CHECKED: CTraceSolver::SweepSingleConvex @ 0x0003a420.
-// Reference: portal2-osx32-vphysics (RECONSTRUCTION.md); decompilation/assembly.
-// Coverage: imported GJK with original success/distance distinction in mesh branch.
-// Verification: Debug/Release regressions passed; full FP parity unproven.
+// Imported GJK with original success/distance distinction in mesh branch.
 bool CTraceSolver::SweepSingleConvex( void )
 {
 	VPROF("TraceSolver::SweepSingleConvex");
@@ -2388,9 +2380,7 @@ float simplex_t::ClipRayToTriangle( const Vector &dir, float epsilon )
 // and then re-expand it to a tetrahedron using the support point normal to the triangle (away from the origin)
 // iterate until no new points can be found.  That's the surface of the sum.
 // VPHYSICS_RECONSTRUCTED: CTraceSolver::SolveMeshIntersection @ 0x0003bc10.
-// Reference: portal2-osx32-vphysics (RECONSTRUCTION.md); decompilation/assembly.
-// Coverage: separate success and distance; retains imported support/clipping helpers.
-// Verification: Debug/Release regressions passed; full FP parity unproven.
+// Separate success and distance; retains imported support/clipping helpers.
 bool CTraceSolver::SolveMeshIntersection( simplex_t &simplex, float *pDistance )
 {
 	Vector tmp;
@@ -2459,10 +2449,8 @@ static const Vector g_ypos(0,1,0), g_yneg(0,-1,0);
 static const Vector g_zpos(0,0,1), g_zneg(0,0,-1);
 
 // VPHYSICS_RECONSTRUCTED: CPhysCollideAABBTree::Init @ 0x00039340.
-// Reference: portal2-osx32-vphysics (RECONSTRUCTION.md); decompilation/assembly.
-// Coverage: left-first terminal order, support bounds and fixed 1/32-unit padding.
+// Left-first terminal order, support bounds and fixed 1/32-unit padding.
 // Native adaptation: growable traversal stack instead of the original 512 slots.
-// Verification: Debug/Release regressions passed; support-map FP parity unproven.
 void CPhysCollideAABBTree::Init( const CPhysCollide *pCollide )
 {
 	const IVP_Compact_Ledgetree_Node *pNode = pCollide->GetCompactSurface()->get_compact_ledge_tree_root();
@@ -2508,9 +2496,7 @@ void CPhysCollideAABBTree::Init( const CPhysCollide *pCollide )
 }
 
 // VPHYSICS_RECONSTRUCTED: Trace_CreateAABBTree @ 0x00039750.
-// Reference: portal2-osx32-vphysics (RECONSTRUCTION.md); decompilation/assembly.
-// Coverage: compact-surface gate, aligned native allocation and initialization.
-// Verification: Debug/Release regressions passed; no live i386 parity test.
+// Compact-surface gate, aligned native allocation and initialization.
 CPhysCollideAABBTree *Trace_CreateAABBTree( const CPhysCollide *pCollide )
 {
 	if ( !pCollide || !pCollide->GetCompactSurface() )
@@ -2524,9 +2510,7 @@ CPhysCollideAABBTree *Trace_CreateAABBTree( const CPhysCollide *pCollide )
 }
 
 // VPHYSICS_RECONSTRUCTED: Trace_DestroyAABBTree @ 0x000397e0.
-// Reference: portal2-osx32-vphysics (RECONSTRUCTION.md); decompilation/xrefs.
-// Coverage: free owned bounds/vector/tree without dereferencing borrowed ledges.
-// Verification: Debug/Release regressions passed; no live i386 parity test.
+// Free owned bounds/vector/tree without dereferencing borrowed ledges.
 void Trace_DestroyAABBTree( CPhysCollideAABBTree *pTree )
 {
 	if ( pTree )

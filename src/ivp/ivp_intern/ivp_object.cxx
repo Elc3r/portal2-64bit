@@ -302,10 +302,7 @@ void IVP_Real_Object::update_exact_mindist_events_of_object() {
 }
 
 // VPHYSICS_RECONSTRUCTED: IVP_Real_Object::disable_simulation_list @ 0x00083660.
-// Reference: portal2-osx32-vphysics (see vphysics/RECONSTRUCTION.md).
-// Evidence: Ghidra decompilation and reference double at 0x000e6078.
-// Coverage: silent contact removal, calm references and batched unit evaluation.
-// Verification: Debug/Release IVP batch, constraint and contact tests.
+// Silent contact removal, calm references and batched unit evaluation.
 void IVP_Real_Object::disable_simulation_list(IVP_Environment *env, IVP_Real_Object **objects, int count)
 {
     const int capacity = 256;

@@ -210,10 +210,7 @@ public:
 	}
 
 	// VPHYSICS_RECONSTRUCTED: CPredictedPlayerController::GetShadowPosition @ 0x0002cda0.
-	// Reference: portal2-osx32-vphysics (see vphysics/RECONSTRUCTION.md).
-	// Evidence: Ghidra decompilation and caller references.
-	// Coverage: Read the object snapshot during replay.
-	// Verification: x86_64 Debug and Release module tests. See reconstruction notes for limits.
+	// Read the object snapshot during replay.
 	int GetShadowPosition( Vector *position, QAngle *angles )
 	{
 		if ( Replaying() )
@@ -412,10 +409,7 @@ int CPlayerController::TryTeleportObject( void )
 }
 
 // VPHYSICS_RECONSTRUCTED: CPredictedPlayerController::StepUp @ 0x0002cea0.
-// Reference: portal2-osx32-vphysics (see vphysics/RECONSTRUCTION.md).
-// Evidence: Ghidra decompilation and caller references.
-// Coverage: Move the replay position without changing the IVP core.
-// Verification: x86_64 Debug and Release module tests. See reconstruction notes for limits.
+// Move the replay position without changing the IVP core.
 void CPlayerController::StepUp( float height )
 {
 	if ( Replaying() )
@@ -539,10 +533,7 @@ void ResetPlayerPrediction( IPhysicsPlayerController *player )
 }
 
 // VPHYSICS_RECONSTRUCTED: CPredictedPlayerController::DoneReferencingPreviousCommands @ 0x0002c890.
-// Reference: portal2-osx32-vphysics (see vphysics/RECONSTRUCTION.md).
-// Evidence: Ghidra decompilation and caller references.
-// Coverage: Shared sentinel-aware history pruning.
-// Verification: x86_64 Debug and Release module tests. See reconstruction notes for limits.
+// Shared sentinel-aware history pruning.
 void PrunePlayerPrediction( IPhysicsPlayerController *player, int command )
 {
 	static_cast<CPlayerController *>( player )->prediction->Prune( command );
@@ -564,10 +555,7 @@ void PlayerPredictionCommand( IPhysicsPlayerController *player, int command, boo
 }
 
 // VPHYSICS_RECONSTRUCTED: CPredictedPlayerController::OnPredictionCommandChanged @ 0x0002b6b0.
-// Reference: portal2-osx32-vphysics (see vphysics/RECONSTRUCTION.md).
-// Evidence: Ghidra decompilation and caller references.
-// Coverage: Player targets, flags, ground, speeds and impulse history.
-// Verification: x86_64 Debug and Release module tests. See reconstruction notes for limits.
+// Player targets, flags, ground, speeds and impulse history.
 void CPlayerController::ChangeCommand( int command, bool fresh )
 {
 	PlayerPrediction &p = *prediction;
@@ -620,10 +608,7 @@ void ReplayPlayer( IPhysicsPlayerController *player, float dt )
 }
 
 // VPHYSICS_RECONSTRUCTED: CPredictedPlayerController::Prediction_Resimulate @ 0x0002c100.
-// Reference: portal2-osx32-vphysics (see vphysics/RECONSTRUCTION.md).
-// Evidence: Ghidra decompilation and caller references.
-// Coverage: Recorded contacts, ground, controller response and teleport. See limits.
-// Verification: x86_64 Debug and Release module tests. See reconstruction notes for limits.
+// Recorded contacts, ground, controller response and teleport. See limits.
 void CPlayerController::Resimulate( float dt )
 {
 	if ( !Replaying() || prediction->index < 0 || dt <= 0 )
@@ -689,10 +674,7 @@ void CPlayerController::Resimulate( float dt )
 }
 
 // VPHYSICS_RECONSTRUCTED: CPredictedPlayerController::do_simulation_controller @ 0x0002c020.
-// Reference: portal2-osx32-vphysics (see vphysics/RECONSTRUCTION.md).
-// Evidence: Ghidra decompilation and caller references.
-// Coverage: Record gravity and order around the existing player controller.
-// Verification: x86_64 Debug and Release module tests. See reconstruction notes for limits.
+// Record gravity and order around the existing player controller.
 void CPlayerController::do_simulation_controller( IVP_Event_Sim *es,IVP_U_Vector<IVP_Core> *)
 {
 	if ( prediction )
@@ -868,10 +850,7 @@ void CPlayerController::SetEventHandler( IPhysicsPlayerControllerEvent *handler 
 }
 
 // VPHYSICS_RECONSTRUCTED: CPredictedPlayerController::Update @ 0x0002c9f0.
-// Reference: portal2-osx32-vphysics (see vphysics/RECONSTRUCTION.md).
-// Evidence: Ghidra decompilation and caller references.
-// Coverage: Replay input and local ground target without waking the live body.
-// Verification: x86_64 Debug and Release module tests. See reconstruction notes for limits.
+// Replay input and local ground target without waking the live body.
 void CPlayerController::Update( const Vector& position, const Vector& velocity, float secondsToArrival, bool onground, IPhysicsObject *ground )
 {
 	if ( Replaying() )
@@ -953,10 +932,7 @@ void CPlayerController::Update( const Vector& position, const Vector& velocity, 
 }
 
 // VPHYSICS_RECONSTRUCTED: CPredictedPlayerController::MaxSpeed @ 0x0002ccd0.
-// Reference: portal2-osx32-vphysics (see vphysics/RECONSTRUCTION.md).
-// Evidence: Ghidra decompilation and caller references.
-// Coverage: Save the requested replay speed.
-// Verification: x86_64 Debug and Release module tests. See reconstruction notes for limits.
+// Save the requested replay speed.
 void CPlayerController::MaxSpeed( const Vector &velocity )
 {
 	if ( Replaying() )
@@ -988,10 +964,7 @@ void CPlayerController::MaxSpeed( const Vector &velocity )
 
 
 // VPHYSICS_RECONSTRUCTED: CPredictedPlayerController::GetShadowVelocity @ 0x0002d000.
-// Reference: portal2-osx32-vphysics (see vphysics/RECONSTRUCTION.md).
-// Evidence: Ghidra decompilation and caller references.
-// Coverage: Read linear velocity from the replay state.
-// Verification: x86_64 Debug and Release module tests. See reconstruction notes for limits.
+// Read linear velocity from the replay state.
 void CPlayerController::GetShadowVelocity( Vector *velocity )
 {
 	if ( Replaying() )
@@ -1016,10 +989,7 @@ void CPlayerController::GetShadowVelocity( Vector *velocity )
 
 
 // VPHYSICS_RECONSTRUCTED: CPlayerController::GetContactState @ 0x0002b580.
-// Reference: portal2-osx32-vphysics (see RECONSTRUCTION.md).
-// Evidence: Ghidra decompilation and targeted assembly checks.
-// Coverage: friction traversal, contact filters and both independent result bits.
-// Verification: Debug/Release real-IVP regressions; see RECONSTRUCTION.md.
+// Friction traversal, contact filters and both independent result bits.
 uint32 CPlayerController::GetContactState(uint16 nGameFlags)
 {
     IVP_Real_Object *pivp = m_pObject->GetObject();

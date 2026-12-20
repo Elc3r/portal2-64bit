@@ -33,10 +33,8 @@ VPC publishes the executable to `../game`, engine libraries to `../game/bin`
 and game libraries to `../game/portal2/bin`. **Keep this development directory
 separate from Steam.** Debug and Release publish to the same directory.
 
-The runtime is now the top-level `game/` inside the checkout. The game source
-code is in `src/game/`. When upgrading from the old layout, copy any local
-runtime data you need from the directory beside the checkout. Regenerate the
-Xcode project before building. Git ignores local game files, so back up saves
+The local runtime lives in the top-level `game/` directory, and the game source
+code is in `src/game/`. Git ignores local game files, so back up any saves
 before cleaning ignored files or deleting the checkout.
 
 ## Steam installation
@@ -80,9 +78,7 @@ To revert, restore the backed-up files and remove only the added libraries.
 For local play, copy the Steam data into `../game`, including `platform`,
 `update`, `portal2`, both DLCs and language directories. Exclude the launch
 files and all bin directories. The game uses the original search paths and
-Steam account. Local runs can sync settings with Steam Cloud. Previous
-development saves under `build/macos/Release/userdata/SAVE` can be copied into
-`../game/portal2/SAVE` without overwriting existing saves.
+Steam account, and local runs can sync settings with Steam Cloud.
 
 ```sh
 python3 devtools/build_portal2_macos.py --run

@@ -636,19 +636,13 @@ void IVP_Standard_Gravity_Controller::set_standard_gravity(IVP_U_Point *gravity)
 }
 
 // VPHYSICS_RECONSTRUCTED: IVP_Standard_Gravity_Controller::set_alternate_gravity @ 0x000880a0.
-// Reference: portal2-osx32-vphysics (see vphysics/RECONSTRUCTION.md).
-// Evidence: Ghidra decompilation and original Mach-O symbols.
-// Coverage: store the second vector on the existing controller.
-// Verification: Debug/Release IVP tests and Release ragdoll probe.
+// Store the second vector on the existing controller.
 void IVP_Standard_Gravity_Controller::set_alternate_gravity(IVP_U_Point *gravity) {
     alternate_grav_vec.set(gravity);
 }
 
 // VPHYSICS_RECONSTRUCTED: IVP_Standard_Gravity_Controller::do_simulation_controller @ 0x000880d0.
-// Reference: portal2-osx32-vphysics (see vphysics/RECONSTRUCTION.md).
-// Evidence: Ghidra decompilation and original Mach-O symbols.
-// Coverage: select gravity per core after damping and pending pushes.
-// Verification: Debug/Release IVP tests and Release ragdoll probe.
+// Select gravity per core after damping and pending pushes.
 void IVP_Standard_Gravity_Controller::do_simulation_controller(IVP_Event_Sim *es,IVP_U_Vector<IVP_Core> *core_list) {
     int i;
     for(i=core_list->len()-1;i>=0;i--) {

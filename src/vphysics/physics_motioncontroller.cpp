@@ -101,10 +101,7 @@ public:
 	virtual void SetPriority( priority_t priority );
 
 	// VPHYSICS_RECONSTRUCTED: CPredictedPhysicsMotionController::Prediction_Resimulate @ 0x00021f50.
-	// Reference: portal2-osx32-vphysics (see vphysics/RECONSTRUCTION.md).
-	// Evidence: Ghidra decompilation and caller references.
-	// Coverage: Replay one target. Only global acceleration produces a velocity change.
-	// Verification: x86_64 Debug and Release module tests. See reconstruction notes for limits.
+	// Replay one target. Only global acceleration produces a velocity change.
 	friend void ReplayMotion( IPhysicsMotionController *, CPhysicsObject *, float );
 private:
 	IMotionEvent			*m_handler;
@@ -145,10 +142,7 @@ void ReplayMotion( IPhysicsMotionController *motion, CPhysicsObject *object, flo
 }
 
 // VPHYSICS_RECONSTRUCTED: CPredictedPhysicsMotionController::do_simulation_controller @ 0x00022080.
-// Reference: portal2-osx32-vphysics (see vphysics/RECONSTRUCTION.md).
-// Evidence: Ghidra decompilation and caller references.
-// Coverage: Record ordered motion targets around the existing IVP callback.
-// Verification: x86_64 Debug and Release module tests. See reconstruction notes for limits.
+// Record ordered motion targets around the existing IVP callback.
 void CPhysicsMotionController::do_simulation_controller(IVP_Event_Sim *event,IVP_U_Vector<IVP_Core> *core_list)
 {
 	if ( m_handler && core_list->len() && m_pVEnv->IsPredicted() )

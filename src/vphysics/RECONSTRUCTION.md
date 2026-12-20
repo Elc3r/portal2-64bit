@@ -1,8 +1,8 @@
-# Provenance of reconstructed Portal 2 physics functions
+# Reconstructed Portal 2 physics functions
 
-Keep the provenance comment immediately above each affected function definition.
-Do not mark an existing source implementation as reconstructed merely because
-its symbol was found or its interface was inventoried.
+Parts of Portal 2's `vphysics` were missing from the original source tree and
+reconstructed by inspecting the original 32-bit Mac binary in Ghidra and
+checking the assembly.
 
 ## Reference binary
 
@@ -12,36 +12,20 @@ Reference ID: `portal2-osx32-vphysics`.
 - SHA-256: `5d2ead0cb66de0adb6c42b6569eb97fb9e570c8225ab8f712bfda0e5395a229e`.
 - Mach-O UUID: `DB1FEF1C-1634-36EB-944C-D120631122F1`.
 
-Addresses in comments refer to this binary. They are evidence locations, not
-native pointers, offsets, or layout constants to copy into the 64-bit port.
-Preserve the existing copyright and license notices.
+Addresses in comments refer to this i386 binary as reference locations, not
+64-bit offsets or layout constants.
 
-## Comment format
+## Source markers
 
-Use `VPHYSICS_RECONSTRUCTED` for code derived from the reference binary and
-`VPHYSICS_REFERENCE_CHECKED` for an existing implementation subsequently
-compared with it. Both markers must identify the original function, address,
-reference ID, evidence, coverage, and verification state. For example:
+Functions derived from the reference binary are marked with
+`VPHYSICS_RECONSTRUCTED`, and existing implementations compared against it are
+marked with `VPHYSICS_REFERENCE_CHECKED`. Each marker notes the original symbol,
+address, scope, and any known differences.
 
-```cpp
-// VPHYSICS_RECONSTRUCTED: CPhysicsObject::SyncWith @ 0x00023800.
-// Reference: portal2-osx32-vphysics (see RECONSTRUCTION.md).
-// Evidence: Ghidra decompilation and targeted assembly checks.
-// Coverage: four enable states and the original getter/setter ordering.
-// Verification: CANDIDATE; not compiled or runtime-tested.
-```
-
-For partial implementations, explicitly list the omitted behavior or known
-differences. Static analysis, compilation, regression tests, and game probes
-are separate kinds of verification. Update the verification line when code is
-integrated and checked; a successful build alone does not establish parity
-with the original binary. Do not retain a `CANDIDATE` verification line after
-claiming that the implementation has been tested.
-
-Find all implementation markers with:
+Find all marked functions from the repository root with:
 
 ```sh
-rg -n 'VPHYSICS_(RECONSTRUCTED|REFERENCE_CHECKED):' vphysics
+rg -n 'VPHYSICS_(RECONSTRUCTED|REFERENCE_CHECKED):' src/vphysics src/ivp
 ```
 
 ## TraceBoxAA
@@ -72,8 +56,8 @@ byte offsets. Leaf enumeration grows dynamically instead of overflowing the
 original 512-slot scratch array. SIMD broadphase uses the existing
 `public/collisionutils.cpp` overload. The two-triangle support cache and
 indexed leafmap lookup use the existing native vertex-cache helpers. These
-adaptations do not assert bit-identical floating-point behavior of every
-imported helper, and other provisional physics extensions remain provisional.
+adaptations do not guarantee bit-identical floating-point results for every
+imported helper.
 
 ## Object state, player contacts and simulation timing
 

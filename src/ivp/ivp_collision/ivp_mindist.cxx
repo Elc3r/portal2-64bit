@@ -650,10 +650,7 @@ public:
 };
 
 // VPHYSICS_RECONSTRUCTED: IVP_Mindist_Manager::recheck_ov_element @ 0x0004e640.
-// Reference: portal2-osx32-vphysics (see vphysics/RECONSTRUCTION.md).
-// Evidence: Ghidra decompilation and original Mach-O symbols.
-// Coverage: only the collision hint checks before the normal game filter.
-// Verification: Debug/Release IVP tests and Release map probe.
+// Only the collision hint checks before the normal game filter.
 void IVP_Mindist_Manager::recheck_ov_element(IVP_Real_Object *object){
 
     IVP_Vector_of_OV_Elements_128 colliding_elements; // for recheck_ov_element

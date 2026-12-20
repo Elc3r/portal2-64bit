@@ -278,8 +278,7 @@ public:
 	const IVP_Compact_Surface		*GetCompactSurface() const { return m_pCompactSurface; }
 	virtual const collidemap_t *GetCollideMap() const { return m_pCollideMap; }
 	// VPHYSICS_RECONSTRUCTED: compact surface GetAABBTree @ 0x0000c030.
-	// Reference: portal2-osx32-vphysics (RECONSTRUCTION.md); decompilation/xrefs.
-	// Coverage: native owned cache pointer. Debug/Release trace regressions passed.
+	// Native owned cache pointer.
 	virtual const CPhysCollideAABBTree *GetAABBTree() const { return m_pAABBTree; }
 	void BuildAABBTree() { m_pAABBTree = Trace_CreateAABBTree( this ); }
 
@@ -445,9 +444,7 @@ void CPhysCollideMopp::OutputDebugInfo() const
 #endif
 
 // VPHYSICS_RECONSTRUCTED: CPhysCollideCompactSurface::SetLedgeIndex @ 0x00007a80.
-// Reference: portal2-osx32-vphysics (RECONSTRUCTION.md); decompilation and xrefs.
-// Coverage: terminal-node leafmap hint; native pointers, original free_0 byte.
-// Verification: Debug/Release regressions passed; no live i386 parity test.
+// Terminal-node leafmap hint; native pointers, original free_0 byte.
 void CPhysCollideCompactSurface::SetLedgeIndex( const IVP_Compact_Ledgetree_Node *pNode, const IVP_Compact_Ledge *pLedge, int index )
 {
 	if ( pNode->is_terminal() == IVP_TRUE )
@@ -461,9 +458,7 @@ void CPhysCollideCompactSurface::SetLedgeIndex( const IVP_Compact_Ledgetree_Node
 }
 
 // VPHYSICS_REFERENCE_CHECKED: InitCollideMap @ 0x00007af0.
-// Reference: portal2-osx32-vphysics (RECONSTRUCTION.md); decompilation and xrefs.
-// Coverage: retain imported leafmap builder, allow 64 ledges and set index hints.
-// Verification: Debug/Release regressions passed; leafmap FP parity unproven.
+// Retain imported leafmap builder, allow 64 ledges and set index hints.
 void CPhysCollideCompactSurface::InitCollideMap()
 {
 	m_pCollideMap = NULL;
@@ -568,10 +563,7 @@ unsigned int CPhysCollideCompactSurface::SerializeToBuffer( char *pDest, bool bS
 }
 
 // VPHYSICS_RECONSTRUCTED: CPhysCollideCompactSurface::GetSphereRadius @ 0x0000bfe0.
-// Reference: portal2-osx32-vphysics (see vphysics/RECONSTRUCTION.md).
-// Evidence: Ghidra decompilation and original Mach-O symbols.
-// Coverage: convert the stored IVP bounding radius to game units.
-// Verification: Debug/Release IVP tests and Release map probe.
+// Convert the stored IVP bounding radius to game units.
 float CPhysCollideCompactSurface::GetSphereRadius() const
 {
 	return ConvertDistanceToHL( m_pCompactSurface->upper_limit_radius );
@@ -1212,9 +1204,7 @@ CPhysCollide *CPhysicsCollision::ConvertConvexToCollide( CPhysConvex **pConvex, 
 }
 
 // VPHYSICS_REFERENCE_CHECKED: ConvertConvexToCollideParams @ 0x00009f70.
-// Reference: portal2-osx32-vphysics (RECONSTRUCTION.md); decompilation/xrefs.
-// Coverage: opt-in AABB cache and ownership, not other conversion extensions.
-// Verification: Debug/Release regressions passed; no live i386 parity test.
+// Opt-in AABB cache and ownership, not other conversion extensions.
 CPhysCollide *CPhysicsCollision::ConvertConvexToCollideParams( CPhysConvex **pConvex, int convexCount, const convertconvexparams_t &convertParams )
 {
 	if ( !convexCount || !pConvex )
@@ -1601,10 +1591,7 @@ void CPhysicsCollision::SetConvexGameData( CPhysConvex *pConvex, unsigned int ga
 
 
 // VPHYSICS_RECONSTRUCTED: CPhysicsCollision::TraceBoxAA @ 0x0000b000.
-// Reference: portal2-osx32-vphysics (see RECONSTRUCTION.md).
-// Evidence: independent Ghidra decompilation and targeted assembly checks.
-// Coverage: original tree dispatch and separate broadphase/trace-hit contracts.
-// Verification: Debug/Release regressions passed; no live i386 parity test.
+// Original tree dispatch and separate broadphase/trace-hit contracts.
 bool CPhysicsCollision::TraceBoxAA( const Ray_t &ray, const CPhysCollide *pCollide, trace_t *ptr )
 {
 	const CPhysCollideAABBTree *pTree = pCollide->GetAABBTree();
@@ -1695,10 +1682,7 @@ float CPhysicsCollision::CollideSurfaceArea( CPhysCollide *pCollide )
 
 
 // VPHYSICS_RECONSTRUCTED: CPhysicsCollision::VCollideCheck @ 0x0000b7a0.
-// Reference: portal2-osx32-vphysics (see vphysics/RECONSTRUCTION.md).
-// Evidence: Ghidra decompilation and scalar mask 0x06 at 0x0000b9c2.
-// Coverage: One diagnostic per solid lacking a map or complete vertex spans.
-// Verification: x86_64 Debug and Release module tests. See reconstruction notes.
+// One diagnostic per solid lacking a map or complete vertex spans.
 void CPhysicsCollision::VCollideCheck( vcollide_t *pVCollide, const char *pName )
 {
 	for ( int i = 0; i < pVCollide->solidCount; ++i )
@@ -1752,10 +1736,7 @@ void CPhysicsCollision::VCollideLoad( vcollide_t *pOutput, int solidCount, const
 }
 
 // VPHYSICS_RECONSTRUCTED: CPhysicsCollision::VCollideAllocUserData @ 0x0000b700.
-// Reference: portal2-osx32-vphysics (see RECONSTRUCTION.md).
-// Evidence: Ghidra decompilation and Mach-O g_pMemAlloc import.
-// Coverage: replace the previous allocation, including zero-size release.
-// Verification: Debug/Release lifecycle tests and Release ragdoll probe.
+// Replace the previous allocation, including zero-size release.
 void *CPhysicsCollision::VCollideAllocUserData( vcollide_t *pVCollide, size_t userDataSize )
 {
 	VCollideFreeUserData( pVCollide );
@@ -1766,10 +1747,7 @@ void *CPhysicsCollision::VCollideAllocUserData( vcollide_t *pVCollide, size_t us
 }
 
 // VPHYSICS_RECONSTRUCTED: CPhysicsCollision::VCollideFreeUserData @ 0x0000b760.
-// Reference: portal2-osx32-vphysics (see RECONSTRUCTION.md).
-// Evidence: Ghidra decompilation and Mach-O g_pMemAlloc import.
-// Coverage: free owned storage and clear the pointer.
-// Verification: Debug/Release lifecycle tests and Release ragdoll probe.
+// Free owned storage and clear the pointer.
 void CPhysicsCollision::VCollideFreeUserData( vcollide_t *pVCollide )
 {
 	if ( pVCollide->pUserData )
@@ -1778,10 +1756,7 @@ void CPhysicsCollision::VCollideFreeUserData( vcollide_t *pVCollide )
 }
 
 // VPHYSICS_RECONSTRUCTED: CPhysicsCollision::VCollideUnload @ 0x0000b670.
-// Reference: portal2-osx32-vphysics (see RECONSTRUCTION.md).
-// Evidence: Ghidra decompilation and vtable slot at 0x00119578.
-// Coverage: release user data first; retain existing solid and text cleanup.
-// Verification: Debug/Release lifecycle tests and Release ragdoll probe.
+// Release user data first; retain existing solid and text cleanup.
 void CPhysicsCollision::VCollideUnload( vcollide_t *pVCollide )
 {
 	VCollideFreeUserData( pVCollide );
@@ -1835,10 +1810,7 @@ void CPhysicsCollision::ThreadContextDestroy( IPhysicsCollision *pThreadContext 
 
 
 // VPHYSICS_RECONSTRUCTED: CPhysicsCollision::CollideGetRadius @ 0x0000b190.
-// Reference: portal2-osx32-vphysics (see vphysics/RECONSTRUCTION.md).
-// Evidence: Ghidra decompilation and original Mach-O symbols.
-// Coverage: dispatch to the concrete collision model.
-// Verification: Debug/Release IVP tests and Release map probe.
+// Dispatch to the concrete collision model.
 float CPhysicsCollision::CollideGetRadius( const CPhysCollide *pCollide )
 {
 	return pCollide->GetSphereRadius();

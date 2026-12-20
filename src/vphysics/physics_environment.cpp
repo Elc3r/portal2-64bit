@@ -1226,10 +1226,7 @@ void CPhysicsEnvironment::AddObject( IPhysicsObject *object )
 }
 
 // VPHYSICS_RECONSTRUCTED: CPhysicsEnvironment::SetPredicted @ 0x00016370.
-// Reference: portal2-osx32-vphysics (see vphysics/RECONSTRUCTION.md).
-// Evidence: Ghidra decompilation and caller references.
-// Coverage: Require an empty environment before changing prediction mode.
-// Verification: x86_64 Debug and Release module tests. See reconstruction notes for limits.
+// Require an empty environment before changing prediction mode.
 void CPhysicsEnvironment::SetPredicted( bool predicted )
 {
 	if ( m_objects.Count() || m_fluids.Count() || m_playerControllers.Count() )
@@ -1244,30 +1241,21 @@ void CPhysicsEnvironment::SetPredicted( bool predicted )
 }
 
 // VPHYSICS_RECONSTRUCTED: CPhysicsEnvironment::IsPredicted @ 0x000163b0.
-// Reference: portal2-osx32-vphysics (see vphysics/RECONSTRUCTION.md).
-// Evidence: Ghidra decompilation and caller references.
-// Coverage: Presence of native history storage selects prediction.
-// Verification: x86_64 Debug and Release module tests. See reconstruction notes for limits.
+// Presence of native history storage selects prediction.
 bool CPhysicsEnvironment::IsPredicted()
 {
 	return m_prediction != NULL;
 }
 
 // VPHYSICS_RECONSTRUCTED: CPhysicsEnvironment::GetPredictionCommandNum @ 0x000165f0.
-// Reference: portal2-osx32-vphysics (see vphysics/RECONSTRUCTION.md).
-// Evidence: Ghidra decompilation and caller references.
-// Coverage: Current command including the initial -1 sentinel.
-// Verification: x86_64 Debug and Release module tests. See reconstruction notes for limits.
+// Current command including the initial -1 sentinel.
 int CPhysicsEnvironment::GetPredictionCommandNum()
 {
 	return m_prediction ? m_prediction->current : -1;
 }
 
 // VPHYSICS_RECONSTRUCTED: CPhysicsEnvironment::SetPredictionCommandNum @ 0x000163c0.
-// Reference: portal2-osx32-vphysics (see vphysics/RECONSTRUCTION.md).
-// Evidence: Ghidra decompilation and caller references.
-// Coverage: New maximum vs rewind, with motion targets owned by the command.
-// Verification: x86_64 Debug and Release module tests. See reconstruction notes for limits.
+// New maximum vs rewind, with motion targets owned by the command.
 void CPhysicsEnvironment::SetPredictionCommandNum( int command )
 {
 	if ( !m_prediction )
@@ -1289,10 +1277,7 @@ void CPhysicsEnvironment::SetPredictionCommandNum( int command )
 }
 
 // VPHYSICS_RECONSTRUCTED: CPhysicsEnvironment::DoneReferencingPreviousCommands @ 0x00016600.
-// Reference: portal2-osx32-vphysics (see vphysics/RECONSTRUCTION.md).
-// Evidence: Ghidra decompilation and caller references.
-// Coverage: Prune only when a retained command exists.
-// Verification: x86_64 Debug and Release module tests. See reconstruction notes for limits.
+// Prune only when a retained command exists.
 void CPhysicsEnvironment::DoneReferencingPreviousCommands( int command )
 {
 	if ( !m_prediction )
@@ -1333,10 +1318,7 @@ void CPhysicsEnvironment::RegisterPlayer( IPhysicsPlayerController *player, CPhy
 }
 
 // VPHYSICS_RECONSTRUCTED: CPhysicsEnvironment::RestorePredictedSimulation @ 0x00016820.
-// Reference: portal2-osx32-vphysics (see vphysics/RECONSTRUCTION.md).
-// Evidence: Ghidra decompilation and caller references.
-// Coverage: Exact command time and ordered controller playback without stepping IVP.
-// Verification: x86_64 Debug and Release module tests. See reconstruction notes for limits.
+// Exact command time and ordered controller playback without stepping IVP.
 void CPhysicsEnvironment::RestorePredictedSimulation()
 {
 	if ( !m_prediction || !m_prediction->replay )
@@ -1457,10 +1439,7 @@ IVPhysicsDebugOverlay *CPhysicsEnvironment::GetDebugOverlay( void )
 
 
 // VPHYSICS_RECONSTRUCTED: CPhysicsEnvironment::SetAlternateGravity @ 0x00014720.
-// Reference: portal2-osx32-vphysics (see vphysics/RECONSTRUCTION.md).
-// Evidence: Ghidra decompilation and original Mach-O symbols.
-// Coverage: convert game units and update the existing gravity controller.
-// Verification: Debug/Release IVP tests and Release ragdoll probe.
+// Convert game units and update the existing gravity controller.
 void CPhysicsEnvironment::SetAlternateGravity( const Vector &gravityVector )
 {
 	IVP_U_Point gravity;
@@ -1469,20 +1448,14 @@ void CPhysicsEnvironment::SetAlternateGravity( const Vector &gravityVector )
 }
 
 // VPHYSICS_RECONSTRUCTED: CPhysicsEnvironment::GetAlternateGravity @ 0x00014790.
-// Reference: portal2-osx32-vphysics (see vphysics/RECONSTRUCTION.md).
-// Evidence: Ghidra decompilation and original Mach-O symbols.
-// Coverage: convert the alternate vector back to game coordinates.
-// Verification: Debug/Release IVP tests and Release ragdoll probe.
+// Convert the alternate vector back to game coordinates.
 void CPhysicsEnvironment::GetAlternateGravity( Vector *pGravityVector ) const
 {
 	ConvertPositionToHL( m_pPhysEnv->get_gravity_controller()->alternate_grav_vec, *pGravityVector );
 }
 
 // VPHYSICS_RECONSTRUCTED: CPhysicsEnvironment::SetGravity @ 0x00014590.
-// Reference: portal2-osx32-vphysics (see vphysics/RECONSTRUCTION.md).
-// Evidence: Ghidra decompilation and original Mach-O symbols.
-// Coverage: initialize near-zero alternate gravity using the IVP length threshold.
-// Verification: Debug/Release IVP tests and Release ragdoll probe.
+// Initialize near-zero alternate gravity using the IVP length threshold.
 void CPhysicsEnvironment::SetGravity( const Vector& gravityVector )
 {
     IVP_U_Point gravity; 
@@ -1727,10 +1700,7 @@ IPhysicsConstraintGroup *CPhysicsEnvironment::CreateConstraintGroup( const const
 }
 
 // VPHYSICS_RECONSTRUCTED: CPhysicsEnvironment::Simulate @ 0x00015250.
-// Reference: portal2-osx32-vphysics (see vphysics/RECONSTRUCTION.md).
-// Evidence: Ghidra decompilation and caller references.
-// Coverage: Prediction hooks around the existing live simulation only.
-// Verification: x86_64 Debug and Release module tests. See reconstruction notes for limits.
+// Prediction hooks around the existing live simulation only.
 void CPhysicsEnvironment::Simulate( float deltaTime )
 {
 	LOCAL_THREAD_LOCK();
@@ -1831,10 +1801,7 @@ void CPhysicsEnvironment::SetSimulationTimestep( float timestep )
 }
 
 // VPHYSICS_RECONSTRUCTED: CPhysicsEnvironment::GetDeltaFrameTime @ 0x00015610.
-// Reference: portal2-osx32-vphysics (see RECONSTRUCTION.md).
-// Evidence: Ghidra decompilation and targeted assembly checks.
-// Coverage: tick term plus double time difference rounded to float.
-// Verification: Debug/Release real-IVP regressions; see RECONSTRUCTION.md.
+// Tick term plus double time difference rounded to float.
 float CPhysicsEnvironment::GetDeltaFrameTime(int maxTicks) const
 {
     const double next = m_pPhysEnv->get_next_PSI_time().get_time();
@@ -1844,10 +1811,7 @@ float CPhysicsEnvironment::GetDeltaFrameTime(int maxTicks) const
 }
 
 // VPHYSICS_RECONSTRUCTED: CPhysicsEnvironment::ForceObjectsToSleep @ 0x00016290.
-// Reference: portal2-osx32-vphysics (see RECONSTRUCTION.md).
-// Evidence: Ghidra decompilation.
-// Coverage: convert up to 1024 objects per IVP call. Ignore nonpositive counts.
-// Verification: Debug/Release IVP batch, constraint and contact tests.
+// Convert up to 1024 objects per IVP call. Ignore nonpositive counts.
 void CPhysicsEnvironment::ForceObjectsToSleep(IPhysicsObject **pList, int listCount)
 {
     IVP_Real_Object *objects[1024];
@@ -2001,10 +1965,7 @@ void CPhysicsEnvironment::SetCollisionSolver( IPhysicsCollisionSolver *pSolver )
 
 
 // VPHYSICS_RECONSTRUCTED: CPhysicsEnvironment::DestroyCollideOnDeadObjectFlush @ 0x00015950.
-// Reference: portal2-osx32-vphysics (see vphysics/RECONSTRUCTION.md).
-// Evidence: Ghidra decompilation and original Mach-O symbols.
-// Coverage: defer models referenced by dead objects. Check every slot for duplicates.
-// Verification: Debug/Release IVP tests and Release map probe.
+// Defer models referenced by dead objects. Check every slot for duplicates.
 void CPhysicsEnvironment::DestroyCollideOnDeadObjectFlush( CPhysCollide *pCollide )
 {
 	for ( int i = m_deadObjects.Count() - 1; i >= 0; --i )
@@ -2021,10 +1982,7 @@ void CPhysicsEnvironment::DestroyCollideOnDeadObjectFlush( CPhysCollide *pCollid
 }
 
 // VPHYSICS_RECONSTRUCTED: CPhysicsEnvironment::ClearDeadObjects @ 0x000142b0.
-// Reference: portal2-osx32-vphysics (see vphysics/RECONSTRUCTION.md).
-// Evidence: Ghidra decompilation and original Mach-O symbols.
-// Coverage: release deferred models in insertion order after objects and constraints.
-// Verification: Debug/Release IVP tests and Release map probe.
+// Release deferred models in insertion order after objects and constraints.
 void CPhysicsEnvironment::ClearDeadObjects( void )
 {
 	for ( int i = 0; i < m_deadObjects.Count(); i++ )

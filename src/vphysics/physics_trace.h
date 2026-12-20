@@ -140,8 +140,7 @@ public:
 	virtual void SetOrthographicAreas( const Vector &areas ) {}
 	virtual const collidemap_t *GetCollideMap() const { return NULL; }
 	// VPHYSICS_RECONSTRUCTED: CPhysCollide::GetAABBTree @ 0x00036bc0.
-	// Reference: portal2-osx32-vphysics (RECONSTRUCTION.md); decompilation/xrefs.
-	// Coverage: default no-tree path. Verified by Debug/Release trace regressions.
+	// Default no-tree path.
 	virtual const CPhysCollideAABBTree *GetAABBTree() const { return NULL; }
 };
 

@@ -86,10 +86,7 @@ struct PredictionState
 	}
 
 	// VPHYSICS_RECONSTRUCTED: CPredictedPhysicsObject::PullDeltasForward @ 0x000278b0.
-	// Reference: portal2-osx32-vphysics (see vphysics/RECONSTRUCTION.md).
-	// Evidence: Ghidra decompilation and caller references.
-	// Coverage: Carry linear position and velocity differences across snapshot phases.
-	// Verification: x86_64 Debug and Release module tests. See reconstruction notes for limits.
+	// Carry linear position and velocity differences across snapshot phases.
 	void PullDeltasForward( const PredictionState &base, const PredictionState &compare, float dt )
 	{
 		Vector dv = velocity - compare.velocity;
@@ -115,10 +112,7 @@ struct ObjectPrediction : PredictionHistory<ObjectFrame>
 };
 
 // VPHYSICS_RECONSTRUCTED: CPredictedPhysicsObject::GetPredictedInterface @ 0x000291b0.
-// Reference: portal2-osx32-vphysics (see vphysics/RECONSTRUCTION.md).
-// Evidence: Ghidra decompilation and caller references.
-// Coverage: Optional interface. Ordinary objects return NULL as at 0x00029100.
-// Verification: x86_64 Debug and Release module tests. See reconstruction notes for limits.
+// Optional interface. Ordinary objects return NULL as at 0x00029100.
 IPredictedPhysicsObject *CPhysicsObject::GetPredictedInterface() const
 {
 	return m_prediction ? const_cast<CPhysicsObject *>( this ) : NULL;
@@ -130,10 +124,7 @@ bool CPhysicsObject::IsReplaying() const
 }
 
 // VPHYSICS_RECONSTRUCTED: CPredictedPhysicsObject::OnPredictionCommandChanged @ 0x00026290.
-// Reference: portal2-osx32-vphysics (see vphysics/RECONSTRUCTION.md).
-// Evidence: Ghidra decompilation and caller references.
-// Coverage: Five compact states and live correction. Stale reads use the oldest start.
-// Verification: x86_64 Debug and Release module tests. See reconstruction notes for limits.
+// Five compact states and live correction. Stale reads use the oldest start.
 void CPhysicsObject::PredictionCommand( int command, bool fresh )
 {
 	if ( !m_prediction )
@@ -192,20 +183,14 @@ void CPhysicsObject::PredictionCommand( int command, bool fresh )
 }
 
 // VPHYSICS_RECONSTRUCTED: CPredictedPhysicsObject::DoneReferencingPreviousCommands @ 0x00027f40.
-// Reference: portal2-osx32-vphysics (see vphysics/RECONSTRUCTION.md).
-// Evidence: Ghidra decompilation and caller references.
-// Coverage: Preserve the initial sentinel until an actual command expires.
-// Verification: x86_64 Debug and Release module tests. See reconstruction notes for limits.
+// Preserve the initial sentinel until an actual command expires.
 void CPhysicsObject::PrunePrediction( int command )
 {
 	m_prediction->Prune( command );
 }
 
 // VPHYSICS_RECONSTRUCTED: CPredictedPhysicsObject::PreSimulation @ 0x00027ae0.
-// Reference: portal2-osx32-vphysics (see vphysics/RECONSTRUCTION.md).
-// Evidence: Ghidra decompilation and caller references.
-// Coverage: Capture live state before IVP.
-// Verification: x86_64 Debug and Release module tests. See reconstruction notes for limits.
+// Capture live state before IVP.
 void CPhysicsObject::PreSimulation()
 {
 	ObjectPrediction &p = *m_prediction;
@@ -214,10 +199,7 @@ void CPhysicsObject::PreSimulation()
 }
 
 // VPHYSICS_RECONSTRUCTED: CPredictedPhysicsObject::PreAnyController @ 0x00027b20.
-// Reference: portal2-osx32-vphysics (see vphysics/RECONSTRUCTION.md).
-// Evidence: Ghidra decompilation and caller references.
-// Coverage: Capture or advance to the first controller.
-// Verification: x86_64 Debug and Release module tests. See reconstruction notes for limits.
+// Capture or advance to the first controller.
 void CPhysicsObject::PreController()
 {
 	ObjectPrediction &p = *m_prediction;
@@ -232,10 +214,7 @@ void CPhysicsObject::PreController()
 }
 
 // VPHYSICS_RECONSTRUCTED: CPredictedPhysicsObject::PostAnyController @ 0x00027ba0.
-// Reference: portal2-osx32-vphysics (see vphysics/RECONSTRUCTION.md).
-// Evidence: Ghidra decompilation and caller references.
-// Coverage: Save the last live controller result.
-// Verification: x86_64 Debug and Release module tests. See reconstruction notes for limits.
+// Save the last live controller result.
 void CPhysicsObject::PostController()
 {
 	ObjectPrediction &p = *m_prediction;
@@ -244,10 +223,7 @@ void CPhysicsObject::PostController()
 }
 
 // VPHYSICS_RECONSTRUCTED: CPredictedPhysicsObject::PostSimulation @ 0x00027be0.
-// Reference: portal2-osx32-vphysics (see vphysics/RECONSTRUCTION.md).
-// Evidence: Ghidra decompilation and caller references.
-// Coverage: Record the live result or propagate replay corrections.
-// Verification: x86_64 Debug and Release module tests. See reconstruction notes for limits.
+// Record the live result or propagate replay corrections.
 void CPhysicsObject::PostSimulation( float dt, bool live )
 {
 	ObjectPrediction &p = *m_prediction;
@@ -268,10 +244,7 @@ void CPhysicsObject::PostSimulation( float dt, bool live )
 }
 
 // VPHYSICS_RECONSTRUCTED: CPredictedPhysicsObject::SetErrorDelta_Position @ 0x000286b0.
-// Reference: portal2-osx32-vphysics (see vphysics/RECONSTRUCTION.md).
-// Evidence: Ghidra decompilation and caller references.
-// Coverage: Accumulate on the replay state. Unused diagnostic copy omitted.
-// Verification: x86_64 Debug and Release module tests. See reconstruction notes for limits.
+// Accumulate on the replay state. Unused diagnostic copy omitted.
 void CPhysicsObject::SetErrorDelta_Position( const Vector &delta )
 {
 	if ( IsReplaying() )
@@ -279,10 +252,7 @@ void CPhysicsObject::SetErrorDelta_Position( const Vector &delta )
 }
 
 // VPHYSICS_RECONSTRUCTED: CPredictedPhysicsObject::SetErrorDelta_Velocity @ 0x00028720.
-// Reference: portal2-osx32-vphysics (see vphysics/RECONSTRUCTION.md).
-// Evidence: Ghidra decompilation and caller references.
-// Coverage: Accumulate on the replay state. Unused diagnostic copy omitted.
-// Verification: x86_64 Debug and Release module tests. See reconstruction notes for limits.
+// Accumulate on the replay state. Unused diagnostic copy omitted.
 void CPhysicsObject::SetErrorDelta_Velocity( const Vector &delta )
 {
 	if ( IsReplaying() )
@@ -413,10 +383,7 @@ void CPhysicsObject::Sleep( void )
 
 
 // VPHYSICS_RECONSTRUCTED: CPredictedPhysicsObject::IsAsleep @ 0x00028050.
-// Reference: portal2-osx32-vphysics (see vphysics/RECONSTRUCTION.md).
-// Evidence: Ghidra decompilation and caller references.
-// Coverage: Replay snapshot branch, existing IVP path for live objects.
-// Verification: x86_64 Debug and Release module tests. See reconstruction notes for limits.
+// Replay snapshot branch, existing IVP path for live objects.
 bool CPhysicsObject::IsAsleep() const
 {
 	if ( IsReplaying() )
@@ -486,10 +453,7 @@ unsigned short CPhysicsObject::GetCallbackFlags() const
 
 
 // VPHYSICS_RECONSTRUCTED: CPhysicsObject::SetCollisionHints @ 0x00023430.
-// Reference: portal2-osx32-vphysics (see vphysics/RECONSTRUCTION.md).
-// Evidence: Ghidra decompilation and original Mach-O symbols.
-// Coverage: replace only the debris and static-solid bits on the IVP object.
-// Verification: Debug/Release IVP tests and Release map probe.
+// Replace only the debris and static-solid bits on the IVP object.
 void CPhysicsObject::SetCollisionHints( uint32 collisionHints )
 {
 	m_pObject->flags.collision_hint_debris = ( collisionHints & COLLISION_HINT_DEBRIS ) != 0;
@@ -497,10 +461,7 @@ void CPhysicsObject::SetCollisionHints( uint32 collisionHints )
 }
 
 // VPHYSICS_RECONSTRUCTED: CPhysicsObject::GetCollisionHints @ 0x00023480.
-// Reference: portal2-osx32-vphysics (see vphysics/RECONSTRUCTION.md).
-// Evidence: Ghidra decompilation and original Mach-O symbols.
-// Coverage: read the two per-object hints.
-// Verification: Debug/Release IVP tests and Release map probe.
+// Read the two per-object hints.
 uint32 CPhysicsObject::GetCollisionHints() const
 {
 	return ( m_pObject->flags.collision_hint_debris ? COLLISION_HINT_DEBRIS : 0 ) |
@@ -580,10 +541,7 @@ void CPhysicsObject::RecheckCollisionFilter()
 }
 
 // VPHYSICS_RECONSTRUCTED: CPhysicsObject::RecheckContactPoints @ 0x000234d0.
-// Reference: portal2-osx32-vphysics (see vphysics/RECONSTRUCTION.md).
-// Evidence: Ghidra decompilation and call to force_grow_friction_system at 0x000234e9.
-// Coverage: optional contact discovery before the existing filter and deletion pass.
-// Verification: Debug/Release IVP tests and Release bridge activation probe.
+// Optional contact discovery before the existing filter and deletion pass.
 void CPhysicsObject::RecheckContactPoints( bool bSearchForNewContacts )
 {
 	if ( bSearchForNewContacts )
@@ -665,10 +623,7 @@ bool CPhysicsObject::IsMoveable() const
 
 
 // VPHYSICS_RECONSTRUCTED: CPhysicsObject::SetUseAlternateGravity @ 0x00023700.
-// Reference: portal2-osx32-vphysics (see vphysics/RECONSTRUCTION.md).
-// Evidence: Ghidra decompilation and original Mach-O symbols.
-// Coverage: change only the physical core selector, without waking it.
-// Verification: Debug/Release IVP tests and Release ragdoll probe.
+// Change only the physical core selector, without waking it.
 void CPhysicsObject::SetUseAlternateGravity( bool bSet )
 {
 	m_pObject->get_core()->use_alternate_gravity = bSet ? IVP_TRUE : IVP_FALSE;
@@ -801,10 +756,7 @@ void CPhysicsObject::EnableMotion( bool enable )
 }
 
 // VPHYSICS_RECONSTRUCTED: CPhysicsObject::SyncWith @ 0x00023800.
-// Reference: portal2-osx32-vphysics (see RECONSTRUCTION.md).
-// Evidence: Ghidra decompilation and targeted assembly checks.
-// Coverage: four enable states and the original getter/setter ordering.
-// Verification: Debug/Release real-IVP regressions; see RECONSTRUCTION.md.
+// Four enable states and the original getter/setter ordering.
 void CPhysicsObject::SyncWith(IPhysicsObject *pOther)
 {
     const bool collision = pOther->IsCollisionEnabled();
@@ -1143,10 +1095,7 @@ void CPhysicsObject::ApplyTorqueCenter( const AngularImpulse &torqueImpulse )
 }
 
 // VPHYSICS_RECONSTRUCTED: CPredictedPhysicsObject::GetPosition @ 0x00028190.
-// Reference: portal2-osx32-vphysics (see vphysics/RECONSTRUCTION.md).
-// Evidence: Ghidra decompilation and caller references.
-// Coverage: Replay snapshot branch, existing IVP path for live objects.
-// Verification: x86_64 Debug and Release module tests. See reconstruction notes for limits.
+// Replay snapshot branch, existing IVP path for live objects.
 void CPhysicsObject::GetPosition( Vector *worldPosition, QAngle *angles ) const
 {
 	if ( IsReplaying() )
@@ -1171,10 +1120,7 @@ void CPhysicsObject::GetPosition( Vector *worldPosition, QAngle *angles ) const
 
 
 // VPHYSICS_RECONSTRUCTED: CPredictedPhysicsObject::GetPositionMatrix @ 0x00028280.
-// Reference: portal2-osx32-vphysics (see vphysics/RECONSTRUCTION.md).
-// Evidence: Ghidra decompilation and caller references.
-// Coverage: Replay snapshot branch, existing IVP path for live objects.
-// Verification: x86_64 Debug and Release module tests. See reconstruction notes for limits.
+// Replay snapshot branch, existing IVP path for live objects.
 void CPhysicsObject::GetPositionMatrix( matrix3x4_t *positionMatrix ) const
 {
 	if ( IsReplaying() )
@@ -1190,10 +1136,7 @@ void CPhysicsObject::GetPositionMatrix( matrix3x4_t *positionMatrix ) const
 
 
 // VPHYSICS_RECONSTRUCTED: CPredictedPhysicsObject::GetImplicitVelocity @ 0x000285e0.
-// Reference: portal2-osx32-vphysics (see vphysics/RECONSTRUCTION.md).
-// Evidence: Ghidra decompilation and caller references.
-// Coverage: Replay snapshot branch, existing IVP path for live objects.
-// Verification: x86_64 Debug and Release module tests. See reconstruction notes for limits.
+// Replay snapshot branch, existing IVP path for live objects.
 void CPhysicsObject::GetImplicitVelocity( Vector *velocity, AngularImpulse *angularVelocity ) const
 {
 	if ( IsReplaying() )
@@ -1238,10 +1181,7 @@ void CPhysicsObject::GetImplicitVelocity( Vector *velocity, AngularImpulse *angu
 }
 
 // VPHYSICS_RECONSTRUCTED: CPredictedPhysicsObject::GetVelocity @ 0x00028490.
-// Reference: portal2-osx32-vphysics (see vphysics/RECONSTRUCTION.md).
-// Evidence: Ghidra decompilation and caller references.
-// Coverage: Replay snapshot branch, existing IVP path for live objects.
-// Verification: x86_64 Debug and Release module tests. See reconstruction notes for limits.
+// Replay snapshot branch, existing IVP path for live objects.
 void CPhysicsObject::GetVelocity( Vector *velocity, AngularImpulse *angularVelocity ) const
 {
 	if ( IsReplaying() )
@@ -1272,10 +1212,7 @@ void CPhysicsObject::GetVelocity( Vector *velocity, AngularImpulse *angularVeloc
 }
 
 // VPHYSICS_RECONSTRUCTED: CPredictedPhysicsObject::GetVelocityAtPoint @ 0x00028660.
-// Reference: portal2-osx32-vphysics (see vphysics/RECONSTRUCTION.md).
-// Evidence: Ghidra decompilation and caller references.
-// Coverage: Replay snapshot branch, existing IVP path for live objects.
-// Verification: x86_64 Debug and Release module tests. See reconstruction notes for limits.
+// Replay snapshot branch, existing IVP path for live objects.
 void CPhysicsObject::GetVelocityAtPoint( const Vector &worldPosition, Vector *pVelocity ) const
 {
 	if ( IsReplaying() )
@@ -1309,10 +1246,7 @@ void CPhysicsObject::GetVelocityAtPoint( const Vector &worldPosition, Vector *pV
 
 // UNDONE: Limit these?
 // VPHYSICS_RECONSTRUCTED: CPredictedPhysicsObject::AddVelocity @ 0x000283e0.
-// Reference: portal2-osx32-vphysics (see vphysics/RECONSTRUCTION.md).
-// Evidence: Ghidra decompilation and caller references.
-// Coverage: Replay snapshot branch, existing IVP path for live objects.
-// Verification: x86_64 Debug and Release module tests. See reconstruction notes for limits.
+// Replay snapshot branch, existing IVP path for live objects.
 void CPhysicsObject::AddVelocity( const Vector *velocity, const AngularImpulse *angularVelocity )
 {
 	if ( IsReplaying() )
@@ -1347,10 +1281,7 @@ void CPhysicsObject::AddVelocity( const Vector *velocity, const AngularImpulse *
 }
 
 // VPHYSICS_RECONSTRUCTED: CPredictedPhysicsObject::SetPosition @ 0x00028090.
-// Reference: portal2-osx32-vphysics (see vphysics/RECONSTRUCTION.md).
-// Evidence: Ghidra decompilation and caller references.
-// Coverage: Replay snapshot branch, existing IVP path for live objects.
-// Verification: x86_64 Debug and Release module tests. See reconstruction notes for limits.
+// Replay snapshot branch, existing IVP path for live objects.
 void CPhysicsObject::SetPosition( const Vector &worldPosition, const QAngle &angles, bool isTeleport )
 {
 	if ( IsReplaying() )
@@ -1384,10 +1315,7 @@ void CPhysicsObject::SetPosition( const Vector &worldPosition, const QAngle &ang
 }
 
 // VPHYSICS_RECONSTRUCTED: CPredictedPhysicsObject::SetPositionMatrix @ 0x00028120.
-// Reference: portal2-osx32-vphysics (see vphysics/RECONSTRUCTION.md).
-// Evidence: Ghidra decompilation and caller references.
-// Coverage: Replay snapshot branch, existing IVP path for live objects.
-// Verification: x86_64 Debug and Release module tests. See reconstruction notes for limits.
+// Replay snapshot branch, existing IVP path for live objects.
 void CPhysicsObject::SetPositionMatrix( const matrix3x4_t& matrix, bool isTeleport )
 {
 	if ( IsReplaying() )
@@ -1425,10 +1353,7 @@ void CPhysicsObject::SetPositionMatrix( const matrix3x4_t& matrix, bool isTelepo
 }
 
 // VPHYSICS_RECONSTRUCTED: CPredictedPhysicsObject::SetVelocityInstantaneous @ 0x00028360.
-// Reference: portal2-osx32-vphysics (see vphysics/RECONSTRUCTION.md).
-// Evidence: Ghidra decompilation and caller references.
-// Coverage: Replay snapshot branch, existing IVP path for live objects.
-// Verification: x86_64 Debug and Release module tests. See reconstruction notes for limits.
+// Replay snapshot branch, existing IVP path for live objects.
 void CPhysicsObject::SetVelocityInstantaneous( const Vector *velocity, const AngularImpulse *angularVelocity )
 {
 	if ( IsReplaying() )
@@ -1460,10 +1385,7 @@ void CPhysicsObject::SetVelocityInstantaneous( const Vector *velocity, const Ang
 }
 
 // VPHYSICS_RECONSTRUCTED: CPredictedPhysicsObject::SetVelocity @ 0x000282e0.
-// Reference: portal2-osx32-vphysics (see vphysics/RECONSTRUCTION.md).
-// Evidence: Ghidra decompilation and caller references.
-// Coverage: Replay snapshot branch, existing IVP path for live objects.
-// Verification: x86_64 Debug and Release module tests. See reconstruction notes for limits.
+// Replay snapshot branch, existing IVP path for live objects.
 void CPhysicsObject::SetVelocity( const Vector *velocity, const AngularImpulse *angularVelocity )
 {
 	if ( IsReplaying() )
@@ -1693,10 +1615,7 @@ float CPhysicsObject::GetSphereRadius() const
 }
 
 // VPHYSICS_RECONSTRUCTED: CPhysicsObject::SetSphereRadius @ 0x00025450.
-// Reference: portal2-osx32-vphysics (see vphysics/RECONSTRUCTION.md).
-// Evidence: Ghidra decompilation and IVP_Real_Object::set_extra_radius call.
-// Coverage: Ball-only radius update in IVP units.
-// Verification: x86_64 Debug and Release module tests. See reconstruction notes.
+// Ball-only radius update in IVP units.
 void CPhysicsObject::SetSphereRadius( float radius )
 {
 	if ( m_collideType == COLLIDE_BALL )

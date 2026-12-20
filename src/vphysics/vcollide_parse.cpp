@@ -302,10 +302,7 @@ void CVPhysicsParse::ParseRagdollConstraint( constraint_ragdollparams_t *pConstr
 
 
 // VPHYSICS_RECONSTRUCTED: CVPhysicsParse::ParseCollisionRules @ 0x00042e00.
-// Reference: portal2-osx32-vphysics (see vphysics/RECONSTRUCTION.md).
-// Evidence: Ghidra text parser and IPhysicsCollisionSet dispatch.
-// Coverage: Caller defaults, ordered pairs and unknown keys. Invalid indices are skipped.
-// Verification: x86_64 Debug and Release parser tests and Atlas fixture.
+// Caller defaults, ordered pairs and unknown keys. Invalid indices are skipped.
 void CVPhysicsParse::ParseCollisionRules( ragdollcollisionrules_t *pRules, IVPhysicsKeyHandler *unknownKeyHandler )
 {
 	char key[MAX_KEYVALUE] = {}, value[MAX_KEYVALUE];
@@ -350,10 +347,7 @@ void CVPhysicsParse::ParseCollisionRules( ragdollcollisionrules_t *pRules, IVPhy
 }
 
 // VPHYSICS_RECONSTRUCTED: CVPhysicsParse::ParseRagdollAnimatedFriction @ 0x00043020.
-// Reference: portal2-osx32-vphysics (see vphysics/RECONSTRUCTION.md).
-// Evidence: Ghidra text parser and ragdollanimatedfriction_t field order.
-// Coverage: All five fields, handler defaults and unknown keys.
-// Verification: x86_64 Debug and Release parser tests and Atlas fixture.
+// All five fields, handler defaults and unknown keys.
 void CVPhysicsParse::ParseRagdollAnimatedFriction( ragdollanimatedfriction_t *pFriction, IVPhysicsKeyHandler *unknownKeyHandler )
 {
 	if ( unknownKeyHandler )

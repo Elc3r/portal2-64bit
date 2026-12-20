@@ -14,7 +14,8 @@
 
 #include "vphysics_interface.h"
 #if OBJECT_WELDING
-#include "bringup_stubs.h"
+#include "tier0/dbg.h"
+#include <atomic>
 #endif
 
 class IVP_Real_Object;
@@ -96,9 +97,14 @@ public:
 	bool IsReplaying() const;
  void SyncWith(IPhysicsObject *pOther) override;
 #if OBJECT_WELDING
- void WeldToObject(IPhysicsObject *) override { VPHYSICS_BRINGUP_STUB(); }
- void RemoveWeld(IPhysicsObject *) override { VPHYSICS_BRINGUP_STUB(); }
- void RemoveAllWelds() override { VPHYSICS_BRINGUP_STUB(); }
+	static void WarnUnimplementedWeld( const char *name, std::atomic_flag &warned )
+	{
+		if ( !warned.test_and_set( std::memory_order_relaxed ) )
+			Warning( "vphysics: unimplemented stub %s\n", name );
+	}
+	void WeldToObject( IPhysicsObject * ) override { static std::atomic_flag w = ATOMIC_FLAG_INIT; WarnUnimplementedWeld( __FUNCTION__, w ); }
+	void RemoveWeld( IPhysicsObject * ) override { static std::atomic_flag w = ATOMIC_FLAG_INIT; WarnUnimplementedWeld( __FUNCTION__, w ); }
+	void RemoveAllWelds() override { static std::atomic_flag w = ATOMIC_FLAG_INIT; WarnUnimplementedWeld( __FUNCTION__, w ); }
 #endif
 
 	CPhysicsObject( void );
