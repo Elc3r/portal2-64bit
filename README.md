@@ -14,6 +14,23 @@ through Apple's Game Controller framework.
 
 The full campaign, co-op and Steam Workshop are still unverified.
 
+## Why a native port?
+
+Running the official 32-bit Windows build on Apple Silicon via CrossOver
+(WineD3D) suffers from heavy stuttering and unusable mouse input.
+
+In a `timedemoquit` benchmark on an Apple M1 Max (32 GB) using the same
+1,279-frame demo on `sp_a2_triple_laser` at `1920×1080` windowed with
+matching settings and VSync disabled (average of 3 runs after warmup):
+
+| Build | Average FPS | Frame time | Backend |
+| --- | ---: | ---: | --- |
+| Native macOS (`arm64` Release) | **237.5 FPS** | 4.21 ms | ToGL / OpenGL |
+| Windows 32-bit (CrossOver) | **49.7 FPS** | 20.13 ms | WineD3D |
+
+The native `arm64` build is **4.8× faster** (`−79%` frame time) with
+smooth frame pacing and working mouse controls.
+
 ## Build and install
 
 I don't publish precompiled builds. To build the port, you'll need macOS 12
