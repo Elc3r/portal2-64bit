@@ -12,8 +12,8 @@
 #include <vectormath/c/vectormath_aos.h>
 #include <vectormath/c/vectormath_aos_v.h>
 #else
-#include <xmmintrin.h>
-#ifndef _LINUX
+#include "mathlib/simd_intrinsics.h"
+#if !defined( _LINUX ) && !defined( __aarch64__ )
 #include <emmintrin.h>
 #endif
 #endif

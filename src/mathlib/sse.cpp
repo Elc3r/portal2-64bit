@@ -377,7 +377,10 @@ typedef __m64 v2si;   // vector of 2 int (mmx)
 
 float FastCos( float x )  
 {
-#ifdef _WIN32
+#if defined( __aarch64__ )
+	// The POSIX approximation below requires MMX integer operations.
+	return cosf( x );
+#elif defined( _WIN32 )
 	float temp;
 	__asm
 	{

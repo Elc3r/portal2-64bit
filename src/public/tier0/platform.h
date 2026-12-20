@@ -9,6 +9,10 @@
 #ifndef PLATFORM_H
 #define PLATFORM_H
 
+#if defined(__APPLE__) && defined(__aarch64__)
+#include <time.h>
+#endif
+
 #if defined( LINUX ) && ((__GNUC__ * 100) + __GNUC_MINOR__) >= 406
 // based on some Jonathan Wakely macros on the net...
 #define GCC_DIAG_STR(s) #s
@@ -966,6 +970,8 @@ typedef void * HINSTANCE;
 #elif COMPILER_GCC
 	#if defined( _PS3 )
 		#define DebuggerBreak() {  __asm volatile ("tw 31,1,1"); } 
+	#elif defined( OSX ) && defined( __aarch64__ )
+		#define DebuggerBreak() __builtin_debugtrap()
 	#elif defined( OSX )
 		#define DebuggerBreak()  if ( Plat_IsInDebugSession() ) __asm ( "int $3" ); else { raise(SIGTRAP); }
 	#elif defined( PLATFORM_CYGWIN ) || defined( PLATFORM_POSIX )
@@ -1190,7 +1196,9 @@ typedef int socklen_t;
 // Works for PS3 
 	inline void SetupFPUControlWord()
 	{
-#ifdef _PS3
+#if defined( __aarch64__ )
+		// AArch64 has no x87 precision control.
+#elif defined( _PS3 )
 // TODO: PS3 compiler spits out the following errors:
 // C:/tmp/ccIN0aaa.s: Assembler messages:
 // C:/tmp/ccIN0aaa.s(80): Error: Unrecognized opcode: `fnstcw'
@@ -1538,6 +1546,8 @@ inline uint64 Plat_Rdtsc()
 	__asm rdtsc;
 	__asm ret;
 #endif
+#elif defined( __APPLE__ ) && defined( __aarch64__ )
+	return clock_gettime_nsec_np( CLOCK_UPTIME_RAW );
 #elif defined( __i386__ )
 	uint64 val;
 	__asm__ __volatile__ ( "rdtsc" : "=A" (val) );

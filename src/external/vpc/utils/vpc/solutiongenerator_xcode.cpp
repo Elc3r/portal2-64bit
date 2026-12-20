@@ -382,7 +382,8 @@ void CSolutionGenerator_Xcode::EmitBuildSettings( const char *pszProjectName, co
 	{
 		++m_nIndent;
 		const bool bOSX64 = g_pVPC->IsPlatformDefined( "OSX64" );
-		Write( bOSX64 ? "x86_64,\n" : "i386,\n" );
+		const bool bArm64 = bOSX64 && g_pVPC->ResolveConditionalSymbol( "OSXARM64" );
+		Write( bArm64 ? "arm64,\n" : bOSX64 ? "x86_64,\n" : "i386,\n" );
 		if ( !bOSX64 && Q_strlen( pKV->GetString( g_pOption_BuildMultiArch, "" ) ) )
 		{
 			Write( "x86_64,\n" );

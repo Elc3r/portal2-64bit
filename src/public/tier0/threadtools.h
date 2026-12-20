@@ -191,6 +191,8 @@ inline void ThreadPause()
 {
 #if defined( COMPILER_PS3 )
 	__db16cyc();
+#elif defined( __aarch64__ )
+	__asm __volatile( "yield" );
 #elif defined( COMPILER_GCC )
 	__asm __volatile( "pause" );
 #elif defined ( COMPILER_MSVC64 )
@@ -232,6 +234,8 @@ PLATFORM_INTERFACE void ThreadSetAffinity( ThreadHandle_t hThread, int nAffinity
 
 #if defined( _X360 ) || defined( _PS3 )
 #define ThreadMemoryBarrier() __lwsync()
+#elif defined( __aarch64__ )
+#define ThreadMemoryBarrier() __atomic_thread_fence( __ATOMIC_SEQ_CST )
 #else
 #define ThreadMemoryBarrier() ((void)0)
 #endif
@@ -254,6 +258,9 @@ inline int32 ThreadInterlockedDecrement( int32 volatile *p )
 inline int32 ThreadInterlockedExchange( int32 volatile *p, int32 value )
 {
 	Assert( (size_t)p % 4 == 0 );
+#if defined( __aarch64__ )
+	return __atomic_exchange_n( p, value, __ATOMIC_SEQ_CST );
+#else
 	int32 nRet;
 
 	// Note: The LOCK instruction prefix is assumed on the XCHG instruction and GCC gets very confused on the Mac when we use it.
@@ -263,6 +270,7 @@ inline int32 ThreadInterlockedExchange( int32 volatile *p, int32 value )
 		: "r" (p), "0" (value)
 		: "memory");
 	return nRet;
+#endif
 }
 
 inline int32 ThreadInterlockedExchangeAdd( int32 volatile *p, int32 value )

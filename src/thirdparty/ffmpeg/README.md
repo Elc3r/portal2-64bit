@@ -12,6 +12,8 @@ That license applies to FFmpeg and does not grant rights to Valve's code or data
 verifies its SHA-256 digest and builds it without source patches. This directory
 contains the notice and license only. The downloaded sources, including
 upstream's `LICENSE.md`, remain in `src/build/ffmpeg-intel/ffmpeg-6.1.6/`.
+For native Apple Silicon builds, substitute `ffmpeg-arm64` for `ffmpeg-intel`
+in these paths.
 
 ```text
 SHA-256  d4fcb164028dd3beee5d92c0ac72e46aac6973c75ea12dc14de07bf8f407370a

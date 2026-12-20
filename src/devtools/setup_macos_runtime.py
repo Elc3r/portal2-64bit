@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
-"""Stage a local Steamworks runtime for Intel builds without tracking the binary."""
+"""Stage a local Steamworks runtime for macOS builds without tracking the binary."""
 import argparse
 import hashlib
 from pathlib import Path
 import shutil
 import subprocess
 
-# Strong imports of the Intel game and engine modules. The two Steam Controller
+from macos_arch import add_arch, derived
+
+# Strong imports of the game and engine modules. The two Steam Controller
 # functions in inputsystem/steamcontroller.cpp are weak imports with a fallback.
 REQUIRED_EXPORTS = {
     'GetHSteamPipe',
@@ -35,18 +37,20 @@ REQUIRED_EXPORTS = {
 
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--steam-api', required=True, type=Path, help='Local libsteam_api.dylib from your Steamworks SDK or installed game')
+add_arch(parser)
 args = parser.parse_args()
 source = args.steam_api.expanduser().resolve()
 if not source.is_file():
     parser.error(f'Missing Steam API runtime: {source}')
-if subprocess.run(['lipo', '-verify_arch', 'x86_64', source]).returncode:
-    parser.error(f'{source} must contain an x86_64 slice')
-exports = subprocess.check_output(['nm', '-arch', 'x86_64', '-gjU', source], text=True)
+if subprocess.run(['lipo', '-verify_arch', args.arch, source]).returncode:
+    parser.error(f'{source} must contain a {args.arch} slice')
+exports = subprocess.check_output(['nm', '-arch', args.arch, '-gjU', source], text=True)
 missing = REQUIRED_EXPORTS - {name.removeprefix('_') for name in exports.splitlines()}
 if missing:
     parser.error(f'{source} is missing required Steamworks exports: {", ".join(sorted(missing))}')
 root = Path(__file__).resolve().parent.parent
-for directory in (root / 'lib/public/osx64', root.parent / 'game/bin', root / 'build/xcode-intel/Build/Products/Debug', root / 'build/xcode-intel/Build/Products/Release'):
+products = derived(args.arch) / 'Build/Products'
+for directory in (root / 'lib/public/osx64', root.parent / 'game/bin', products / 'Debug', products / 'Release'):
     directory.mkdir(parents=True, exist_ok=True)
     destination = directory / 'libsteam_api.dylib'
     if destination.resolve() != source:

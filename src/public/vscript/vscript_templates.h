@@ -105,6 +105,13 @@ inline ScriptFunctionBindingStorageType_t ScriptConvertFreeFuncPtrToVoid( FUNCPT
 		FuncPtrConvertMI convert;
 		convert.fn8.iToc = 0;
 		convert.pFunc = pFunc;
+#if defined( __APPLE__ ) && defined( __aarch64__ )
+		// Darwin ARM64 encodes (this adjustment << 1) | virtual in word two.
+		// Keep the one-word binding format by tagging the aligned vtable
+		// offset. Direct function addresses are always instruction-aligned.
+		if ( convert.fn8.iToc == 1 )
+			return reinterpret_cast<void *>( reinterpret_cast<uintp>( convert.fn8.stype ) | 1 );
+#endif
 		if ( !convert.fn8.iToc )
 			return convert.fn8.stype;
 		
@@ -150,8 +157,14 @@ inline FUNCPTR_TYPE ScriptConvertFreeFuncPtrFromVoid( ScriptFunctionBindingStora
 
 		FuncPtrConvertMI convert;
 		convert.pFunc = 0;
+#if defined( __APPLE__ ) && defined( __aarch64__ )
+		const uintp bits = reinterpret_cast<uintp>( p );
+		convert.fn8.stype = reinterpret_cast<void *>( bits & ~uintp( 1 ) );
+		convert.fn8.iToc = bits & 1;
+#else
 		convert.fn8.stype = p;
 		convert.fn8.iToc = 0;
+#endif
 		return convert.pFunc;
 	}
 

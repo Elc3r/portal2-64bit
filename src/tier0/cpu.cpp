@@ -30,7 +30,7 @@ const tchar* GetProcessorVendorId();
 
 static bool cpuid(uint32 function, uint32& out_eax, uint32& out_ebx, uint32& out_ecx, uint32& out_edx)
 {
-#if defined( _X360 ) || defined( _PS3 )
+#if defined( _X360 ) || defined( _PS3 ) || defined( __aarch64__ )
 	return false;
 #elif defined(GNUC)
 	asm("mov %%ebx, %%esi\n\t"
@@ -329,7 +329,9 @@ static bool CheckRDTSCTechnology(void)
 // Return the Processor's vendor identification string, or "Generic_x86" if it doesn't exist on this CPU
 const tchar* GetProcessorVendorId()
 {
-#if defined( _X360 ) || defined( _PS3 )
+#if defined( OSX ) && defined( __aarch64__ )
+	return "Apple ARM64";
+#elif defined( _X360 ) || defined( _PS3 )
 	return "PPC";
 #else
 	uint32 unused, VendorIDRegisters[3];
@@ -523,7 +525,10 @@ uint64 CalculateCPUFreq(); // from cpu_linux.cpp
 // for some fraction of a second, then measuring the elapsed number of cycles.
 static int64 CalculateClockSpeed()
 {
-#if defined( _X360 ) || defined(_PS3)
+#if defined( OSX ) && defined( __aarch64__ )
+	// Plat_Rdtsc counts nanoseconds, independent of CPU frequency.
+	return 1000000000LL;
+#elif defined( _X360 ) || defined(_PS3)
 	// Xbox360 and PS3 have the same clock speed and share a lot of characteristics on PPU
 	return 3200000000LL;
 #else	

@@ -1,8 +1,9 @@
 # Portal 2 64-bit
 
 Valve's Mac version of Portal 2 stopped working when macOS Catalina dropped
-support for 32-bit apps. This port brings the game and engine to `x86_64`.
-It runs natively on Intel Macs and through Rosetta 2 on Apple Silicon.
+support for 32-bit apps. This port builds the game and engine for Intel (`x86_64`)
+and Apple Silicon (`arm64`). The build and installer default to your Mac's
+native architecture. The Apple Silicon build is experimental.
 
 This project is based on the leaked Portal 2 source code and parts of
 other Source engine branches. **Not for commercial use.**
@@ -19,8 +20,9 @@ I don't publish precompiled builds. To build the port, you'll need macOS 12
 or later, Xcode, Git, Python 3.12 or later and Portal 2 installed through Steam.
 
 The original Mac game ships with a 32-bit `libsteam_api.dylib`. You'll need
-an `x86_64` copy that still exports the legacy Steamworks API. You may find
-one in an older Steamworks SDK or another 64-bit Mac game you have installed.
+a copy that supports your target architecture and the legacy Steamworks API.
+You may find one in an older Steamworks SDK or another 64-bit Mac game you
+have installed.
 The build script lists any missing symbols.
 
 A plain `git clone` is enough on macOS. You can skip Git LFS and the
@@ -33,6 +35,10 @@ git clone https://github.com/Elc3r/portal2-64bit.git
 cd portal2-64bit/src
 python3 devtools/build_portal2_macos.py --steam-api "/path/to/libsteam_api.dylib"
 ```
+
+To use the Intel build under Rosetta 2 on Apple Silicon, add `--arch x86_64`
+to both the build and install commands, including the dry run. See the
+[Apple Silicon instructions](BUILD_MACOS.md#apple-silicon).
 
 Preview the changes first. The installer backs up the original
 `portal2_osx` and `portal2.sh` as `.old` files. If you use a different

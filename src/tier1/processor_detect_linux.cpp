@@ -7,6 +7,12 @@
 //=============================================================================//
 
 
+#if defined( __aarch64__ )
+bool CheckMMXTechnology(void) { return false; }
+bool CheckSSETechnology(void) { return false; }
+bool CheckSSE2Technology(void) { return false; }
+bool Check3DNowTechnology(void) { return false; }
+#else
 #include <stdint.h>
 #include <cpuid.h>
 
@@ -62,4 +68,5 @@ bool Check3DNowTechnology(void)
 
 // Turn off memdbg macros (turned on up top) since this is included like a header
 #include "tier0/memdbgoff.h"
+#endif
 

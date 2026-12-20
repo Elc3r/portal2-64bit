@@ -1,8 +1,8 @@
-# Portal 2 for Intel macOS
+# Portal 2 for macOS
 
 Use Xcode with the macOS SDK, Python 3.12 or later and a checkout without spaces
-in its path. On Apple Silicon install Rosetta to run the x86_64 game. Start
-Steam with an account that owns Portal 2.
+in its path. Start Steam with an account that owns Portal 2. On Apple Silicon
+only the Intel game build requires Rosetta.
 
 Start at the repository root and enter the source directory. All paths and
 commands below are relative to `src/` unless stated otherwise.
@@ -11,10 +11,44 @@ commands below are relative to `src/` unless stated otherwise.
 cd src
 ```
 
+## Apple Silicon
+
+The build and installer default to `arm64` on Apple Silicon, even when Python
+runs under Rosetta. Intel Macs default to `x86_64`. For the experimental
+native Apple Silicon build, choose a Steamworks library with an arm64 slice
+that exports the legacy API.
+
+```sh
+python3 devtools/build_portal2_macos.py --steam-api "/path/to/libsteam_api.dylib"
+python3 devtools/install_portal2_macos.py --dry-run
+```
+
+To install after checking the preview, repeat the second command without
+`--dry-run`. To play from the checkout with local data, use
+`python3 devtools/build_portal2_macos.py --run`.
+
+| Target | Xcode project | Derived Data | Steam package |
+| --- | --- | --- | --- |
+| `arm64` | `portal2_arm64.xcodeproj` | `build/xcode-arm64` | `build/steam-arm64` |
+| `x86_64` | `portal2_osx64.xcodeproj` | `build/xcode-intel` | `build/steam` |
+
+Both targets publish to the same development game and `lib/public/osx64`
+directories. Build one at a time. When switching, run the build script for
+the desired target before launching or using Xcode. Both installers use the
+same Steam paths, so installing one architecture replaces the other.
+
+The arm64 Release build has passed a startup and map-load check on Apple
+Silicon. The engine reported `FinishedMapLoad` on `sp_a1_intro1` and exited
+with `RUN_OK`. This check used `-nosound` and did not cover a full playthrough.
+
 ## Build
 
-Supply a local x86_64 Steamworks library with the legacy API. The original
-i386 library cannot be used. The setup script checks the Intel slice for
+To override the native target, pass `--arch x86_64` or `--arch arm64` to
+both the build and installer, including the dry run. Place the option before
+`--run` and any game arguments.
+
+Supply a local Steamworks library with the legacy API. The original
+i386 library cannot be used. The setup script checks the selected slice for
 all 22 required exports before copying it. If it lists missing symbols, use
 a compatible Steamworks version. Architecture alone does not ensure compatibility.
 
@@ -24,7 +58,7 @@ python3 devtools/build_portal2_macos.py --steam-api "/path/to/libsteam_api.dylib
 
 Later builds can use the copy in `../game/bin/libsteam_api.dylib` by default.
 The script prepares Protobuf and VPC, downloads and verifies FFmpeg 6.1.6 on
-first use and builds the All scheme of `portal2_osx64.xcodeproj`.
+first use and builds the All scheme of the selected project.
 The video module links FFmpeg statically. See the
 [FFmpeg notice](src/thirdparty/ffmpeg/README.md) for the source archive,
 build options and license.
@@ -39,8 +73,9 @@ before cleaning ignored files or deleting the checkout.
 
 ## Steam installation
 
-The build also creates `build/steam/Release/` for local installation. It
-includes your Steamworks runtime. Keep this directory private.
+The Release package goes to `build/steam-arm64/Release/` for arm64 or
+`build/steam/Release/` for x86_64. It includes your Steamworks runtime.
+Keep this directory private.
 
 ```text
 portal2.sh
@@ -61,7 +96,7 @@ Use `--configuration Debug` to install a packaged Debug build.
 
 The installer checks Mach-O architectures with `lipo`. It preserves the original
 i386 executable as `portal2_osx.old` and the launcher that selects `bin/osx32`
-as `portal2.sh.old`. An x86_64 update creates no new backup. Existing backups
+as `portal2.sh.old`. A 64-bit update creates no new backup. Existing backups
 are never overwritten. If a different 32-bit original needs the same backup
 name, installation stops before changing the game. Move the conflicting
 backup somewhere safe before trying again.
@@ -89,7 +124,8 @@ devtools/launch_portal2_dev.command --debug --intro
 
 `--run` launches the new build with normal video settings. Place game arguments
 last. The dev launcher runs the latest VPC output in a window with the console
-and skips movies unless given `--intro`. Its `--debug` option builds Debug first.
+and skips movies unless given `--intro`. Use `--debug` to build Debug first.
+To override the target, put `--arch x86_64` or `--arch arm64` after `--debug`.
 Both keep VAC disabled. The dev console log is in `../game/portal2/console.log`.
 
 The development launcher passes through the engine's exit status. A normal
@@ -100,16 +136,16 @@ shell may report a nonzero exit even after a successful session.
 
 ```sh
 python3 devtools/build_portal2_macos.py --generate-only
-open portal2_osx64.xcodeproj
+open portal2_arm64.xcodeproj  # Use portal2_osx64.xcodeproj for x86_64
 python3 devtools/build_portal2_macos.py --configuration Debug -j 4
 python3 devtools/build_portal2_macos.py --package-only
 ```
 
-These commands are independent. Packaging uses the selected configuration
-(default Release) from `build/xcode-intel/Build/Products/<configuration>` and
-replaces `build/steam/<configuration>`. Keep game data out of the output folder.
-For builds from Xcode set Derived Data to `build/xcode-intel` before using
-`--package-only`, or build again with the script.
+Packaging reads `Build/Products/<configuration>` under the target's Derived
+Data directory and replaces the corresponding package configuration
+(default Release). Keep game data out of the output folder. For builds from
+Xcode set Derived Data to the directory in the table above, or build again
+with the script.
 
 ## Optional prebuilt libraries
 

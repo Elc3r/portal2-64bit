@@ -28,7 +28,7 @@
 
 #ifndef PLATFORM_PPC // we want our linux with xmm support
 // For MMX intrinsics
-#include <xmmintrin.h>
+#include "mathlib/simd_intrinsics.h"
 #endif
 
 #ifndef ALIGN16_POST

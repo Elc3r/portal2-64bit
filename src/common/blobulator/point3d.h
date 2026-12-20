@@ -15,7 +15,7 @@
 			#define _mm_set_ps1 ReplicateSIMD
 		#endif
 	#else
-		#include <xmmintrin.h>		
+		#include "mathlib/simd_intrinsics.h"
 	#endif
 #else
 	#define BLR_USE_SSE2 0

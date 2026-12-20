@@ -3548,7 +3548,8 @@ void MathLib_Init( float gamma, float texGamma, float brightness, int overbright
 
 	// FIXME: Hook SSE into VectorAligned + Vector4DAligned
 
-#if !defined( _GAMECONSOLE )
+// The ARM64 build implements SSE intrinsics with NEON.
+#if !defined( _GAMECONSOLE ) && !defined( __aarch64__ )
 	// Grab the processor information:
 	const CPUInformation& pi = GetCPUInformation();
 

@@ -82,7 +82,9 @@ extern "C" byte *GetStackPtr64();
 #define GetStackPtr( pStackPtr )	byte *pStackPtr;	__asm mov pStackPtr, esp	
 #elif GNUC
 // Capture the actual stack pointer; a frame address omits live local variables.
-#if defined(__x86_64__)
+#if defined(__aarch64__)
+#define GetStackPtr( pStackPtr ) byte *pStackPtr; __asm__ __volatile__( "mov %0, sp" : "=r"(pStackPtr) )
+#elif defined(__x86_64__)
 #define GetStackPtr( pStackPtr ) byte *pStackPtr; __asm__ __volatile__( "movq %%rsp, %0" : "=r"(pStackPtr) )
 #elif defined(__i386__)
 #define GetStackPtr( pStackPtr ) byte *pStackPtr; __asm__ __volatile__( "movl %%esp, %0" : "=r"(pStackPtr) )

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Install the Intel build over a local Steam copy of Portal 2."""
+"""Install the macOS build over a local Steam copy of Portal 2."""
 import argparse
 import filecmp
 import os
@@ -9,7 +9,8 @@ import subprocess
 import sys
 import tempfile
 
-from build_portal2_macos import BUILD, GAME_DLLS, MODULES
+from build_portal2_macos import GAME_DLLS, MODULES
+from macos_arch import add_arch, package_dir
 
 DEFAULT_GAME = Path.home() / "Library/Application Support/Steam/steamapps/common/Portal 2"
 
@@ -31,14 +32,14 @@ def original(path):
             return True
     else:
         arch = architectures(path)
-        if "x86_64" in arch:
+        if arch & {"x86_64", "arm64"}:
             return False
         if arch == {"i386"}:
             return True
     raise ValueError(f"Unrecognized installed file, refusing to replace {path}")
 
 
-def plan(build, game):
+def plan(build, game, arch):
     if not (game / "portal2/gameinfo.txt").is_file() or not (game / "portal2_osx").is_file():
         raise ValueError(f"Expected a Portal 2 Mac installation at {game}")
     # Restrict installation to the build manifest, even if other files were
@@ -54,8 +55,8 @@ def plan(build, game):
         if rel.name == "portal2.sh":
             if b"bin/osx64" not in src.read_bytes():
                 raise ValueError(f"Expected the osx64 launcher at {src}")
-        elif "x86_64" not in architectures(src):
-            raise ValueError(f"Missing x86_64 architecture in {src}")
+        elif arch not in architectures(src):
+            raise ValueError(f"Missing {arch} architecture in {src}")
         if rel.parent == Path(".") and not os.access(src, os.X_OK):
             raise ValueError(f"Not executable: {src}")
         if dst.resolve() != dst or dst.is_symlink():
@@ -76,7 +77,7 @@ def plan(build, game):
 
 def install(game, changes):
     # Stage on the destination volume. Keep the previous versions until the
-    # last rename succeeds, including when updating an existing Intel build.
+    # last rename succeeds, including when updating an existing 64-bit build.
     with tempfile.TemporaryDirectory(dir=game) as tmp:
         staged = []
         for i, (src, dst, backup) in enumerate(changes):
@@ -106,13 +107,14 @@ def install(game, changes):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    add_arch(parser)
     parser.add_argument("--game-dir", type=Path, default=DEFAULT_GAME, help="Steam Portal 2 directory")
     parser.add_argument("--configuration", choices=("Release", "Debug"), default="Release")
     parser.add_argument("--dry-run", action="store_true", help="Check all files without installing")
     args = parser.parse_args()
     game = args.game_dir.expanduser().resolve()
     print(f"Portal 2: {game}")
-    changes = plan(BUILD / "steam" / args.configuration, game)
+    changes = plan(package_dir(args.arch, args.configuration), game, args.arch)
     for _, dst, backup in changes:
         if backup:
             print(f"Backup: {backup.relative_to(game)}")

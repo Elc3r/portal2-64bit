@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build Portal 2 for Intel macOS and prepare a local installation package for Steam."""
+"""Build Portal 2 for macOS and prepare a local installation package for Steam."""
 import argparse
 import os
 from pathlib import Path
@@ -8,11 +8,10 @@ import subprocess
 import sys
 import tempfile
 
+from macos_arch import add_arch, derived, ffmpeg_dir, package_dir
+
 ROOT = Path(__file__).resolve().parents[1]
 TOOLS = ROOT / "devtools"
-BUILD = ROOT / "build"
-DERIVED = BUILD / "xcode-intel"
-PROJECT = ROOT / "portal2_osx64.xcodeproj"
 GAME_DLLS = ("client", "server", "matchmaking")
 MODULES = """
     datacache engine filesystem_stdio inputsystem launcher libsteam_api libtier0
@@ -27,20 +26,22 @@ def run(*command):
     subprocess.run(command, cwd=ROOT, check=True)
 
 
-def prepare(args):
-    run(sys.executable, TOOLS / "setup_macos_runtime.py", "--steam-api", args.steam_api)
-    run(sys.executable, TOOLS / "setup_protobuf_macos.py", "--configuration", args.configuration)
-    ffmpeg = BUILD / "ffmpeg-intel/install"
+def prepare(args, project):
+    target = ("--arch", args.arch)
+    run(sys.executable, TOOLS / "setup_macos_runtime.py", *target, "--steam-api", args.steam_api)
+    run(sys.executable, TOOLS / "setup_protobuf_macos.py", *target, "--configuration", args.configuration)
+    ffmpeg = ffmpeg_dir(args.arch) / "install"
     setup = TOOLS / "setup_ffmpeg_macos.py"
     libraries = [ffmpeg / f"lib/lib{name}.a" for name in
                  ("avcodec", "avformat", "avutil", "swscale", "swresample")]
     if any(not lib.is_file() or lib.stat().st_mtime < setup.stat().st_mtime for lib in libraries):
-        run(sys.executable, setup)
+        run(sys.executable, setup, *target)
     os.environ["VPC_JOBS"] = str(args.jobs)
-    run(TOOLS / "bin/vpc", "/osx64", "/portal2", "+portal2_macos", "/mksln", PROJECT.stem)
+    defines = ["/define:OSXARM64"] if args.arch == "arm64" else []
+    run(TOOLS / "bin/vpc", "/osx64", *defines, "/portal2", "+portal2_macos", "/mksln", project.stem)
 
 
-def package(output, products):
+def package(output, products, arch):
     # Only ship the binaries we build. Steam owns the data, gameinfo and saves.
     if (output / "portal2/gameinfo.txt").exists() or (output / "portal2/SAVE").exists():
         raise SystemExit(f"Refusing to replace game data in {output}")
@@ -59,7 +60,7 @@ def package(output, products):
                 binary = products / name
                 if not binary.is_file():
                     raise SystemExit(f"Missing Xcode product: {binary}")
-                subprocess.run(["lipo", "-verify_arch", "x86_64", binary], check=True)
+                subprocess.run(["lipo", "-verify_arch", arch, binary], check=True)
                 shutil.copy2(binary, directory / name)
 
         previous = Path(tmp) / "previous"
@@ -76,8 +77,9 @@ def package(output, products):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    add_arch(parser)
     parser.add_argument("--configuration", choices=("Release", "Debug"), default="Release")
-    parser.add_argument("--steam-api", type=Path, help="Intel libsteam_api.dylib (default: ../game/bin)")
+    parser.add_argument("--steam-api", type=Path, help="Local libsteam_api.dylib (default: ../game/bin)")
     parser.add_argument("-j", "--jobs", type=int, default=min(8, os.cpu_count() or 1))
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--generate-only", action="store_true", help="Prepare dependencies and the Xcode project")
@@ -85,6 +87,8 @@ def main():
     parser.add_argument("--run", nargs=argparse.REMAINDER, metavar="GAME_ARG",
                         help="Launch the VPC build in ../game and forward all remaining arguments")
     args = parser.parse_args()
+    project = ROOT / ("portal2_arm64.xcodeproj" if args.arch == "arm64" else "portal2_osx64.xcodeproj")
+    products = derived(args.arch) / "Build/Products" / args.configuration
     game = ROOT.parent / "game"
     args.steam_api = (args.steam_api or game / "bin/libsteam_api.dylib").expanduser().resolve()
     if args.jobs < 1:
@@ -96,15 +100,15 @@ def main():
             parser.error("Copy the Portal 2 data to ../game before using --run")
     if not args.package_only:
         if not args.steam_api.is_file():
-            parser.error(f"Missing {args.steam_api}. Pass --steam-api with an Intel Steamworks runtime.")
-        prepare(args)
+            parser.error(f"Missing {args.steam_api}. Pass --steam-api with a compatible Steamworks runtime.")
+        prepare(args, project)
         if args.generate_only:
             return
-        run("xcodebuild", "-quiet", "-jobs", str(args.jobs), "-project", PROJECT, "-scheme", "All",
-            "-configuration", args.configuration, "-derivedDataPath", DERIVED,
+        run("xcodebuild", "-quiet", "-jobs", str(args.jobs), "-project", project, "-scheme", "All",
+            "-configuration", args.configuration, "-derivedDataPath", derived(args.arch),
             "-destination", "generic/platform=macOS", "CODE_SIGNING_ALLOWED=NO",
             "GCC_WARN_INHIBIT_ALL_WARNINGS=YES", "build")
-    package(BUILD / "steam" / args.configuration, DERIVED / "Build/Products" / args.configuration)
+    package(package_dir(args.arch, args.configuration), products, args.arch)
     if args.run is not None:
         launch = TOOLS / "launch_portal2_dev.command"
         os.execv(launch, [str(launch), "--normal", *args.run])

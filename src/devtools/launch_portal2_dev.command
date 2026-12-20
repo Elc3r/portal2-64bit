@@ -4,7 +4,13 @@ root=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 if [ "${1-}" = --debug ]; then
     shift
     # VPC publishes both configurations to the same game directory.
-    python3 "$root/devtools/build_portal2_macos.py" --configuration Debug
+    build="$root/devtools/build_portal2_macos.py"
+    if [ "${1-}" = --arch ]; then
+        python3 "$build" --configuration Debug --arch "${2:?Expected arm64 or x86_64 after --arch}"
+        shift 2
+    else
+        python3 "$build" --configuration Debug
+    fi
 fi
 cd "$root/../game"
 if [ ! -x ./portal2_osx ] || [ ! -f portal2/gameinfo.txt ]; then

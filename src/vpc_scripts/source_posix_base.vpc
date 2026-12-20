@@ -6,6 +6,9 @@ $Macro PLATSUBDIR	"\osx64"	[$OSX64]
 $Macro PLATSUBDIR	"\linux32"	[$LINUX32]
 $Macro PLATSUBDIR	"\linux64"	[$LINUX64]
 
+$Macro OSXARCH "arm64" [$OSX64 && $OSXARM64]
+$Macro OSXARCH "x86_64" [$OSX64 && !$OSXARM64]
+
 $Macro LIBPUBLIC	"$SRCDIR\lib\public$PLATSUBDIR"
 $Macro LIBCOMMON	"$SRCDIR\lib\common$PLATSUBDIR"
 
@@ -51,14 +54,14 @@ $Configuration
 		$PreprocessorDefinitions		"$BASE;POSIX;_POSIX"		[$POSIX]
 
 		$PreprocessorDefinitions		"$BASE;PLATFORM_64BITS"		[$OSX64]
-		$GCC_ExtraCompilerFlags			"$BASE -arch x86_64"		[$OSX64]
+		$GCC_ExtraCompilerFlags			"$BASE -arch $OSXARCH"		[$OSX64]
 
 		$Create/UsePCHThroughFile	"stdafx.h"
 	}
 	
 	$Linker
 	{
-		$GCC_ExtraLinkerFlags			"$BASE -arch x86_64"		[$OSX64]
+		$GCC_ExtraLinkerFlags			"$BASE -arch $OSXARCH"		[$OSX64]
 	}
 
 }

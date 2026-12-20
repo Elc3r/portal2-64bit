@@ -51,7 +51,7 @@
 #if !(defined( PLATFORM_PPC ) || defined(SPU))
 // If we are not PPC based or SPU based, then assumes it is SSE2. We should make this code cleaner.
 
-#include <xmmintrin.h>
+#include "mathlib/simd_intrinsics.h"
 
 // These globals are initialized by mathlib and redirected based on available fpu features
 

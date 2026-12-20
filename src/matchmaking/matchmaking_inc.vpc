@@ -59,21 +59,6 @@ $Project
 		$Lib	tier3
 		$ImpLib steam_api [ ( $WIN32 || $POSIX || $PS3 ) && !$NO_STEAM ]
 		$Lib	gcsdk  [!$X360 && !$PS3]
-	}
-}
-
-
-$Configuration "Debug"
-{
-	$Linker
-	{
-		$GCC_ExtraLinkerFlags "$BASE $(SRCROOT)/build/protobuf-macos/Debug/src/.libs/libprotobuf.a" [$OSX64]
-	}
-}
-$Configuration "Release"
-{
-	$Linker
-	{
-		$GCC_ExtraLinkerFlags "$BASE $(SRCROOT)/build/protobuf-macos/Release/src/.libs/libprotobuf.a" [$OSX64]
+		$Lib	libprotobuf [$OSX64]
 	}
 }

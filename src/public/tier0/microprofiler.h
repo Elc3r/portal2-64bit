@@ -31,9 +31,7 @@
 #if defined(_LINUX) || defined( OSX )
 inline int GetTimebaseRegister( void )
 {
-	unsigned long long int nRet;
-	__asm__ volatile (".byte 0x0f, 0x31" : "=A" (nRet));
-	return ( int ) nRet;
+	return ( int ) Plat_Rdtsc();
 }
 
 #else
