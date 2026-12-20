@@ -1,38 +1,40 @@
 .DS_Store
 
-# VPC runtime data is stored in ../game, outside this repository.
-# Keep Steam content archives out of the source tree if copied here.
+# Local runtime, including Steam data, saves and published binaries.
+/game/*
+!/game/ThirdPartyLegalNotices.txt
+
 *.vpk
 
 # Native VPC bootstrap and generated Xcode projects.
-/external/vpc/utils/vpc/obj/
-/external/vpc/devtools/bin/vpc_osx
-/devtools/bin/vpc_osx
+/src/external/vpc/utils/vpc/obj/
+/src/external/vpc/devtools/bin/vpc_osx
+/src/devtools/bin/vpc_osx
 *.xcodeproj/
 *.vpc_crc
 *_osx32
 *_osx64
-/build/
-/lib/public/osx64/
-/lib/common/osx64/
+/src/build/
+/src/lib/public/osx64/
+/src/lib/common/osx64/
 
 # Generated from init.nut by VPC
-/vscript/languages/squirrel/vsquirrel/init_nut.h
+/src/vscript/languages/squirrel/vsquirrel/init_nut.h
 
 # Generated Protobuf messages
-/gcsdk/generated_proto/
-/game/client/portal2/generated_proto/
-/matchmaking/matchmaking_osx64_portal2
-/game/client/client_osx64_portal2
-/game/client/client_osx32_portal2
+/src/gcsdk/generated_proto/
+/src/game/client/portal2/generated_proto/
+/src/matchmaking/matchmaking_osx64_portal2
+/src/game/client/client_osx64_portal2
+/src/game/client/client_osx32_portal2
 
 # Generated Portal 2 server project input and Protobuf messages
-/game/server/server_osx64_portal2
-/game/server/portal2/generated_proto/
+/src/game/server/server_osx64_portal2
+/src/game/server/portal2/generated_proto/
 
 # Local porting tests and their runners are kept outside version control.
-/tests/
-/devtools/test_*.py
+/src/tests/
+/src/devtools/test_*.py
 
 # Python build helpers
-/devtools/__pycache__/
+/src/devtools/__pycache__/

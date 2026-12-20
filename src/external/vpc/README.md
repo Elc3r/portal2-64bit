@@ -1,6 +1,7 @@
 # VPC on macOS
 
-Run the bootstrap wrapper from the repository root:
+Run all commands from the source directory (`src/` in the repository).
+To bootstrap VPC and list its options:
 
 ```sh
 ./devtools/bin/vpc /help
@@ -24,7 +25,7 @@ python3 devtools/build_portal2_macos.py --generate-only
 
 This creates `portal2_osx64.xcodeproj` with Debug and Release configurations.
 Full build, packaging, and installation instructions are in
-[BUILD_MACOS.md](../../BUILD_MACOS.md).
+[BUILD_MACOS.md](../../../BUILD_MACOS.md).
 
 Individual targets can also be generated directly, for example:
 
@@ -44,11 +45,12 @@ Compatibility changes in `external/vpc/` apply only to VPC's private copies of
 uses monotonic nanoseconds with a matching 1 GHz timer scale, and pointer-based
 handles retain full 64-bit width.
 
-- `unitlib/unitlib.cpp` was restored from
-  [`Elc3r/source-engine`](https://github.com/Elc3r/source-engine) (`158e32ae`),
-  using the existing Portal 2 unitlib header so VPC generation passes source
-  validation without `/nocheckfiles`.
-- `external/vpc/common/sse2neon.h` was copied unchanged from
-  [`Elc3r/source-engine`](https://github.com/Elc3r/source-engine) (`158e32ae`),
-  retaining its original license and contributor notices. It supplies the SIMD
-  intrinsics referenced by the shared headers used by VPC.
+Both files below are unchanged from
+[nillerusr/source-engine at `ed8209cc`](https://github.com/nillerusr/source-engine/tree/ed8209cc35c61fbd8ddff8480962a01c981eef2f).
+
+- Portal 2 already included `public/unitlib/unitlib.h`. Restoring
+  [`unitlib/unitlib.cpp`](https://github.com/nillerusr/source-engine/blob/ed8209cc35c61fbd8ddff8480962a01c981eef2f/unitlib/unitlib.cpp)
+  lets VPC validate the source files without `/nocheckfiles`.
+- [`common/sse2neon.h`](https://github.com/nillerusr/source-engine/blob/ed8209cc35c61fbd8ddff8480962a01c981eef2f/common/sse2neon.h)
+  supplies the SIMD intrinsics used by VPC's shared headers. The local copy in
+  `external/vpc/common/` retains the original license and contributor notices.

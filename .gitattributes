@@ -1,0 +1,5 @@
+# Keep macOS entry points usable even with automatic CRLF conversion.
+src/devtools/bin/vpc text eol=lf
+src/devtools/*.command text eol=lf
+src/devtools/*.sh text eol=lf
+src/devtools/*macos.py text eol=lf

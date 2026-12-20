@@ -4,10 +4,19 @@ Use Xcode with the macOS SDK, Python 3.12 or later and a checkout without spaces
 in its path. On Apple Silicon install Rosetta to run the x86_64 game. Start
 Steam with an account that owns Portal 2.
 
+Start at the repository root and enter the source directory. All paths and
+commands below are relative to `src/` unless stated otherwise.
+
+```sh
+cd src
+```
+
 ## Build
 
-Run from the repository root. Supply a local x86_64 Steamworks library with
-the legacy API. The original i386 library cannot be used.
+Supply a local x86_64 Steamworks library with the legacy API. The original
+i386 library cannot be used. The setup script checks the Intel slice for
+all 22 required exports before copying it. If it lists missing symbols, use
+a compatible Steamworks version. Architecture alone does not ensure compatibility.
 
 ```sh
 python3 devtools/build_portal2_macos.py --steam-api "/path/to/libsteam_api.dylib"
@@ -16,14 +25,24 @@ python3 devtools/build_portal2_macos.py --steam-api "/path/to/libsteam_api.dylib
 Later builds can use the copy in `../game/bin/libsteam_api.dylib` by default.
 The script prepares Protobuf and VPC, downloads and verifies FFmpeg 6.1.6 on
 first use and builds the All scheme of `portal2_osx64.xcodeproj`.
+The video module links FFmpeg statically. See the
+[FFmpeg notice](src/thirdparty/ffmpeg/README.md) for the source archive,
+build options and license.
 
 VPC publishes the executable to `../game`, engine libraries to `../game/bin`
 and game libraries to `../game/portal2/bin`. **Keep this development directory
 separate from Steam.** Debug and Release publish to the same directory.
 
+The runtime is now the top-level `game/` inside the checkout. The game source
+code is in `src/game/`. When upgrading from the old layout, copy any local
+runtime data you need from the directory beside the checkout. Regenerate the
+Xcode project before building. Git ignores local game files, so back up saves
+before cleaning ignored files or deleting the checkout.
+
 ## Steam installation
 
-The build also creates `build/steam/Release/` containing only these files.
+The build also creates `build/steam/Release/` for local installation. It
+includes your Steamworks runtime. Keep this directory private.
 
 ```text
 portal2.sh
@@ -77,6 +96,10 @@ last. The dev launcher runs the latest VPC output in a window with the console
 and skips movies unless given `--intro`. Its `--debug` option builds Debug first.
 Both keep VAC disabled. The dev console log is in `../game/portal2/console.log`.
 
+The development launcher passes through the engine's exit status. A normal
+quit returns `3` ([`RUN_OK`](src/common/engine_launcher_api.h#L46)), so a
+shell may report a nonzero exit even after a successful session.
+
 ## Xcode and packaging
 
 ```sh
@@ -91,3 +114,22 @@ These commands are independent. Packaging uses the selected configuration
 replaces `build/steam/<configuration>`. Keep game data out of the output folder.
 For builds from Xcode set Derived Data to `build/xcode-intel` before using
 `--package-only`, or build again with the script.
+
+## Optional prebuilt libraries
+
+The [`src/lib` submodule](https://github.com/dreadcraftteam/portal2_libs)
+contains prebuilt libraries for legacy targets. Skip this step for macOS.
+
+If you need these libraries, install [Git LFS](https://git-lfs.com/) and run
+the following from the repository root **before the first build**. The macOS
+build writes its own files into `src/lib/`, and Git needs an empty directory
+to initialize the submodule.
+
+```sh
+git lfs install
+git submodule update --init -- src/lib
+```
+
+The pinned submodule revision stores `.gitattributes` itself as an LFS pointer.
+Git may warn that an entry “is not a valid attribute name” and leave LFS
+pointers in place of the libraries. Check the files you need before linking.

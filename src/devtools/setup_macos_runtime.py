@@ -6,17 +6,45 @@ from pathlib import Path
 import shutil
 import subprocess
 
+# Strong imports of the Intel game and engine modules. The two Steam Controller
+# functions in inputsystem/steamcontroller.cpp are weak imports with a fallback.
+REQUIRED_EXPORTS = {
+    'GetHSteamPipe',
+    'SteamAPI_GetHSteamPipe',
+    'SteamAPI_GetHSteamUser',
+    'SteamAPI_InitSafe',
+    'SteamAPI_RegisterCallResult',
+    'SteamAPI_RegisterCallback',
+    'SteamAPI_RestartAppIfNecessary',
+    'SteamAPI_RunCallbacks',
+    'SteamAPI_SetMiniDumpComment',
+    'SteamAPI_SetTryCatchCallbacks',
+    'SteamAPI_Shutdown',
+    'SteamAPI_UnregisterCallResult',
+    'SteamAPI_UnregisterCallback',
+    'SteamAPI_UseBreakpadCrashHandler',
+    'SteamClient',
+    'SteamGameServer_GetHSteamPipe',
+    'SteamGameServer_GetHSteamUser',
+    'SteamGameServer_GetIPCCallCount',
+    'SteamGameServer_InitSafe',
+    'SteamGameServer_RunCallbacks',
+    'SteamGameServer_Shutdown',
+    'g_pSteamClientGameServer',
+}
+
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--steam-api', required=True, type=Path, help='Local libsteam_api.dylib from your Steamworks SDK or installed game')
 args = parser.parse_args()
 source = args.steam_api.expanduser().resolve()
 if not source.is_file():
     parser.error(f'Missing Steam API runtime: {source}')
-subprocess.run(['lipo', '-verify_arch', 'x86_64', str(source)], check=True)
-exports = subprocess.check_output(['nm', '-arch', 'x86_64', '-gU', str(source)], text=True)
-for symbol in ('SteamAPI_Init', 'SteamAPI_Shutdown', 'SteamAPI_RunCallbacks', 'SteamAPI_GetHSteamUser', 'SteamAPI_GetHSteamPipe'):
-    if f' _{symbol}\n' not in exports:
-        parser.error(f'{source} does not export the required legacy API: {symbol}')
+if subprocess.run(['lipo', '-verify_arch', 'x86_64', source]).returncode:
+    parser.error(f'{source} must contain an x86_64 slice')
+exports = subprocess.check_output(['nm', '-arch', 'x86_64', '-gjU', source], text=True)
+missing = REQUIRED_EXPORTS - {name.removeprefix('_') for name in exports.splitlines()}
+if missing:
+    parser.error(f'{source} is missing required Steamworks exports: {", ".join(sorted(missing))}')
 root = Path(__file__).resolve().parent.parent
 for directory in (root / 'lib/public/osx64', root.parent / 'game/bin', root / 'build/xcode-intel/Build/Products/Debug', root / 'build/xcode-intel/Build/Products/Release'):
     directory.mkdir(parents=True, exist_ok=True)

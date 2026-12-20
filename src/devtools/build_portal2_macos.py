@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build Portal 2 for Intel macOS and package a Steam installation overlay."""
+"""Build Portal 2 for Intel macOS and prepare a local installation package for Steam."""
 import argparse
 import os
 from pathlib import Path
