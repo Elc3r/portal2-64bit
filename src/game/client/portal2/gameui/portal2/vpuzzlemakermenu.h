@@ -7,7 +7,7 @@
 #ifndef __VPUZZLEMAKERMENU_H__
 #define __VPUZZLEMAKERMENU_H__
 
-#if defined( PORTAL2_PUZZLEMAKER )
+#if defined( PORTAL2_WORKSHOP )
 
 #include "basemodui.h"
 #include "vgui_controls/label.h"
@@ -52,6 +52,6 @@ private:
 
 };
 
-#endif // PORTAL2_PUZZLEMAKER
+#endif // PORTAL2_WORKSHOP
 
 #endif // __VPUZZLEMAKERMENU_H__

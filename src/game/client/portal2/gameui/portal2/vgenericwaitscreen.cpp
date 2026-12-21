@@ -56,9 +56,9 @@ BaseClass( parent, panelName, false, false, false )
 
 	SetFooterEnabled( true );
 
-#if defined( PORTAL2_PUZZLEMAKER )
+#if defined( PORTAL2_WORKSHOP )
 	m_hTargetFileHandle = k_UGCHandleInvalid;
-#endif // PORTAL2_PUZZLEMAKER
+#endif // PORTAL2_WORKSHOP
 }
 
 GenericWaitScreen::~GenericWaitScreen()
@@ -154,9 +154,9 @@ void GenericWaitScreen::ClearData()
 	m_pfnMaxTimeOut = NULL;
 	m_bClose = false;
 
-#if defined( PORTAL2_PUZZLEMAKER )
+#if defined( PORTAL2_WORKSHOP )
 	m_hTargetFileHandle = k_UGCHandleInvalid;
-#endif // PORTAL2_PUZZLEMAKER
+#endif // PORTAL2_WORKSHOP
 }
 
 void GenericWaitScreen::OnThink()
@@ -183,9 +183,9 @@ void GenericWaitScreen::SetDataSettings( KeyValues *pSettings )
 	m_pAsyncOperationAbortable = ( IMatchAsyncOperation * ) pSettings->GetPtr( "options/asyncoperation", NULL );
 	m_pWaitscreenCallbackInterface = ( IWaitscreenCallbackInterface * ) pSettings->GetPtr( "options/waitscreencallback", NULL );
 
-#if defined( PORTAL2_PUZZLEMAKER )
+#if defined( PORTAL2_WORKSHOP )
 	m_hTargetFileHandle = pSettings->GetUint64( "options/filehandle", k_UGCHandleInvalid );
-#endif // PORTAL2_PUZZLEMAKER
+#endif // PORTAL2_WORKSHOP
 }
 
 void GenericWaitScreen::OnKeyCodePressed(vgui::KeyCode code)
@@ -228,13 +228,13 @@ void GenericWaitScreen::ApplySchemeSettings( vgui::IScheme * pScheme )
 	m_pWorkingAnim = new ImagePanel( this, "WorkingAnim" );
 	if ( m_pWorkingAnim )
 	{
-#if defined( PORTAL2_PUZZLEMAKER )
+#if defined( PORTAL2_WORKSHOP )
 		const char *lpszSpinnerImage = ( m_hTargetFileHandle != k_UGCHandleInvalid ) ? "progress" : "spinner";
 		m_flCustomProgress = -1.f; // init to not use
 		m_pWorkingAnim->SetImage( lpszSpinnerImage );
-#else  // PORTAL2_PUZZLEMAKER
+#else  // PORTAL2_WORKSHOP
 		m_pWorkingAnim->SetImage( "spinner" );
-#endif // PORTAL2_PUZZLEMAKER
+#endif // PORTAL2_WORKSHOP
 
 		m_pWorkingAnim->SetShouldScaleImage( true );
 	}
@@ -254,7 +254,7 @@ void GenericWaitScreen::ClockAnim()
 	if ( m_pWorkingAnim == NULL )
 		return;
 
-#if defined( PORTAL2_PUZZLEMAKER )
+#if defined( PORTAL2_WORKSHOP )
 	// Update our progress bar version if we have one
 	if ( m_hTargetFileHandle != k_UGCHandleInvalid )
 	{
@@ -266,7 +266,7 @@ void GenericWaitScreen::ClockAnim()
 		
 		return;
 	}
-#endif // PORTAL2_PUZZLEMAKER
+#endif // PORTAL2_WORKSHOP
 	
 	// clock the anim at 10hz
 	float time = Plat_FloatTime();
@@ -438,7 +438,7 @@ void GenericWaitScreen::UpdateFooter()
 	}
 }
 
-#if defined( PORTAL2_PUZZLEMAKER )
+#if defined( PORTAL2_WORKSHOP )
 void GenericWaitScreen::SetTargetFileHandle( UGCHandle_t hFileHandle, float flCustomProgress /*= -1.f*/ )
 {
 	m_hTargetFileHandle = hFileHandle;

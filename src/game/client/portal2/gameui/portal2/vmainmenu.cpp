@@ -674,19 +674,22 @@ CEG_NOINLINE void MainMenu::OnCommand( const char *command )
 		m_szPreferredControlName = "BtnEconUI";
 		CBaseModPanel::GetSingleton().OpenWindow( WT_FADEOUTTOECONUI, this, false );
 	}
-#if defined( PORTAL2_PUZZLEMAKER )
+#if defined( PORTAL2_WORKSHOP )
 	else if ( !V_stricmp( command, "CommunityPlay" ) )
 	{
 		m_szPreferredControlName = "BtnPlayCommunityMaps";
 		CBaseModPanel::GetSingleton().OpenWindow( WT_COMMUNITYMAP, this, true );
 	}
+#if defined( PORTAL2_PUZZLEMAKER )
 	else if ( !V_stricmp( command, "PlaytestDemos" ) )
 	{
 		m_szPreferredControlName = "BtnPlaytestDemos";
 		CBaseModPanel::GetSingleton().OpenWindow( WT_PLAYTESTDEMOS, this, true );
 	}
+#endif
 	else if ( !V_stricmp( command, "CreateChambers" ) )
 	{
+#if defined( PORTAL2_PUZZLEMAKER )
 		// Play a video
 		if ( cm_play_intro_video.GetBool() )
 		{
@@ -699,12 +702,13 @@ CEG_NOINLINE void MainMenu::OnCommand( const char *command )
 			cm_play_intro_video.SetValue( 0 );
 		}
 		else
-		{		
-			m_szPreferredControlName = "BtnCreateChambers";
+#endif
+		{
+			m_szPreferredControlName = "BtnCommunity";
 			CBaseModPanel::GetSingleton().OpenWindow( WT_EDITORMAINMENU, this, true );
 		}
 	}
-#endif // PORTAL2_PUZZLEMAKER
+#endif // PORTAL2_WORKSHOP
 	else if ( char const *szContentName = StringAfterPrefix( command, "GetDownloadableContent_" ) )
 	{
 		CUIGameData::Get()->GetDownloadableContent( szContentName );

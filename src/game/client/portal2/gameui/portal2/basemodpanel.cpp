@@ -110,23 +110,25 @@
 #include "utlmap.h"
 #include "../gcsdk/steamextra/rtime.h"
 
-#if defined( PORTAL2_PUZZLEMAKER )
+#if defined( PORTAL2_WORKSHOP )
 #include "gc_clientsystem.h"
 #include "econ_gcmessages.h"
 #include "vcommunitymapdialog.h"
 #include "vratemapdialog.h"
+#include "vpuzzlemakermenu.h"
+#if defined( PORTAL2_PUZZLEMAKER )
 #include "vplaytestdemosdialog.h"
 #include "vplaytestuploadwait.h"
-#include "vpuzzlemakermenu.h"
 #include "vpuzzlemakermychambers.h"
 #include "vpuzzlemakerexitconfirmation.h"
 #include "vpuzzlemakersavedialog.h"
 #include "vpuzzlemakercompiledialog.h"
 #include "vpuzzlemakerpublishprogress.h"
 #include "puzzlemaker/puzzlemaker.h"
+#endif
 #include "vquickplay.h"
 #include "c_community_coop.h"
-#endif // PORTAL2_PUZZLEMAKER
+#endif // PORTAL2_WORKSHOP
 
 // memdbgon must be the last include file in a .cpp file!!!
 #include "tier0/memdbgon.h"
@@ -554,9 +556,9 @@ CBaseModFrame* CBaseModPanel::OpenWindow( const WINDOW_TYPE & wt, CBaseModFrame 
 	// Get the background state of the old window
 	CBaseModFrame *pOldWindow = m_Frames[ GetActiveWindowType() ].Get();
 	bool bOldWindowUsedAlternateTiles = ( pOldWindow && pOldWindow->UsesAlternateTiles() );
-#ifdef PORTAL2_PUZZLEMAKER
+#ifdef PORTAL2_WORKSHOP
 	bOldWindowUsedAlternateTiles |= ForceUseAlternateTileSet();
-#endif // PORTAL2_PUZZLEMAKER
+#endif // PORTAL2_WORKSHOP
 	bool bUseAlternateTiles = false;
 
 
@@ -700,13 +702,13 @@ CBaseModFrame* CBaseModPanel::OpenWindow( const WINDOW_TYPE & wt, CBaseModFrame 
 		case WT_MAINMENU:
 			m_Frames[wt] = new MainMenu(this, "MainMenu");
 			SetupBackgroundPresentation();
-#ifdef PORTAL2_PUZZLEMAKER
+#ifdef PORTAL2_WORKSHOP
 			SetForceUseAlternateTileSet( false );
 			if ( !( m_bMoveToCommunityMapQueue || m_bMoveToEditorMainMenu ) )
 			{
 				SetCommunityMapQueueMode( QUEUEMODE_INVALID );
 			}
-#endif // PORTAL2_PUZZLEMAKER
+#endif // PORTAL2_WORKSHOP
 			break;
 
 		case WT_ENDINGSPLITSCREEN:
@@ -922,22 +924,23 @@ CBaseModFrame* CBaseModPanel::OpenWindow( const WINDOW_TYPE & wt, CBaseModFrame 
 			m_Frames[wt] = new CFadeOutToEconUI( this, "FadeOutToEconUI" );
 			break;
 
-#if defined( PORTAL2_PUZZLEMAKER )
+#if defined( PORTAL2_WORKSHOP )
 		case WT_COMMUNITYMAP:
 			m_Frames[ wt ] = new CommunityMapDialog( this, "CommunityMapDialog" );
 			break;
 		case WT_RATEMAP:
 			m_Frames[ wt ] = new RateMapDialog( this, "RateMapDialog" );
 			break;
+		case WT_EDITORMAINMENU:
+			m_Frames[ wt ] = new CPuzzleMakerMenu( this, "PuzzleMakerMenu" );
+			SetForceUseAlternateTileSet( true );
+			break;
+#if defined( PORTAL2_PUZZLEMAKER )
 		case WT_PLAYTESTDEMOS:
 			m_Frames[ wt ] = new CPlaytestDemosDialog( this, "PlaytestDemosDialog" );
 			break;
 		case WT_PLAYTESTUPLOADWAIT:
 			m_Frames[ wt ] = new CPlaytestUploadWait( this, "PlaytestUploadWait" );
-			break;
-		case WT_EDITORMAINMENU:
-			m_Frames[ wt ] = new CPuzzleMakerMenu( this, "PuzzleMakerMenu" );
-			SetForceUseAlternateTileSet( true );
 			break;
 		case WT_EDITORCHAMBERLIST:
 			m_Frames[ wt ] = new CPuzzleMakerMyChambers( this, "PuzzleMakerMyChambers" );
@@ -954,10 +957,11 @@ CBaseModFrame* CBaseModPanel::OpenWindow( const WINDOW_TYPE & wt, CBaseModFrame 
 		case WT_PUZZLEMAKERPUBLISHPROGRESS:
 			m_Frames[ wt ] = new CPuzzleMakerPublishProgress( this, "PuzzleMakerPublishProgress" );
 			break;
+#endif
 		case WT_QUICKPLAY:
 			m_Frames[ wt ] = new CQuickPlay( this, "QuickPlay" );
 			break;
-#endif // PORTAL2_PUZZLEMAKER
+#endif // PORTAL2_WORKSHOP
 		default:
 			Assert( false );	// unknown window type
 			break;
@@ -967,10 +971,10 @@ CBaseModFrame* CBaseModPanel::OpenWindow( const WINDOW_TYPE & wt, CBaseModFrame 
 		// Finish setting up the window
 		//
 
-#if defined( PORTAL2_PUZZLEMAKER )
+#if defined( PORTAL2_WORKSHOP )
 		// If we didn't get this through the window's context, check if our parent was using them, or if we're supposed to be using alternate tiles
 		bUseAlternateTiles = ForceUseAlternateTileSet();
-#endif // PORTAL2_PUZZLEMAKER
+#endif // PORTAL2_WORKSHOP
 
 		newNav = m_Frames[wt].Get();
 		if ( !newNav )
@@ -1583,7 +1587,7 @@ void CBaseModPanel::OpenFrontScreen( bool bIgnoreMatchSession )
 		{
 			CloseAllWindows();
 			
-#if defined( PORTAL2_PUZZLEMAKER )
+#if defined( PORTAL2_WORKSHOP )
 			// Clear this out!  We're no longer in a community map and might go play the SP campaign.
 			ClearCurrentCommunityMapID();
 
@@ -1599,9 +1603,9 @@ void CBaseModPanel::OpenFrontScreen( bool bIgnoreMatchSession )
 				OpenWindow( WT_EDITORMAINMENU, pFrontWindow, true );
 				m_bMoveToEditorMainMenu = false;
 			}
-#else  // PORTAL2_PUZZLEMAKER
+#else  // PORTAL2_WORKSHOP
 			OpenWindow( frontWindow, NULL );
-#endif // PORTAL2_PUZZLEMAKER
+#endif // PORTAL2_WORKSHOP
 		}
 
 		if ( bIgnoreMatchSession )
@@ -1942,19 +1946,21 @@ CEG_NOINLINE void CBaseModPanel::OnLevelLoadingStarted( char const *levelName, b
 		{
 			bIsCoop = true;
 		}
-#if defined ( PORTAL2_PUZZLEMAKER )
+#if defined( PORTAL2_WORKSHOP )
+#if defined( PORTAL2_PUZZLEMAKER )
 		//Playing a puzzlemaker map, check the puzzle info
 		if ( StringHasPrefix( levelName, "puzzlemaker" ) )
 		{
 			bIsCoop = g_pPuzzleMaker->GetPuzzleInfo().m_bIsCoop;
 			cm_is_current_community_map_coop.SetValue( bIsCoop );
 		}
-		//Playing a community map, check the ConVar
-		else if ( GetCurrentCommunityMapID() != 0 )
+		else
+#endif // PORTAL2_PUZZLEMAKER
+		if ( GetCurrentCommunityMapID() != 0 )
 		{
 			bIsCoop = cm_is_current_community_map_coop.GetBool();
 		}
-#endif //PORTAL2_PUZZLEMAKER
+#endif // PORTAL2_WORKSHOP
 
 		// Derive the mission info from the server game details
 		KeyValues *pGameSettings = g_pMatchFramework->GetMatchNetworkMsgController()->GetActiveServerGameDetails( NULL );
@@ -2301,7 +2307,7 @@ void CBaseModPanel::OnEvent( KeyValues *pEvent )
 			if ( Q_stricmp( "host", g_pMatchFramework->GetMatchSession()
 				->GetSessionSystemData()->GetString( "type", "host" ) ) )
 			{
-#ifdef PORTAL2_PUZZLEMAKER
+#ifdef PORTAL2_WORKSHOP
 				// if we're starting coop queue, let the coop manager handle the flow
 				if ( !V_stricmp( szGameMode, "coop_community" ) )
 				{
@@ -2311,7 +2317,7 @@ void CBaseModPanel::OnEvent( KeyValues *pEvent )
 				}
 
 				SetForceUseAlternateTileSet( false );
-#endif // PORTAL2_PUZZLEMAKER
+#endif // PORTAL2_WORKSHOP
 
 				OnClientReady();
 
@@ -2801,8 +2807,8 @@ void CBaseModPanel::ApplySchemeSettings(IScheme *pScheme)
 	// Recalculate the movie parameters at next render
 	m_flU1 = m_flV1 = 0.0f;
 
-#if defined( PORTAL2_PUZZLEMAKER )
-	if ( m_bSetup == false )
+#if defined( PORTAL2_WORKSHOP )
+	if ( !m_bSetup && steamapicontext && steamapicontext->SteamRemoteStorage() )
 	{
 		// Setup file logging for Workshop activity
 		if ( filelogginglistener != NULL )
@@ -2821,7 +2827,7 @@ void CBaseModPanel::ApplySchemeSettings(IScheme *pScheme)
 		QueryForUserPublishedMaps();		
 		QueryForQueueHistory();
 	}
-#endif // PORTAL2_PUZZLEMAKER
+#endif // PORTAL2_WORKSHOP
 
 	// set up the radial menu to record correctly in playest demos - must be done before demo starts recording
 	engine->RegisterDemoCustomDataCallback( "RadialMenuMouseCallback", RadialMenuMouseCallback );
@@ -4509,7 +4515,7 @@ void CBaseModPanel::ResetAttractDemoTimeout( bool bForce )
 	}
 }
 
-#if defined( PORTAL2_PUZZLEMAKER )
+#if defined( PORTAL2_WORKSHOP )
 void CBaseModPanel::SetupCommunityMapLoad()
 {
 	// Release prior results
@@ -4527,7 +4533,7 @@ void CBaseModPanel::SetupCommunityMapLoad()
 		m_pAvatarImage = CUIGameData::Get()->AccessAvatarImage( pInfo->m_ulSteamIDOwner, CUIGameData::kAvatarImageRequest );
 	}
 }
-#endif // PORTAL2_PUZZLEMAKER
+#endif // PORTAL2_WORKSHOP
 
 void CBaseModPanel::SetupPartnerInScience()
 {
@@ -4972,7 +4978,7 @@ bool CBaseModPanel::QueueHistoryReady( void ) const
 	if ( HasReceivedQueueHistoryBaseline() == false )
 		return false;
 
-#if defined ( PORTAL2_PUZZLEMAKER )
+#if defined ( PORTAL2_WORKSHOP )
 	if( GetCommunityMapQueueMode() == QUEUEMODE_COOP_QUICK_PLAY )
 	{
 		// In community coop quickplay, we're only ready if we have BOTH histories
@@ -5363,8 +5369,8 @@ OverlayResult_t CBaseModPanel::ViewCommunityMapInWorkshop( PublishedFileId_t nFi
 			return RESULT_FAIL_INVALID_UNIVERSE;
 
 		char szDestURL[MAX_PATH];
-		const char *lpszDomanPrefix = ( eUniverse == k_EUniverseBeta ) ? "beta" : "www";
-		V_snprintf( szDestURL, ARRAYSIZE(szDestURL), "http://%s.steamcommunity.com/sharedfiles/filedetails/?id=%llu", lpszDomanPrefix, nFileID );
+		const char *lpszDomanPrefix = ( eUniverse == k_EUniverseBeta ) ? "beta." : "";
+		V_snprintf( szDestURL, ARRAYSIZE(szDestURL), "https://%ssteamcommunity.com/sharedfiles/filedetails/?id=%llu", lpszDomanPrefix, nFileID );
 
 		steamapicontext->SteamFriends()->ActivateGameOverlayToWebPage( szDestURL );
 
@@ -5395,7 +5401,7 @@ OverlayResult_t CBaseModPanel::ViewAllCommunityMapsInWorkshop( void )
 		char szDestURL[MAX_PATH];
 		const char *lpszDomanPrefix = ( eUniverse == k_EUniverseBeta ) ? "beta." : "";
 		const char *lpszMode = ( GetCommunityMapQueueMode() == QUEUEMODE_USER_QUEUE ) ? "Singleplayer" : "Cooperative";
-		V_snprintf( szDestURL, ARRAYSIZE(szDestURL), "http://%ssteamcommunity.com/workshop/browse?searchtext=&searchtexthidden=&childpublishedfileid=0&section=items&appid=%d&browsesort=trend&requiredtags[]=%s", lpszDomanPrefix, steamapicontext->SteamUtils()->GetAppID(), lpszMode );
+		V_snprintf( szDestURL, ARRAYSIZE(szDestURL), "https://%ssteamcommunity.com/workshop/browse?searchtext=&searchtexthidden=&childpublishedfileid=0&section=items&appid=%d&browsesort=trend&requiredtags[]=%s", lpszDomanPrefix, steamapicontext->SteamUtils()->GetAppID(), lpszMode );
 
 		steamapicontext->SteamFriends()->ActivateGameOverlayToWebPage( szDestURL );
 
@@ -5427,8 +5433,8 @@ OverlayResult_t CBaseModPanel::ViewAuthorsWorkshop( CSteamID userID )
 			return RESULT_FAIL_INVALID_USER_ID;
 
 		char szDestURL[MAX_PATH];
-		const char *lpszDomanPrefix = ( eUniverse == k_EUniverseBeta ) ? "beta" : "www";
-		V_snprintf( szDestURL, ARRAYSIZE(szDestURL), "http://%s.steamcommunity.com/profiles/%llu/myworkshopfiles?appid=%d", lpszDomanPrefix, userID.ConvertToUint64(), steamapicontext->SteamUtils()->GetAppID() );
+		const char *lpszDomanPrefix = ( eUniverse == k_EUniverseBeta ) ? "beta." : "";
+		V_snprintf( szDestURL, ARRAYSIZE(szDestURL), "https://%ssteamcommunity.com/profiles/%llu/myworkshopfiles?appid=%d", lpszDomanPrefix, userID.ConvertToUint64(), steamapicontext->SteamUtils()->GetAppID() );
 
 		steamapicontext->SteamFriends()->ActivateGameOverlayToWebPage( szDestURL );
 
@@ -5476,9 +5482,9 @@ void CBaseModPanel::Steam_OnEnumerateWorkshopFiles( RemoteStorageEnumerateWorksh
 		}
 		ConColorMsg( rgbaCommunityDebug, "-------END MY HISTORY\n" );
 
-#if defined( PORTAL2_PUZZLEMAKER )
+#if defined( PORTAL2_WORKSHOP )
 		g_CommunityCoopManager.Dev_SpewParterHistory();
-#endif // PORTAL2_PUZZLEMAKER
+#endif // PORTAL2_WORKSHOP
 	}
 		
 	// Work through all the returned entries we received
@@ -5496,14 +5502,14 @@ void CBaseModPanel::Steam_OnEnumerateWorkshopFiles( RemoteStorageEnumerateWorksh
 				continue;
 			}
 
-#if defined( PORTAL2_PUZZLEMAKER )
+#if defined( PORTAL2_WORKSHOP )
 			// Filter out maps that the partner has already visited
 			if ( g_CommunityCoopManager.IsInPartnerHistoryQueue( fileID ) )
 			{
 				if( cm_community_debug_spew.GetBool() ) ConColorMsg( rgbaCommunityDebug, "DISCARDED - Already in THEIR history\n");
 				continue;
 			}
-#endif // PORTAL2_PUZZLEMAKER
+#endif // PORTAL2_WORKSHOP
 		}
 
 		if( cm_community_debug_spew.GetBool() ) ConColorMsg( rgbaCommunityDebug, "ACCEPTED\n");

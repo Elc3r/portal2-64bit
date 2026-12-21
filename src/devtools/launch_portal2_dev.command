@@ -18,6 +18,19 @@ if [ ! -x ./portal2_osx ] || [ ! -f portal2/gameinfo.txt ]; then
     exit 1
 fi
 export SteamAppId=620
+if [ "${1-}" = --overlay ]; then
+    shift
+    # Steam normally supplies this when launching the installed game.
+    overlay="$HOME/Library/Application Support/Steam/Steam.AppBundle/Steam/Contents/MacOS/gameoverlayrenderer.dylib"
+    if [ ! -f "$overlay" ]; then
+        echo "Steam Overlay not found in the default macOS Steam installation." >&2
+        exit 1
+    fi
+    export SteamGameId=620
+    export DYLD_INSERT_LIBRARIES="$overlay${DYLD_INSERT_LIBRARIES:+:$DYLD_INSERT_LIBRARIES}"
+    export STEAM_DYLD_INSERT_LIBRARIES="$overlay"
+    set -- "$@" -nobreakpad
+fi
 export DYLD_LIBRARY_PATH="$PWD/bin:$PWD/portal2/bin${DYLD_LIBRARY_PATH:+:$DYLD_LIBRARY_PATH}"
 if [ "${1-}" = --normal ]; then
     shift

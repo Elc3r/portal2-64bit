@@ -5,7 +5,7 @@
 
 #include "cbase.h"
 
-#if defined( PORTAL2_PUZZLEMAKER )
+#if defined( PORTAL2_WORKSHOP )
 
 #include <time.h>
 #include "vfooterpanel.h"
@@ -2996,4 +2996,4 @@ void CommunityMapDialog::Steam_OnPersonaUpdated( PersonaStateChange_t *pPersonaS
 }
 #endif // !NO_STEAM
 
-#endif // PORTAL2_PUZZLEMAKER
+#endif // PORTAL2_WORKSHOP

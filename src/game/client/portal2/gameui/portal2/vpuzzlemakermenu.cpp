@@ -6,7 +6,7 @@
 
 #include "cbase.h"
 
-#if defined( PORTAL2_PUZZLEMAKER )
+#if defined( PORTAL2_WORKSHOP )
 
 #include "vpuzzlemakermenu.h"
 #include "vfooterpanel.h"
@@ -90,6 +90,12 @@ void CPuzzleMakerMenu::ApplySchemeSettings( vgui::IScheme *pScheme )
 {
 	BaseClass::ApplySchemeSettings( pScheme );
 
+#if !defined( PORTAL2_PUZZLEMAKER )
+	// The editor library isn't available on 64-bit macOS.
+	if ( Panel *editor = FindChildByName( "BtnTestChambers" ) )
+		editor->SetEnabled( false );
+#endif
+
 	m_pAvatarSpinner = dynamic_cast< vgui::ImagePanel * >( FindChildByName( "AvatarSpinner" ) );
 
 	m_pEmployeeImage = dynamic_cast< ImagePanel*>( FindChildByName( "ImgPlayerAvatar" ) );
@@ -109,7 +115,7 @@ void CPuzzleMakerMenu::ApplySchemeSettings( vgui::IScheme *pScheme )
 			}
 			else
 			{
-				m_pAvatarSpinner->SetVisible( false );
+				if ( m_pAvatarSpinner ) m_pAvatarSpinner->SetVisible( false );
 				m_pEmployeeImage->SetImage( m_pAvatar );
 			}
 		}
@@ -248,7 +254,9 @@ void CPuzzleMakerMenu::OnCommand(const char *command)
 	}
 	else if ( !V_stricmp( "MyChambers", command ) )
 	{
+#if defined( PORTAL2_PUZZLEMAKER )
 		CBaseModPanel::GetSingleton().OpenWindow( WT_EDITORCHAMBERLIST, this, true );
+#endif
 	}
 	else if ( !V_stricmp( "MyWorkshop", command ) )
 	{
@@ -343,4 +351,4 @@ vgui::Panel *CPuzzleMakerMenu::NavigateBack( void )
 	return BaseClass::NavigateBack();
 }
 
-#endif // PORTAL2_PUZZLEMAKER
+#endif // PORTAL2_WORKSHOP

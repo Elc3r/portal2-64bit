@@ -147,6 +147,22 @@ Data directory and replaces the corresponding package configuration
 Xcode set Derived Data to the directory in the table above, or build again
 with the script.
 
+## Community Test Chambers
+
+Launch the game from Steam with the Steam Overlay enabled. Browse Workshop,
+My Workshop, map details and author links open the Steam Overlay through
+Steamworks, as in the original game. Steam handles the browser and sign-in.
+When the overlay is disabled the game shows its original warning. The
+chamber editor remains unavailable on 64-bit macOS.
+
+To test the overlay without installing the build, sign in to Steam first.
+The development launcher can load the overlay from the default macOS Steam
+installation. Use the following command from `src` for the regular game UI.
+
+```sh
+devtools/launch_portal2_dev.command --overlay --normal
+```
+
 ## Optional prebuilt libraries
 
 The [`src/lib` submodule](https://github.com/dreadcraftteam/portal2_libs)

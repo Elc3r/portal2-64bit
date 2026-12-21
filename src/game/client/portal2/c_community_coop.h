@@ -6,7 +6,7 @@
 #ifndef C_COMMUNITY_COOP_H
 #define C_COMMUNITY_COOP_H
 
-#ifdef PORTAL2_PUZZLEMAKER
+#ifdef PORTAL2_WORKSHOP
 
 #include "igamesystem.h"
 #include "matchmaking/imatchframework.h"
@@ -104,6 +104,6 @@ private:
 
 extern C_CommunityCoopManager g_CommunityCoopManager;
 
-#endif // PORTAL2_PUZZLEMAKER
+#endif // PORTAL2_WORKSHOP
 
 #endif // C_COMMUNITY_COOP_H

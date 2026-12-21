@@ -6,7 +6,7 @@
 #ifndef __VCOMMUNITYMAPDIALOG_H__
 #define __VCOMMUNITYMAPDIALOG_H__
 
-#if defined( PORTAL2_PUZZLEMAKER )
+#if defined( PORTAL2_WORKSHOP )
 
 #include "basemodui.h"
 #include "filesystem.h"
@@ -406,6 +406,6 @@ private:
 
 };
 
-#endif // PORTAL2_PUZZLEMAKER
+#endif // PORTAL2_WORKSHOP
 
 #endif // __VCOMMUNITYMAPDIALOG_H__

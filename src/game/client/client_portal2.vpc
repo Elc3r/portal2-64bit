@@ -22,7 +22,9 @@ $Configuration
 		// The PuzzleMaker is loaded as a DLL during development (on WIN32), but for public builds it is linked as a static LIB:
 		// Always link as a static library in this branch
 		// $PreprocessorDefinitions		"$BASE;PUZZLEMAKER_DLL_IMPORT"				[ $WIN32 ]
-		// PuzzleMaker sources are absent from this tree; build OSX64 without the editor.
+		// Keep Workshop browsing and play independent of PORTAL2_PUZZLEMAKER.
+		// The editor library is unavailable on 64-bit macOS, but Steamworks is available.
+		$PreprocessorDefinitions		"$BASE;PORTAL2_WORKSHOP"						[ $WIN32 || $OSXALL || $LINUX ]
 		$PreprocessorDefinitions		"$BASE;PORTAL2_PUZZLEMAKER"					[ ($WIN32 || $OSXALL || $LINUX) && !$OSX64 ]
 	}
 

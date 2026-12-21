@@ -6,7 +6,7 @@
 
 #include "cbase.h"
 
-#if defined( PORTAL2_PUZZLEMAKER )
+#if defined( PORTAL2_WORKSHOP )
 
 #include "vquickplay.h"
 #include "vfooterpanel.h"
@@ -926,4 +926,4 @@ void CQuickPlay::LaunchQuickPlayMap( PublishedFileId_t unFileID )
 	m_eState = IDLE;
 }
 
-#endif // PORTAL2_PUZZLEMAKER
+#endif // PORTAL2_WORKSHOP

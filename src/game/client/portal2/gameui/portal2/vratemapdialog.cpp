@@ -29,14 +29,14 @@
 #include "rtime.h"
 #include "inputsystem/iinputsystem.h"
 
-#ifdef PORTAL2_PUZZLEMAKER
+#ifdef PORTAL2_WORKSHOP
 #include "c_community_coop.h"
-#endif // PORTAL2_PUZZLEMAKER
+#endif // PORTAL2_WORKSHOP
 
 // memdbgon must be the last include file in a .cpp file!!!
 #include "tier0/memdbgon.h"
 
-#if defined( PORTAL2_PUZZLEMAKER )
+#if defined( PORTAL2_WORKSHOP )
 
 using namespace vgui;
 using namespace BaseModUI;
@@ -1416,4 +1416,4 @@ public:
 
 GC_REG_JOB( GCSDK::CGCClient, CGCIsFollowingAuthorResponse, "CGCIsFollowingAuthorResponse", k_EMsgGCCommunityMapIsFollowingAuthorResponse, GCSDK::k_EServerTypeGCClient );
 
-#endif // PORTAL2_PUZZLEMAKER
+#endif // PORTAL2_WORKSHOP

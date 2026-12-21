@@ -22,9 +22,9 @@
 #include "utlmap.h"
 #include "ugc_workshop_manager.h"
 
-#if defined( PORTAL2_PUZZLEMAKER )
+#if defined( PORTAL2_WORKSHOP )
 extern ConVar cm_current_community_map;
-#endif // PORTAL2_PUZZLEMAKER
+#endif // PORTAL2_WORKSHOP
 
 #define BASEMODPANEL_SINGLETON BaseModUI::CBaseModPanel::GetSingleton()
 
@@ -282,7 +282,7 @@ namespace BaseModUI
 		WT_COOPEXITCHOICE,
 		WT_EXTRAS,
 		WT_FADEOUTTOECONUI,
-#if defined( PORTAL2_PUZZLEMAKER )
+#if defined( PORTAL2_WORKSHOP )
 		WT_COMMUNITYMAP,
 		WT_RATEMAP,
 		WT_PLAYTESTDEMOS,
@@ -294,7 +294,7 @@ namespace BaseModUI
 		WT_PUZZLEMAKERCOMPILEDIALOG,
 		WT_PUZZLEMAKERPUBLISHPROGRESS,
 		WT_QUICKPLAY,
-#endif // PORTAL2_PUZZLEMAKER
+#endif // PORTAL2_WORKSHOP
 		WT_WINDOW_COUNT // WT_WINDOW_COUNT must be last in the list!
 	};
 
@@ -446,11 +446,11 @@ namespace BaseModUI
 		vgui::IImage *GetPartnerImage() { return m_pAvatarImage; }
 		char const *GetPartnerDescKey();
 		
-#if defined( PORTAL2_PUZZLEMAKER )
+#if defined( PORTAL2_WORKSHOP )
 		void SetupCommunityMapLoad();
 		void SetForceUseAlternateTileSet( bool bUseAlternateTileSet ) { m_bForceUseAlternateTileSet = bUseAlternateTileSet; }
 		bool ForceUseAlternateTileSet( void ) const { return m_bForceUseAlternateTileSet; }
-#endif // PORTAL2_PUZZLEMAKER
+#endif // PORTAL2_WORKSHOP
 
 		bool IsTransitionEffectEnabled();
 		CBaseModTransitionPanel *GetTransitionEffectPanel();

@@ -38,7 +38,7 @@ public:
 	void			AddMessageText( const wchar_t* message, float minDisplayTime );
 	void			SetCloseCallback( vgui::Panel * panel, const char * message );
 	void			ClearData();
-#if defined( PORTAL2_PUZZLEMAKER )
+#if defined( PORTAL2_WORKSHOP )
 	void			SetTargetFileHandle( UGCHandle_t hFileHandle, float flCustomProgress = -1.f );
 #endif //
 
@@ -96,10 +96,10 @@ protected:
 	IMatchAsyncOperation *m_pAsyncOperationAbortable;
 	IWaitscreenCallbackInterface *m_pWaitscreenCallbackInterface;
 
-#if defined( PORTAL2_PUZZLEMAKER )
+#if defined( PORTAL2_WORKSHOP )
 	UGCHandle_t			m_hTargetFileHandle;
 	float				m_flCustomProgress;
-#endif // PORTAL2_PUZZLEMAKER
+#endif // PORTAL2_WORKSHOP
 };
 
 }

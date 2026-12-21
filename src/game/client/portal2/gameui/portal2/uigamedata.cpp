@@ -784,7 +784,7 @@ void CUIGameData::UpdateWaitPanel( const wchar_t * messageText, float minDisplay
 	}
 }
 
-#if defined( PORTAL2_PUZZLEMAKER )
+#if defined( PORTAL2_WORKSHOP )
 void CUIGameData::UpdateWaitPanel( UGCHandle_t hFileHandle, float flCustomProgress /*= -1.f*/ )
 {
 	if ( UI_IsDebug() )
@@ -799,7 +799,7 @@ void CUIGameData::UpdateWaitPanel( UGCHandle_t hFileHandle, float flCustomProgre
 		waitScreen->SetTargetFileHandle( hFileHandle, flCustomProgress );
 	}
 }
-#endif // PORTAL2_PUZZLEMAKER
+#endif // PORTAL2_WORKSHOP
 
 bool CUIGameData::CloseWaitScreen( vgui::Panel * callbackPanel, const char * message )
 {
@@ -2476,7 +2476,7 @@ void CUIGameData::OnEvent( KeyValues *pEvent )
 	}
 	else if ( !Q_stricmp( "OnRequestMapRating", szEvent ) )
 	{
-#if defined( PORTAL2_PUZZLEMAKER )
+#if defined( PORTAL2_WORKSHOP )
 		// If we have a valid active map, then pop the UI up immediately
 		if ( CBaseModPanel::GetSingleton().GetCurrentCommunityMapID() != 0 &&
 			 ( BASEMODPANEL_SINGLETON.GetCommunityMapQueueMode() == QUEUEMODE_USER_QUEUE || BASEMODPANEL_SINGLETON.GetCommunityMapQueueMode() == QUEUEMODE_QUICK_PLAY ) )
@@ -2490,7 +2490,7 @@ void CUIGameData::OnEvent( KeyValues *pEvent )
 			// Show our rating box
 			m_bPendingMapVoteRequest = true;
 		}
-#endif // PORTAL2_PUZZLEMAKER
+#endif // PORTAL2_WORKSHOP
 	}
 	else if ( !Q_stricmp( "OnCloseMapRating", szEvent ) )
 	{

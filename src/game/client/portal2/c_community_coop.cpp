@@ -6,7 +6,7 @@
 
 #include "cbase.h"
 
-#ifdef PORTAL2_PUZZLEMAKER
+#ifdef PORTAL2_WORKSHOP
 
 #include "portal_mp_gamerules.h"
 #include "portal2/basemodpanel.h"
@@ -747,4 +747,4 @@ void C_CommunityCoopManager::AbortDownload()
 	g_pMatchFramework->GetMatchSession()->Command( KeyValues::AutoDeleteInline( kvSkipCancelCommand ) );
 }
 
-#endif // PORTAL2_PUZZLEMAKER
+#endif // PORTAL2_WORKSHOP

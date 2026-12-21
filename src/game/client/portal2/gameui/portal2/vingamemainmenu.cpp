@@ -37,11 +37,11 @@
 #include "gameui_util.h"
 #include "inputsystem/iinputsystem.h"
 
-#ifdef PORTAL2_PUZZLEMAKER
+#ifdef PORTAL2_WORKSHOP
 
 #include "c_community_coop.h"
 
-#endif // PORTAL2_PUZZLEMAKER
+#endif // PORTAL2_WORKSHOP
 
 // memdbgon must be the last include file in a .cpp file!!!
 #include "tier0/memdbgon.h"
@@ -118,7 +118,7 @@ InGameMainMenu::InGameMainMenu( Panel *parent, const char *panelName ):
 		m_pResourceLoadConditions->SetInt( "?onlinechallenge", 1 );
 	}
 
-#if defined( PORTAL2_PUZZLEMAKER )
+#if defined( PORTAL2_WORKSHOP )
 
 	PublishedFileId_t nMapID = BASEMODPANEL_SINGLETON.GetCurrentCommunityMapID();
 	if ( nMapID != 0 )
@@ -141,6 +141,8 @@ InGameMainMenu::InGameMainMenu( Panel *parent, const char *panelName ):
 		}
 	}
 
+#endif
+#if defined( PORTAL2_PUZZLEMAKER )
 	if ( g_pPuzzleMaker->GetActive() )
 	{
 		m_pResourceLoadConditions->SetInt( "?puzzlemaker_active", 1 );
@@ -211,13 +213,13 @@ void InGameMainMenu::MsgLeaveGameConfirm()
 	LeaveGameConfirm();
 }
 
-#if defined( PORTAL2_PUZZLEMAKER )
+#if defined( PORTAL2_WORKSHOP )
 void InGameMainMenu::MsgRequestMapRating( KeyValues *pParams )
 {
 	pParams->SetBool( "options/allowskiptonextlevel", true );
 	BASEMODPANEL_SINGLETON.OpenWindow( WT_RATEMAP, this, true, pParams );
 }
-#endif // PORTAL2_PUZZLEMAKER
+#endif // PORTAL2_WORKSHOP
 
 void InGameMainMenu::MsgWaitingForExit( KeyValues *pParams )
 {
@@ -433,7 +435,7 @@ static void SkipToNextLevelOkCallback()
 }
 
 
-#if defined( PORTAL2_PUZZLEMAKER )
+#if defined( PORTAL2_WORKSHOP )
 class CInGameMenu_WaitForDownloadOperation : public IMatchAsyncOperation
 {
 public:
@@ -617,7 +619,7 @@ void InGameMainMenu::OnSkipCoop( const PublishedFileInfo_t *pNextMapFileInfo )
 	g_CommunityCoopManager.BroadcastStartDownloadingMap( pNextMapFileInfo, "SkipMapDialog" );
 }
 
-#endif // PORTAL2_PUZZLEMAKER
+#endif // PORTAL2_WORKSHOP
 
 void InGameMainMenu::Activate()
 {
@@ -970,16 +972,20 @@ void InGameMainMenu::OnCommand( const char *command )
 		GameUI().PreventEngineHideGameUI();
 		BASEMODPANEL_SINGLETON.OpenWindow( WT_OPTIONS, this, true );
 	}
-#if defined( PORTAL2_PUZZLEMAKER )
+#if defined( PORTAL2_WORKSHOP )
 	else if ( !V_stricmp( command, "RateMap" ) )
 	{
 		GameUI().PreventEngineHideGameUI();
 		BASEMODPANEL_SINGLETON.OpenWindow( WT_RATEMAP, this, true );
 	}
+#endif
+#if defined( PORTAL2_PUZZLEMAKER )
 	else if ( !V_stricmp( command, "EndPlaytest" ) )
 	{
 		// Depricated -- jdw
 	}
+#endif
+#if defined( PORTAL2_WORKSHOP )
 	else if ( !V_stricmp( command, "ReturnToQueue" ) )
 	{
 		GameUI().PreventEngineHideGameUI();
@@ -1014,6 +1020,8 @@ void InGameMainMenu::OnCommand( const char *command )
 
 		pConfirmation->SetUsageData( data );
 	}
+#endif
+#if defined( PORTAL2_PUZZLEMAKER )
 	else if ( !V_stricmp( command, "SwitchToGameView" ) )
 	{
 		engine->ExecuteClientCmd( "gameui_hide" );
@@ -1412,7 +1420,7 @@ void InGameMainMenu::OnThink()
 		}
 	}
 
-#if defined( PORTAL2_PUZZLEMAKER )
+#if defined( PORTAL2_WORKSHOP )
 	PublishedFileId_t nMapID = BASEMODPANEL_SINGLETON.GetCurrentCommunityMapID();
 	if ( nMapID != 0 )
 	{
@@ -1431,7 +1439,7 @@ void InGameMainMenu::OnThink()
 			}
 		}
 	}
-#endif // PORTAL2_PUZZLEMAKER
+#endif // PORTAL2_WORKSHOP
 }
 
 
@@ -1704,6 +1712,8 @@ bool InGameMainMenu::IsInCoopGame() const
 		return false;
 	}
 
+#endif
+#if defined( PORTAL2_WORKSHOP )
 	if ( BASEMODPANEL_SINGLETON.IsCommunityCoop() )
 	{
 		return false;
@@ -1712,7 +1722,7 @@ bool InGameMainMenu::IsInCoopGame() const
 	return (GameRules() && GameRules()->IsMultiplayer());
 }
 
-#if defined( PORTAL2_PUZZLEMAKER )
+#if defined( PORTAL2_WORKSHOP )
 
 //-----------------------------------------------------------------------------
 // Purpose:	Move on to the next map in the queue
@@ -1753,4 +1763,4 @@ void InGameMainMenu::ProceedToNextMap()
 	BASEMODPANEL_SINGLETON.OpenWindow( WT_FADEOUTSTARTGAME, this, true, pSettings );
 }
 
-#endif // PORTAL2_PUZZLEMAKER
+#endif // PORTAL2_WORKSHOP
