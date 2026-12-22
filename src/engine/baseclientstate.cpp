@@ -51,6 +51,60 @@
 
 void CL_NotifyRPTOfDisconnect( );
 
+bool CL_ResolveWorkshopMapName( const char *pszMapName, char *pszOutMapName, int nOutSize )
+{
+	if ( !pszMapName || !pszMapName[0] || !pszOutMapName || nOutSize <= 0 )
+		return false;
+
+	char szClean[MAX_PATH];
+	V_strncpy( szClean, pszMapName, sizeof( szClean ) );
+	V_FixSlashes( szClean, '/' );
+
+	const char *pRelName = szClean;
+	if ( !V_strnicmp( pRelName, "maps/", 5 ) )
+	{
+		pRelName += 5;
+	}
+
+	char szNoExt[MAX_PATH];
+	V_StripExtension( pRelName, szNoExt, sizeof( szNoExt ) );
+
+	if ( modelloader->Map_IsValid( szNoExt, true ) )
+	{
+		V_strncpy( pszOutMapName, szNoExt, nOutSize );
+		return true;
+	}
+
+	const char *pszBaseName = V_UnqualifiedFileName( szNoExt );
+	if ( !pszBaseName || !pszBaseName[0] )
+		return false;
+
+	FileFindHandle_t findHandle = FILESYSTEM_INVALID_FIND_HANDLE;
+	const char *pszEntry = g_pFileSystem->FindFirstEx( "maps/workshop/*", "GAME", &findHandle );
+	bool bFound = false;
+	while ( pszEntry )
+	{
+		if ( pszEntry[0] != '.' && g_pFileSystem->FindIsDirectory( findHandle ) )
+		{
+			char szCandidate[MAX_PATH];
+			V_snprintf( szCandidate, sizeof( szCandidate ), "workshop/%s/%s", pszEntry, pszBaseName );
+			if ( modelloader->Map_IsValid( szCandidate, true ) )
+			{
+				V_strncpy( pszOutMapName, szCandidate, nOutSize );
+				bFound = true;
+				break;
+			}
+		}
+		pszEntry = g_pFileSystem->FindNext( findHandle );
+	}
+	if ( findHandle != FILESYSTEM_INVALID_FIND_HANDLE )
+	{
+		g_pFileSystem->FindClose( findHandle );
+	}
+
+	return bFound;
+}
+
 #if ( !defined( NO_STEAM ) && (!defined( DEDICATED ) ) )
 void UpdateNameFromSteamID( IConVar *pConVar, CSteamID *pSteamID )
 {
@@ -1754,8 +1808,21 @@ bool CBaseClientState::ProcessServerInfo( SVC_ServerInfo *msg )
 		Q_FileBase( com_gamedir, gamedir, sizeof( gamedir ) );
 		if ( Q_stricmp( gamedir, "infested" ) )
 		{
+			char szResolvedMapName[MAX_PATH];
+			if ( !CL_ResolveWorkshopMapName( msg->m_szMapName, szResolvedMapName, sizeof( szResolvedMapName ) ) )
+			{
+				Warning( "Missing map maps/%s.bsp, disconnecting\n", msg->m_szMapName );
+				return false;
+			}
+
+			if ( V_stricmp( szResolvedMapName, m_szLevelNameShort ) )
+			{
+				m_szLevelName.Format( "maps/%s%s.bsp", szResolvedMapName, GetPlatformExt() );
+				m_szLevelNameShort = szResolvedMapName;
+			}
+
 			char bspModelName[MAX_PATH];
-			Q_snprintf( bspModelName, sizeof( bspModelName ), "maps/%s.bsp", msg->m_szMapName );
+			Q_snprintf( bspModelName, sizeof( bspModelName ), "maps/%s.bsp", szResolvedMapName );
 			modelloader->GetModelForName( bspModelName, IModelLoader::FMODELLOADER_CLIENT );
 		}
 

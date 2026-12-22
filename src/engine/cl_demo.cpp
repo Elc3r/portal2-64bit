@@ -649,7 +649,16 @@ void CDemoRecorder::StartupDemoFile( void )
 	dh->networkprotocol = GetHostVersion();
 	Q_strncpy(dh->demofilestamp, DEMO_HEADER_ID, sizeof(dh->demofilestamp) );
 
-	Q_FileBase( modelloader->GetName( host_state.worldmodel ), dh->mapname, sizeof( dh->mapname ) );
+	const char *pszWorldName = modelloader->GetName( host_state.worldmodel );
+	if ( !V_strnicmp( pszWorldName, "maps/", 5 ) || !V_strnicmp( pszWorldName, "maps\\", 5 ) )
+	{
+		V_StripExtension( pszWorldName + 5, dh->mapname, sizeof( dh->mapname ) );
+		V_FixSlashes( dh->mapname, '/' );
+	}
+	else
+	{
+		Q_FileBase( pszWorldName, dh->mapname, sizeof( dh->mapname ) );
+	}
 
 	char szGameDir[MAX_OSPATH];
 	Q_strncpy(szGameDir, com_gamedir, sizeof( szGameDir ) );
@@ -1762,6 +1771,18 @@ bool CDemoPlayer::StartPlayback( const char *filename, bool bAsTimeDemo )
 		GetBaseLocalClient().demonum = -1;
 		return false;
 	}
+
+	if ( dh->mapname[0] )
+	{
+		char szResolvedMapName[MAX_PATH];
+		if ( !CL_ResolveWorkshopMapName( dh->mapname, szResolvedMapName, sizeof( szResolvedMapName ) ) )
+		{
+			ConMsg( "Missing map maps/%s.bsp, cannot play demo %s.\n", dh->mapname, filename );
+			m_DemoFile.Close();
+			GetBaseLocalClient().demonum = -1;
+			return false;
+		}
+	}
 	
 	ConMsg ("Playing demo from %s.\n", filename);
 
@@ -1780,6 +1801,7 @@ bool CDemoPlayer::StartPlayback( const char *filename, bool bAsTimeDemo )
 		m_DemoFile.Close();
 		GetBaseLocalClient().demonum = -1;		// stop demo loop
 		Host_Disconnect(true);
+		return false;
 	}
 	
 	GetBaseLocalClient().m_NetChannel->SetTimeout( -1.0f );	// never timeout

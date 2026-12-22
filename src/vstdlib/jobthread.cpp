@@ -1010,6 +1010,11 @@ bool CThreadPool::Start( const ThreadPoolStartParams_t &startParams, const char 
 		return true;
 	}
 
+	if ( nThreads > TP_MAX_POOL_THREADS )
+	{
+		nThreads = TP_MAX_POOL_THREADS;
+	}
+
 	int nStackSize = startParams.nStackSize;
 
 	if ( nStackSize < 0 )
@@ -1135,7 +1140,7 @@ void CThreadPool::Distribute( bool bDistribute, int *pAffinityTable )
 							iProc = ( iProc + 1 ) % nHwThreadsPer;
 						}
 					}
-					ThreadSetAffinity( (ThreadHandle_t)m_Threads[i]->GetThreadHandle(), 1 << iProc );
+					ThreadSetAffinity( (ThreadHandle_t)m_Threads[i]->GetThreadHandle(), static_cast<int>( 1u << ( iProc & 31 ) ) );
 				}
 #endif
 			}

@@ -246,6 +246,8 @@ void R_LoadWorldGeometry( bool bDXChange )
 R_LevelInit
 ===============
 */
+static bool s_bForcedFullbright = false;
+
 void R_LevelInit( void )
 {
 	ConDMsg( "Initializing renderer...\n" );
@@ -281,7 +283,17 @@ void R_LevelInit( void )
 	if ( host_state.worldmodel->brush.pShared->numworldlights == 0 && Q_stricmp( gamedir, "infested" ) )
 	{
 		ConDMsg( "Level unlit, setting 'mat_fullbright 1'\n" );
+		if ( !mat_fullbright.GetBool() )
+		{
+			s_bForcedFullbright = true;
+		}
 		mat_fullbright.SetValue( 1 );
+	}
+	else if ( s_bForcedFullbright )
+	{
+		ConDMsg( "Level lit, resetting 'mat_fullbright 0'\n" );
+		mat_fullbright.SetValue( 0 );
+		s_bForcedFullbright = false;
 	}
 
 	UpdateMaterialSystemConfig();
@@ -312,6 +324,12 @@ void R_LevelInit( void )
 
 void R_LevelShutdown()
 {
+	if ( s_bForcedFullbright )
+	{
+		mat_fullbright.SetValue( 0 );
+		s_bForcedFullbright = false;
+	}
+
 	R_Surface_LevelShutdown();
 	R_Areaportal_LevelShutdown();
 	g_DispLightmapSamplePositions.Purge();

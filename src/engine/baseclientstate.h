@@ -396,4 +396,6 @@ inline void CBaseClientState::SetClientAndServerTickCount( int tick )
 	m_ClockDriftMgr.m_nServerTick = m_ClockDriftMgr.m_nClientTick = tick;
 }
 
+bool CL_ResolveWorkshopMapName( const char *pszMapName, char *pszOutMapName, int nOutSize );
+
 #endif // BASECLIENTSTATE_H

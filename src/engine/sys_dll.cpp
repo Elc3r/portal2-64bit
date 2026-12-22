@@ -12,6 +12,7 @@
 #endif
 #ifdef OSX
 #include <Carbon/Carbon.h>
+#include <CoreFoundation/CoreFoundation.h>
 #include <sys/sysctl.h>
 #endif
 #if defined(LINUX)
@@ -338,8 +339,44 @@ bool Sys_MessageBox(const char *title, const char *info, bool bShowOkAndCancel)
 		return true;
 	}
 	return false;
+#elif defined(OSX)
+	const char *pszBody = title ? title : "";
+	const char *pszHeader = info ? info : "Portal 2";
+	Warning( "%s: %s\n", pszHeader, pszBody );
+
+	if ( s_bIsDedicated || CommandLine()->FindParm( "-nomessagebox" ) )
+	{
+		return true;
+	}
+
+	CFStringRef headerRef = CFStringCreateWithCString( kCFAllocatorDefault, pszHeader, kCFStringEncodingUTF8 );
+	CFStringRef messageRef = CFStringCreateWithCString( kCFAllocatorDefault, pszBody, kCFStringEncodingUTF8 );
+	CFOptionFlags result = kCFUserNotificationDefaultResponse;
+
+	if ( headerRef && messageRef )
+	{
+		CFUserNotificationDisplayAlert(
+			0,
+			kCFUserNotificationStopAlertLevel,
+			NULL,
+			NULL,
+			NULL,
+			headerRef,
+			messageRef,
+			CFSTR( "OK" ),
+			bShowOkAndCancel ? CFSTR( "Cancel" ) : NULL,
+			NULL,
+			&result );
+	}
+
+	if ( headerRef )
+		CFRelease( headerRef );
+	if ( messageRef )
+		CFRelease( messageRef );
+
+	return ( result == kCFUserNotificationDefaultResponse );
 #elif POSIX
-	Warning( "%s\n", info );
+	Warning( "%s\n", info ? info : ( title ? title : "" ) );
 	return true;
 #else
 #error "implement me"
@@ -399,6 +436,15 @@ void Sys_Error_Internal( bool bMinidump, const char *error, va_list argsList )
 		 !CommandLine()->FindParm( "-nomessagebox" ) )
 	{
 		::MessageBox( NULL, text, "Engine Error", MB_OK | MB_TOPMOST );
+	}
+#elif defined(OSX)
+	if ( IsPC() &&
+		 !s_bIsDedicated &&
+		 !Plat_IsInDebugSession() &&
+		 !CommandLine()->FindParm( "-makereslists" ) &&
+		 !CommandLine()->FindParm( "-nomessagebox" ) )
+	{
+		Sys_MessageBox( text, "Engine Error", false );
 	}
 #endif
 

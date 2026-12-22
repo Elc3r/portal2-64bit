@@ -9,6 +9,7 @@
 #include "tier1/utlstring.h"
 #include "tier2/tier2.h"
 #include "tier1/convar.h"
+#include "tier0/threadtools.h"
 
 // memdbgon must be the last include file in a .cpp file!!!
 #include "tier0/memdbgon.h"
@@ -46,7 +47,7 @@ public:
 private:
 	enum
 	{
-		MAX_THREADS = 16
+		MAX_THREADS = MAX_THREADS_SUPPORTED
 	};
 
 	struct ResourceInfo_t

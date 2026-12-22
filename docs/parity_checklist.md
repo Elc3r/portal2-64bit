@@ -11,18 +11,18 @@ Tracking checklist derived from [portal2_patchnotes.md](portal2_patchnotes.md) c
 
 ### 1.1 Engine, Stability & Crash Fixes
 
-- [ ] **Support >32 threads on multi-core/multi-CPU systems** *(2018-03-05)*
-  - `MAX_THREADS_SUPPORTED` is hardcoded to `32` (`src/public/tier0/threadtools.h`, used by `m_FrameLocks` in `src/datacache/datacache.h`), and `MAX_THREADS` is `16` in `src/public/vstdlib/jobthread.h`.
-- [ ] **Guard against maps with corrupt mark surfaces** *(2022-01-31)*
-  - Add runtime bounds checks on `pLeaf[i].firstmarksurface + j < count` and `outCount < realCount` in `Mod_LoadMarksurfaces` (`src/engine/modelloader.cpp`).
-- [ ] **Fix crash when loading invalid/corrupt VPKs** *(2021-03-01)*
-  - Validate VPK header fields, `m_nDirectorySize`, file bounds, and directory entries in `src/vpklib/packedstore.cpp`.
-- [ ] **Fix crash when playing a demo without the corresponding map** *(2021-03-01)*
-  - Gracefully abort playback and clean up state in `CDemoPlayer::StartPlayback` / map load path (`src/engine/cl_demo.cpp`).
-- [ ] **Fix demo playback for Workshop maps** *(2021-05-17)*
-  - Resolve Workshop map paths properly during demo playback (`src/engine/cl_demo.cpp`).
-- [ ] **Show an error dialog when launched without Steam running** *(2017-07-28)*
-  - Startup currently calls `SteamAPI_InitSafe()` and silently continues (`src/engine/cl_steamauth.cpp`, `src/game/client/portal2/gameui/gameui_interface.cpp`).
+- [x] **Support >32 threads on multi-core/multi-CPU systems** *(2018-03-05)*
+  - `MAX_THREADS_SUPPORTED` bumped to `128` (`src/public/tier0/threadtools.h`), `MAX_THREAD_IDS` synced (`src/tier0/threadtools.cpp`), `CResourceAccessControl::MAX_THREADS` raised (`src/datacache/resourceaccesscontrol.cpp`), `IterRangeParallel` raised to `TP_MAX_POOL_THREADS` (`src/public/vstdlib/jobthread.h`), and thread-pool clamping/affinity shift hardened (`src/vstdlib/jobthread.cpp`).
+- [x] **Guard against maps with corrupt mark surfaces** *(2022-01-31)*
+  - Added runtime bounds checks on `pLeaf[i].firstmarksurface + j` and `outCount < realCount` with cleanup before `Host_Error` in `Mod_LoadMarksurfaces` (`src/engine/modelloader.cpp`).
+- [x] **Fix crash when loading invalid/corrupt VPKs** *(2021-03-01)*
+  - Validated VPK header fields, version, `m_nDirectorySize`, file bounds, directory entries/strings/part descriptors, and chunk handle bounds in `src/vpklib/packedstore.cpp`.
+- [x] **Fix crash when playing a demo without the corresponding map** *(2021-03-01)*
+  - Validated demo map availability in `CDemoPlayer::StartPlayback` (`src/engine/cl_demo.cpp`) and `CBaseClientState::ProcessServerInfo` (`src/engine/baseclientstate.cpp`), fixed missing `return false` on netchannel creation failure, and fixed `s_nMapLoadRecursion` leak on `CMapLoadHelper::Init` error (`src/engine/modelloader.cpp`).
+- [x] **Fix demo playback for Workshop maps** *(2021-05-17)*
+  - Preserved `maps/`-relative path in demo header when recording (`src/engine/cl_demo.cpp`) and added Workshop map path normalization/resolution (`CL_ResolveWorkshopMapName`) during demo playback (`src/engine/baseclientstate.cpp`, `src/engine/cl_demo.cpp`).
+- [x] **Show an error dialog when launched without Steam running** *(2017-07-28)*
+  - Implemented native macOS `CFUserNotificationDisplayAlert` in `Sys_MessageBox` (`src/engine/sys_dll.cpp`), fixed `CFStringCreateWithCString` encoding in `src/launcher/launcher.cpp`, tracked `SteamAPI_InitSafe()` result in `src/engine/cl_steamauth.cpp`, and showed an error dialog and aborted startup in `CEngineAPI::SetStartupInfo` (`src/engine/sys_dll2.cpp`) when Steam is not running (bypassable with `-nosteam` / `-textmode`).
 - [ ] **Fix memory leak on level transitions** *(2021-02-18)*
   - Audit per-level allocations that are not freed across `LevelShutdown` / `LevelInit`.
 
@@ -53,10 +53,10 @@ Tracking checklist derived from [portal2_patchnotes.md](portal2_patchnotes.md) c
 
 ### 1.4 Gameplay & Rendering
 
-- [ ] **Fix unlit custom maps leaving `mat_fullbright 1` stuck for the rest of the session** *(2021-05-17)*
-  - `src/engine/gl_rmisc.cpp` sets `mat_fullbright.SetValue( 1 )` when `numworldlights == 0` and never resets it back to `0` on subsequent lit maps.
-- [ ] **Fix `OnFiredPortal2` entity output never firing** *(2021-02-18)*
-  - `m_OnFiredPortal2` is declared in `src/game/server/portal/weapon_portalgun.cpp`, but `src/game/shared/portal/weapon_portalgun_shared.cpp` only calls `m_OnFiredPortal1.FireOutput(...)`.
+- [x] **Fix unlit custom maps leaving `mat_fullbright 1` stuck for the rest of the session** *(2021-05-17)*
+  - Tracked auto-forced fullbright (`s_bForcedFullbright`) in `src/engine/gl_rmisc.cpp` and reset `mat_fullbright` to `0` on subsequent lit maps (`R_LevelInit`) and level shutdown (`R_LevelShutdown`).
+- [x] **Fix `OnFiredPortal2` entity output never firing** *(2021-02-18)*
+  - Fired `m_OnFiredPortal2.FireOutput( pPlayer, this )` in `CWeaponPortalgun::SecondaryAttack` (`src/game/shared/portal/weapon_portalgun_shared.cpp`).
 - [ ] **Make portalgun viewmodel receive dynamic lights (projected textures)** *(2021-02-18)*
   - Enable projected texture / flashlight rendering on the viewmodel (`src/game/client/c_baseviewmodel.cpp`, `viewrender.cpp`, `clientshadowmgr.cpp`).
 - [ ] **Improve client-side prediction for co-op play** *(2021-02-18)*

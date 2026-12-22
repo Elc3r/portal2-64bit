@@ -424,6 +424,7 @@ void CMapLoadHelper::Init( model_t *pMapModel, const char *pPathName )
 	s_MapFileHandle = g_pFileSystem->OpenEx( szNameOnDisk, "rb", IsGameConsole() ? FSOPEN_NEVERINPACK : 0, IsGameConsole() ? "GAME" : NULL );
 	if ( s_MapFileHandle == FILESYSTEM_INVALID_HANDLE )
 	{
+		s_nMapLoadRecursion--;
 		if ( !g_bClearingClientState )
 		{
 			Host_Error( "CMapLoadHelper::Init, unable to open %s\n", szNameOnDisk );
@@ -436,6 +437,7 @@ void CMapLoadHelper::Init( model_t *pMapModel, const char *pPathName )
 	{
 		g_pFileSystem->Close( s_MapFileHandle );
 		s_MapFileHandle = FILESYSTEM_INVALID_HANDLE;
+		s_nMapLoadRecursion--;
 		Host_Error( "CMapLoadHelper::Init, map %s has wrong identifier\n", szNameOnDisk );
 		return;
 	}
@@ -444,6 +446,7 @@ void CMapLoadHelper::Init( model_t *pMapModel, const char *pPathName )
 	{
 		g_pFileSystem->Close( s_MapFileHandle );
 		s_MapFileHandle = FILESYSTEM_INVALID_HANDLE;
+		s_nMapLoadRecursion--;
 		Host_Error( "CMapLoadHelper::Init, map %s has wrong version (%i when expecting %i)\n", szNameOnDisk,
 			s_MapHeader.m_nVersion, BSPVERSION );
 		return;
@@ -2698,7 +2701,12 @@ void Mod_LoadMarksurfaces( void )
 	{
 		j = in[i];
 		if (j >= lh.GetMap()->numsurfaces)
+		{
+			pBrushData->marksurfaces = NULL;
+			pBrushData->nummarksurfaces = 0;
+			delete[] tempDiskData;
 			Host_Error ("Mod_LoadMarksurfaces: bad surface number");
+		}
 		SurfaceHandle_t surfID = SurfaceHandleFromIndex( j, pBrushData );
 		tempDiskData[i] = surfID;
 		if ( !SurfaceHasDispInfo( surfID ) && !(MSurf_Flags(surfID) & SURFDRAW_NODRAW) )
@@ -2721,9 +2729,24 @@ void Mod_LoadMarksurfaces( void )
 		for ( int j = 0; j < pLeaf[i].nummarksurfaces; j++ )
 		{
 			// write a new copy of the mark surfaces for this leaf, strip out the nodraw & terrain
-			SurfaceHandle_t surfID = tempDiskData[pLeaf[i].firstmarksurface+j];
+			int markIndex = pLeaf[i].firstmarksurface + j;
+			if ( markIndex < 0 || markIndex >= count )
+			{
+				pBrushData->marksurfaces = NULL;
+				pBrushData->nummarksurfaces = 0;
+				delete[] tempDiskData;
+				Host_Error( "Mod_LoadMarksurfaces: corrupt mark surface index %d (count %d) in %s", markIndex, count, lh.GetMapPathName() );
+			}
+			SurfaceHandle_t surfID = tempDiskData[markIndex];
 			if ( !SurfaceHasDispInfo( surfID ) && !(MSurf_Flags(surfID) & SURFDRAW_NODRAW) )
 			{
+				if ( outCount >= realCount )
+				{
+					pBrushData->marksurfaces = NULL;
+					pBrushData->nummarksurfaces = 0;
+					delete[] tempDiskData;
+					Host_Error( "Mod_LoadMarksurfaces: mark surface overflow (%d >= %d) in %s", outCount, realCount, lh.GetMapPathName() );
+				}
 				surfList[outCount++] = surfID;
 				numMark++;
 				Assert(outCount<=realCount);

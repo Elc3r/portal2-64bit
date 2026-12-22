@@ -998,28 +998,35 @@ const char *CSourceAppSystemGroup::DetermineDefaultGame()
 int MessageBox( HWND hWnd, const char *message, const char *header, unsigned uType )
 {
     //convert the strings from char* to CFStringRef
-    CFStringRef header_ref      = CFStringCreateWithCString( NULL, header,     strlen(header)    );
-    CFStringRef message_ref  = CFStringCreateWithCString( NULL, message,  strlen(message) );
+    const char *pszHeader = header ? header : "Portal 2";
+    const char *pszMessage = message ? message : "";
+    CFStringRef header_ref  = CFStringCreateWithCString( kCFAllocatorDefault, pszHeader,  kCFStringEncodingUTF8 );
+    CFStringRef message_ref = CFStringCreateWithCString( kCFAllocatorDefault, pszMessage, kCFStringEncodingUTF8 );
 
-    CFOptionFlags result;  //result code from the message box
+    CFOptionFlags result = kCFUserNotificationDefaultResponse;  //result code from the message box
   
     //launch the message box
-    CFUserNotificationDisplayAlert( 0, // no timeout
-                                    kCFUserNotificationNoteAlertLevel, //change it depending message_type flags ( MB_ICONASTERISK.... etc.)
-									NULL, //icon url, use default, you can change it depending message_type flags
-									NULL, //not used
-									NULL, //localization of strings
-									header_ref, //header text 
-									message_ref, //message text
-									NULL, //default "ok" text in button
-									NULL,
-									NULL, //other button title, null--> no other button
-									&result //response flags
-									);
+    if ( header_ref && message_ref )
+    {
+        CFUserNotificationDisplayAlert( 0, // no timeout
+                                        kCFUserNotificationNoteAlertLevel, //change it depending message_type flags ( MB_ICONASTERISK.... etc.)
+										NULL, //icon url, use default, you can change it depending message_type flags
+										NULL, //not used
+										NULL, //localization of strings
+										header_ref, //header text 
+										message_ref, //message text
+										NULL, //default "ok" text in button
+										NULL,
+										NULL, //other button title, null--> no other button
+										&result //response flags
+										);
+    }
 
     //Clean up the strings
-    CFRelease( header_ref );
-    CFRelease( message_ref );
+    if ( header_ref )
+        CFRelease( header_ref );
+    if ( message_ref )
+        CFRelease( message_ref );
 
     //Convert the result
     if( result == kCFUserNotificationDefaultResponse )

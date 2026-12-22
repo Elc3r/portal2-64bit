@@ -720,13 +720,18 @@ bool CEngineAPI::SetStartupInfo( StartupInfo_t &info )
 	// turn on the Steam3 API early so we can query app data up front
 #if !defined( DEDICATED ) && !defined( NO_STEAM )
 	TRACEINIT( Steam3Client().Activate(), Steam3Client().Shutdown() );
-	if( IsPS3() )
+	if ( IsPS3() )
 	{
 		// this is only relevant for PS3
-		if( !Steam3Client().IsInitialized() )
+		if ( !Steam3Client().IsInitialized() )
 		{
 			return false;
 		}
+	}
+	else if ( IsPC() && !g_bTextMode && !CommandLine()->FindParm( "-nosteam" ) && !Steam3Client().IsInitialized() )
+	{
+		Sys_MessageBox( "Steam is not running. You must start Steam in order to play this game.", "Steam Error", false );
+		return false;
 	}
 #endif
 
