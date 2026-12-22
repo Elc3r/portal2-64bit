@@ -6,5 +6,6 @@
 void Cocoa_RestoreWindow(void *window);
 void Cocoa_MinimizeWindow(void *window);
 void Cocoa_InvalidateWindow(void *window);
+bool Cocoa_GetCenteredWindowTopLeft(void *window, int &x, int &y);
 
 #endif

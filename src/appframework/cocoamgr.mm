@@ -1268,6 +1268,24 @@ GLMDisplayDB *CCocoaMgr::GetDisplayDB( void )
 	return m_displayDB;
 }
 
+static NSRect CenteredContentRectForScreen( NSScreen *screen, int width, int height, NSUInteger styleMask )
+{
+	NSRect visible = screen ? [screen visibleFrame] : NSMakeRect( 0, 0, width, height );
+	NSRect content = NSMakeRect( 0, 0, width, height );
+	NSRect outer = [NSWindow frameRectForContentRect:content styleMask:styleMask];
+
+	CGFloat outerX = visible.origin.x + floor( ( visible.size.width - outer.size.width ) * 0.5 );
+	CGFloat outerY = visible.origin.y + floor( ( visible.size.height - outer.size.height ) * 0.5 );
+	if ( outerX < visible.origin.x )
+		outerX = visible.origin.x;
+	if ( outerY + outer.size.height > NSMaxY( visible ) )
+		outerY = NSMaxY( visible ) - outer.size.height;
+
+	content.origin.x = outerX - outer.origin.x;
+	content.origin.y = outerY - outer.origin.y;
+	return content;
+}
+
 void CCocoaMgr::ProcessMessageInCocoaThread( CCocoaThreadMsg *pInMessage )
 {
 	CCocoaThreadMsg_CreateWindow *pMsg1 = dynamic_cast< CCocoaThreadMsg_CreateWindow* >( pInMessage );
@@ -1275,22 +1293,16 @@ void CCocoaMgr::ProcessMessageInCocoaThread( CCocoaThreadMsg *pInMessage )
 	{
 		// we could improve this to let the caller pass in a specific frame instead of just centering on the main screen
 		
-		NSRect screenFrame = [[NSScreen mainScreen] frame];
-		int sw = screenFrame.size.width;
-		int sh = screenFrame.size.height;
+		NSScreen *targetScreen = [NSScreen mainScreen];
 		NSRect newWinFrame;
 		
 		if ( pMsg1->m_bWindowed )
 		{
-			newWinFrame.origin.x = ((sw - pMsg1->m_nWidth) / 2);	// int math to truncate prior to assignment
-			newWinFrame.origin.y = ((sh - pMsg1->m_nHeight) / 2);	// int math to truncate prior to assignment
-		
-			newWinFrame.size.width = pMsg1->m_nWidth;
-			newWinFrame.size.height = pMsg1->m_nHeight;
+			newWinFrame = CenteredContentRectForScreen( targetScreen, pMsg1->m_nWidth, pMsg1->m_nHeight, s_windowedStyleMask );
 		}
 		else
 		{
-			newWinFrame = screenFrame;
+			newWinFrame = [targetScreen frame];
 		}
 		
 		InternalCreateWindow( pMsg1->m_Title, pMsg1->m_bWindowed, &newWinFrame );
@@ -1443,6 +1455,7 @@ bool CCocoaMgr::InternalCreateWindow( const char *pTitle, bool bWindowed, NSRect
 	// Create the window.
 	int style = bWindowed ? s_windowedStyleMask : s_fullscreenStyleMask; 
 	AppWindow *newWin = [[AppWindow alloc] initWithContentRect:*frame  styleMask:style  backing:NSBackingStoreBuffered  defer:YES];
+	[newWin setFrame:[newWin frameRectForContentRect:*frame] display:NO];
 	[newWin setReleasedWhenClosed:NO];
 	CocoaViewDelegate *delegate = [[CocoaViewDelegate alloc] init];
 	delegate->m_pCocoaMgr = this;
@@ -1745,11 +1758,14 @@ void CCocoaMgr::ShowPixels( CShowPixelsParams *params )
 		// flip it
 		// honor res changes here by resizing the backing store of the gl view
 		
-		NSRect screenFrame = [[NSScreen mainScreen] frame];
+		NSScreen *targetScreen = [m_window screen];
+		if ( !targetScreen )
+			targetScreen = [NSScreen mainScreen];
+		NSRect screenFrame = [targetScreen frame];
 		if (params->m_fsEnable)
 		{
-			// go to FS... save the old windowed frame first?
-			NSRect oldWinFrame = [ m_window frame ];
+			// go to FS... save the old windowed content rect first
+			NSRect oldWinFrame = [m_window contentRectForFrameRect:[m_window frame]];
 			SetWindowedFrame( &oldWinFrame, false );		// latch but do not act
 						
 			SetFullscreenFrame( &screenFrame, true );				// use the latched rect from setup time (or consider grabbing a new one which could be more current)
@@ -1762,13 +1778,7 @@ void CCocoaMgr::ShowPixels( CShowPixelsParams *params )
 			NSRect	winFrame = m_winFrame;
 			if ( (winFrame.size.width != params->m_width) || (winFrame.size.height != params->m_height) )
 			{
-				int sw = screenFrame.size.width;
-				int sh = screenFrame.size.height;
-				winFrame.origin.x = ((sw - params->m_width) / 2);	// int math to truncate prior to assignment
-				winFrame.origin.y = ((sh - params->m_height) / 2);	// int math to truncate prior to assignment
-				
-				winFrame.size.width = params->m_width;
-				winFrame.size.height = params->m_height;
+				winFrame = CenteredContentRectForScreen( targetScreen, params->m_width, params->m_height, s_windowedStyleMask );
 			}
 			
 			SetWindowedFrame( &winFrame, true );					// use the latched rect from last transition to FS (see above, we save it)
@@ -2096,19 +2106,27 @@ void CCocoaMgr::ClearGLView( void )
 // we should probably ignore this if we're in fullscreen mode
 void CCocoaMgr::MoveWindow( int x, int y )
 {
-	if (!m_fsEnable)
+	if (!m_fsEnable && m_window)
 	{
 		NSWindow *pWindow = (NSWindow*)m_window;
-		[pWindow setFrameOrigin:NSMakePoint( x, y )];
+		NSArray *screens = [NSScreen screens];
+		CGFloat primaryHeight = (screens && [screens count] > 0)
+			? [[screens objectAtIndex:0] frame].size.height
+			: [[NSScreen mainScreen] frame].size.height;
+		[pWindow setFrameTopLeftPoint:NSMakePoint( x, primaryHeight - y )];
 	}
 }
 // we should probably ignore this if we're in fullscreen mode
 void CCocoaMgr::SizeWindow( int width, int tall )
 {
-	if (!m_fsEnable)
+	if (!m_fsEnable && m_window)
 	{
 		NSWindow *pWindow = (NSWindow*)m_window;
-		[pWindow setContentSize:NSMakeSize( width, tall )];
+		NSRect oldFrame = [pWindow frame];
+		NSRect newFrame = [pWindow frameRectForContentRect:NSMakeRect( 0, 0, width, tall )];
+		newFrame.origin.x = oldFrame.origin.x + floor( ( oldFrame.size.width - newFrame.size.width ) * 0.5 );
+		newFrame.origin.y = oldFrame.origin.y + floor( ( oldFrame.size.height - newFrame.size.height ) * 0.5 );
+		[pWindow setFrame:newFrame display:NO];
 	}
 	ClearGLView();
 }

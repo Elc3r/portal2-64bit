@@ -1298,6 +1298,8 @@ void CVideoMode_Common::AdjustWindow( int nWidth, int nHeight, int nBPP, bool bW
                  0, 0, WindowRect.right - WindowRect.left,
                  WindowRect.bottom - WindowRect.top,
                  SWP_NOREDRAW | dwSwpFlags );
+#elif defined(OSX)
+	g_pLauncherMgr->SizeWindow( WindowRect.right - WindowRect.left, WindowRect.bottom - WindowRect.top );
 #endif // WIN32 && !USE_SDL
 	
     // Now center
@@ -1308,7 +1310,6 @@ void CVideoMode_Common::AdjustWindow( int nWidth, int nHeight, int nBPP, bool bW
 
 #if defined( WIN32 ) && !defined( USE_SDL )
 #elif defined(OSX)
-	g_pLauncherMgr->SizeWindow( WindowRect.right - WindowRect.left, WindowRect.bottom - WindowRect.top );
 #elif defined(USE_SDL)
 	if( g_pLauncherMgr->IsWindowFullScreen() != !bWindowed )
 	{
@@ -1458,24 +1459,30 @@ void CVideoMode_Common::CenterEngineWindow( void *hWndCenter, int width, int hei
     SetWindowPos ( (HWND)hWndCenter, NULL, CenterX, CenterY, 0, 0,
                   SWP_NOSIZE | SWP_NOZORDER | SWP_SHOWWINDOW | SWP_DRAWFRAME);
 #elif defined(OSX)
-	CGDisplayCount maxDisplays = 1;
-	CGDirectDisplayID activeDspys[1];
-	CGDisplayErr error;
-	short i;
-	CGDisplayCount newDspyCnt = 0;
-	
-	error = CGGetActiveDisplayList(maxDisplays, activeDspys, &newDspyCnt);
-	if (error || newDspyCnt < 1) 
-		return;
-	
-	CGRect displayRect = CGDisplayBounds (activeDspys[0]);
-	int wide = displayRect.size.width;
-	int tall = displayRect.size.height;
-	
-	CenterX = (wide - width) / 2;
-	CenterY = (tall - height) / 2;
-	CenterX = (CenterX < 0) ? 0: CenterX;
-	CenterY = (CenterY < 0) ? 0: CenterY;
+	bool bCentered = false;
+#ifdef PLATFORM_64BITS
+	bCentered = Cocoa_GetCenteredWindowTopLeft( hWndCenter, CenterX, CenterY );
+#endif
+	if ( !bCentered )
+	{
+		CGDisplayCount maxDisplays = 1;
+		CGDirectDisplayID activeDspys[1];
+		CGDisplayErr error;
+		CGDisplayCount newDspyCnt = 0;
+
+		error = CGGetActiveDisplayList(maxDisplays, activeDspys, &newDspyCnt);
+		if (error || newDspyCnt < 1)
+			return;
+
+		CGRect displayRect = CGDisplayBounds (activeDspys[0]);
+		int wide = displayRect.size.width;
+		int tall = displayRect.size.height;
+
+		CenterX = (wide - width) / 2;
+		CenterY = (tall - height) / 2;
+		CenterX = (CenterX < 0) ? 0: CenterX;
+		CenterY = (CenterY < 0) ? 0: CenterY;
+	}
 
 	// tweak the x and w positions if the user species them on the command-line
     CenterX = CommandLine()->ParmValue( "-x", CenterX );
