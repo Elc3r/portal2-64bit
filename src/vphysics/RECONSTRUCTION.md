@@ -231,3 +231,24 @@ keys to the handler and advance to the next block.
 
 Caveat: optional `OBJECT_WELDING` methods remain stubbed outside this
 configuration.
+
+## Convex polyhedron conversion
+
+`CPhysicsCollision::ConvexFromConvexPolyhedron` (`0x00008740`) checks the
+`fast_poly_convert` ConVar (`0x0012c134`, default `1`, initialized in
+`0x0000c360`) and dispatches to
+`CVPhysicsVirtualMeshWriter::ConvertPolyhedronToLedge` (`0x00002940`), which
+builds an `IVP_Compact_Ledge` directly in a single 16-byte-aligned allocation:
+pairing each face with its most antiparallel opposite face for `pierce_index`,
+fan-triangulating each polygon from its last edge endpoint, and wiring both
+exterior `CPolyhedron` edge opposites and interior fan diagonals without
+entering Ipion's 2D ear-clipper.
+
+When `fast_poly_convert` is `0`, `ConvexFromConvexPolyhedron` pre-triangulates
+polygons with more than 3 edges into a zig-zag triangle strip inside
+`IVP_Template_Polygon` so `P_Sur_2D::calc_triangle_representation` (`0x000aa830`)
+never receives N-gons, and falls back to `ConvexFromPlanes` (warning when
+`developer >= 2`) if `convert_template_to_ledge` returns null. In the native
+port, `ConvertPolyhedronToLedge` also guards degenerate inputs and
+`P_Sur_2D::calc_triangle_representation` returns an error string instead of
+trapping via `CORE` if an unmatched baseline occurs.

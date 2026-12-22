@@ -12,6 +12,8 @@
 
 #include "vphysics/virtualmesh.h"
 
+class CPolyhedron;
+
 // 2-sided triangle ledge rep
 struct triangleledge_t
 {
@@ -105,6 +107,7 @@ public:
 	static void DestroyPackedHull( virtualmeshhull_t *pHull );
 	static bool LedgeCanBePacked(const IVP_Compact_Ledge *pLedge, const virtualmeshlist_t &list);
 	static unsigned int UnpackLedgeListFromHull( byte *pOut, virtualmeshhull_t *pHull, IVP_Compact_Poly_Point *pPoints );
+	static IVP_Compact_Ledge *ConvertPolyhedronToLedge( const CPolyhedron *pPolyhedron );
 };
 
 #endif // LEDGEWRITER_H

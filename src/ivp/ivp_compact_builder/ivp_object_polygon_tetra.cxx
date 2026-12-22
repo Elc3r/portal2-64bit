@@ -801,7 +801,12 @@ IVP_ERROR_STRING P_Sur_2D::calc_triangle_representation()
 	    if(skip_this_point){
 		if(!ab_min_hash.find_min_elem()){
 		    printf("Couldn't find a matching point to baseline!\n");
-		    CORE;
+		    P_DELETE(td_ca_line);
+		    P_DELETE(td_bc_line);
+		    for(int pi=this->orig_surface->n_lines-1; pi>=0; --pi){
+			delete this->point_array[pi];
+		    }
+		    return "Couldn't find a matching point to baseline!";
 		}
 #ifdef SUR_DEBUG
 		printf("    ...giving up point %d because of crossing. next one!\n",
@@ -828,7 +833,12 @@ IVP_ERROR_STRING P_Sur_2D::calc_triangle_representation()
 	    if(skip_this_point){
 		if(!td_point_line->next){
 		    printf("Couldn't find a matching point to baseline!\n");
-		    CORE;
+		    P_DELETE(td_ca_line);
+		    P_DELETE(td_bc_line);
+		    for(int pi=this->orig_surface->n_lines-1; pi>=0; --pi){
+			delete this->point_array[pi];
+		    }
+		    return "Couldn't find a matching point to baseline!";
 		}
 #ifdef SUR_DEBUG
 		printf("    ...giving up point because of point(s) inside. next one!\n");

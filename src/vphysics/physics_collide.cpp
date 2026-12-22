@@ -26,6 +26,7 @@
 #include "physics_trace.h"
 #include "vcollide_parse_private.h"
 #include "physics_virtualmesh.h"
+#include "ledgewriter.h"
 
 #include "mathlib/polyhedron.h"
 #include "tier1/byteswap.h"
@@ -779,42 +780,183 @@ CPhysConvex	*CPhysicsCollision::ConvexFromPlanes( float *pPlanes, int planeCount
 
 
 
+// VPHYSICS_RECONSTRUCTED: _fast_poly_convert @ 0x0012c134 (init @ 0x0000c360).
+static ConVar fast_poly_convert( "fast_poly_convert", "1" );
+
+// VPHYSICS_RECONSTRUCTED: CPhysicsCollision::ConvexFromConvexPolyhedron @ 0x00008740.
+// Uses direct compact-ledge conversion by default (fast_poly_convert=1), pre-triangulates
+// N-gons on the IVP_Template_Polygon path, and falls back to ConvexFromPlanes on failure.
 CPhysConvex *CPhysicsCollision::ConvexFromConvexPolyhedron( const CPolyhedron &ConvexPolyhedron )
 {
-	IVP_Template_Polygon polyTemplate(ConvexPolyhedron.iVertexCount, ConvexPolyhedron.iLineCount, ConvexPolyhedron.iPolygonCount );
+	if ( fast_poly_convert.GetBool() )
+	{
+		IVP_Compact_Ledge *pFastLedge = CVPhysicsVirtualMeshWriter::ConvertPolyhedronToLedge( &ConvexPolyhedron );
+		if ( pFastLedge )
+			return reinterpret_cast<CPhysConvex *>( pFastLedge );
+	}
+
+	int totalTriangles = 0;
+	for ( int i = 0; i != ConvexPolyhedron.iPolygonCount; ++i )
+	{
+		if ( ConvexPolyhedron.pPolygons[i].iIndexCount < 3 )
+			return NULL;
+		totalTriangles += ConvexPolyhedron.pPolygons[i].iIndexCount - 2;
+	}
+
+	IVP_Template_Polygon polyTemplate( ConvexPolyhedron.iVertexCount, ( totalTriangles * 3 ) / 2, totalTriangles );
 
 	//convert/copy coordinates
-	for( int i = 0; i != ConvexPolyhedron.iVertexCount; ++i )
+	for ( int i = 0; i != ConvexPolyhedron.iVertexCount; ++i )
 		ConvertPositionToIVP( ConvexPolyhedron.pVertices[i], polyTemplate.points[i] );
 
 	//copy lines
-	for( int i = 0; i != ConvexPolyhedron.iLineCount; ++i )
+	for ( int i = 0; i != ConvexPolyhedron.iLineCount; ++i )
 		polyTemplate.lines[i].set( ConvexPolyhedron.pLines[i].iPointIndices[0], ConvexPolyhedron.pLines[i].iPointIndices[1] );
 
-	//copy polygons
-	for( int i = 0; i != ConvexPolyhedron.iPolygonCount; ++i )
+	int nextLine = ConvexPolyhedron.iLineCount;
+	int curSurface = 0;
+
+	//copy polygons, pre-triangulating N-gons (iIndexCount > 3) into triangles
+	for ( int i = 0; i != ConvexPolyhedron.iPolygonCount; ++i )
 	{
-		polyTemplate.surfaces[i].init_surface( ConvexPolyhedron.pPolygons[i].iIndexCount ); //num vertices in a convex polygon == num lines
-		polyTemplate.surfaces[i].templ_poly = &polyTemplate;
+		const Polyhedron_IndexedPolygon_t &poly = ConvexPolyhedron.pPolygons[i];
+		const Polyhedron_IndexedLineReference_t *pLineReferences = &ConvexPolyhedron.pIndices[poly.iFirstIndex];
+		const int n = poly.iIndexCount;
 
-		ConvertPositionToIVP( ConvexPolyhedron.pPolygons[i].polyNormal, polyTemplate.surfaces[i].normal );
-
-		Polyhedron_IndexedLineReference_t *pLineReferences = &ConvexPolyhedron.pIndices[ConvexPolyhedron.pPolygons[i].iFirstIndex];
-		for( int j = 0; j != ConvexPolyhedron.pPolygons[i].iIndexCount; ++j )
+		if ( n == 3 )
 		{
-			polyTemplate.surfaces[i].lines[j] = pLineReferences[j].iLineIndex;
-			polyTemplate.surfaces[i].revert_line[j] = pLineReferences[j].iEndPointIndex;
+			polyTemplate.surfaces[curSurface].init_surface( 3 );
+			polyTemplate.surfaces[curSurface].templ_poly = &polyTemplate;
+			ConvertPositionToIVP( poly.polyNormal, polyTemplate.surfaces[curSurface].normal );
+			for ( int j = 0; j < 3; ++j )
+			{
+				polyTemplate.surfaces[curSurface].lines[j] = pLineReferences[j].iLineIndex;
+				polyTemplate.surfaces[curSurface].revert_line[j] = pLineReferences[j].iEndPointIndex;
+			}
+			++curSurface;
+		}
+		else
+		{
+			// First triangle: e[0], new diagonal d0, e[n-1]
+			const Polyhedron_IndexedLineReference_t &firstRef = pLineReferences[0];
+			const Polyhedron_IndexedLineReference_t &lastRef = pLineReferences[n - 1];
+			int diagLine = nextLine;
+			polyTemplate.lines[diagLine].set(
+				ConvexPolyhedron.pLines[firstRef.iLineIndex].iPointIndices[firstRef.iEndPointIndex],
+				ConvexPolyhedron.pLines[lastRef.iLineIndex].iPointIndices[1 - lastRef.iEndPointIndex] );
+
+			polyTemplate.surfaces[curSurface].init_surface( 3 );
+			polyTemplate.surfaces[curSurface].templ_poly = &polyTemplate;
+			ConvertPositionToIVP( poly.polyNormal, polyTemplate.surfaces[curSurface].normal );
+			polyTemplate.surfaces[curSurface].lines[0] = firstRef.iLineIndex;
+			polyTemplate.surfaces[curSurface].revert_line[0] = firstRef.iEndPointIndex;
+			polyTemplate.surfaces[curSurface].lines[1] = diagLine;
+			polyTemplate.surfaces[curSurface].revert_line[1] = 1;
+			polyTemplate.surfaces[curSurface].lines[2] = lastRef.iLineIndex;
+			polyTemplate.surfaces[curSurface].revert_line[2] = lastRef.iEndPointIndex;
+			++curSurface;
+
+			// Zig-zag middle triangles for polygons with >= 5 edges
+			const Polyhedron_IndexedLineReference_t *pLeft = pLineReferences + 1;
+			const Polyhedron_IndexedLineReference_t *pRight = pLineReferences + ( n - 1 );
+			const int middleCount = n - 4;
+			for ( int step = 1; step <= middleCount; ++step )
+			{
+				polyTemplate.surfaces[curSurface].init_surface( 3 );
+				polyTemplate.surfaces[curSurface].templ_poly = &polyTemplate;
+				ConvertPositionToIVP( poly.polyNormal, polyTemplate.surfaces[curSurface].normal );
+
+				if ( step & 1 )
+				{
+					int newDiag = diagLine + 1;
+					polyTemplate.lines[newDiag].set(
+						ConvexPolyhedron.pLines[pLeft->iLineIndex].iPointIndices[pLeft->iEndPointIndex],
+						ConvexPolyhedron.pLines[pRight->iLineIndex].iPointIndices[1 - pRight->iEndPointIndex] );
+
+					polyTemplate.surfaces[curSurface].lines[0] = diagLine;
+					polyTemplate.surfaces[curSurface].revert_line[0] = 0;
+					polyTemplate.surfaces[curSurface].lines[1] = pLeft->iLineIndex;
+					polyTemplate.surfaces[curSurface].revert_line[1] = pLeft->iEndPointIndex;
+					polyTemplate.surfaces[curSurface].lines[2] = newDiag;
+					polyTemplate.surfaces[curSurface].revert_line[2] = 1;
+
+					diagLine = newDiag;
+					++pLeft;
+					--pRight;
+				}
+				else
+				{
+					int newDiag = diagLine + 1;
+					polyTemplate.lines[newDiag].set(
+						ConvexPolyhedron.pLines[pLeft->iLineIndex].iPointIndices[1 - pLeft->iEndPointIndex],
+						ConvexPolyhedron.pLines[pRight->iLineIndex].iPointIndices[1 - pRight->iEndPointIndex] );
+
+					polyTemplate.surfaces[curSurface].lines[0] = diagLine;
+					polyTemplate.surfaces[curSurface].revert_line[0] = 0;
+					polyTemplate.surfaces[curSurface].lines[1] = newDiag;
+					polyTemplate.surfaces[curSurface].revert_line[1] = 1;
+					polyTemplate.surfaces[curSurface].lines[2] = pRight->iLineIndex;
+					polyTemplate.surfaces[curSurface].revert_line[2] = pRight->iEndPointIndex;
+
+					diagLine = newDiag;
+				}
+				++curSurface;
+			}
+
+			// Final triangle: pLeft[0], pLeft[1], diagLine (forward)
+			polyTemplate.surfaces[curSurface].init_surface( 3 );
+			polyTemplate.surfaces[curSurface].templ_poly = &polyTemplate;
+			ConvertPositionToIVP( poly.polyNormal, polyTemplate.surfaces[curSurface].normal );
+			polyTemplate.surfaces[curSurface].lines[0] = pLeft[0].iLineIndex;
+			polyTemplate.surfaces[curSurface].revert_line[0] = pLeft[0].iEndPointIndex;
+			polyTemplate.surfaces[curSurface].lines[1] = pLeft[1].iLineIndex;
+			polyTemplate.surfaces[curSurface].revert_line[1] = pLeft[1].iEndPointIndex;
+			polyTemplate.surfaces[curSurface].lines[2] = diagLine;
+			polyTemplate.surfaces[curSurface].revert_line[2] = 0;
+			++curSurface;
+
+			nextLine = diagLine + 1;
 		}
 	}
 
 	//final conversion
-	IVP_Compact_Ledge *pLedge = IVP_SurfaceBuilder_Polygon_Convex::convert_template_to_ledge(&polyTemplate);
+	IVP_Compact_Ledge *pLedge = IVP_SurfaceBuilder_Polygon_Convex::convert_template_to_ledge( &polyTemplate );
 
 	//cleanup
-	for( int i = 0; i != ConvexPolyhedron.iPolygonCount; ++i )
+	for ( int i = 0; i != totalTriangles; ++i )
 		polyTemplate.surfaces[i].close_surface();
 
-	return reinterpret_cast<CPhysConvex *>(pLedge);
+	if ( !pLedge && ConvexPolyhedron.iPolygonCount > 0 )
+	{
+		static ConVarRef developerRef( "developer" );
+		if ( developerRef.GetInt() >= 2 && ConvexPolyhedron.iVertexCount > 0 )
+		{
+			Vector mins = ConvexPolyhedron.pVertices[0];
+			Vector maxs = ConvexPolyhedron.pVertices[0];
+			for ( int i = 1; i < ConvexPolyhedron.iVertexCount; ++i )
+			{
+				VectorMin( mins, ConvexPolyhedron.pVertices[i], mins );
+				VectorMax( maxs, ConvexPolyhedron.pVertices[i], maxs );
+			}
+			Warning( "CPhysicsCollision::ConvexFromConvexPolyhedron() conversion failure of polyhedron with AABB mins( %.2f, %.2f, %.2f ), maxs( %.2f, %.2f, %.2f )\n",
+				mins.x, mins.y, mins.z, maxs.x, maxs.y, maxs.z );
+		}
+
+		CUtlVectorFixedGrowable<float, 64> planes;
+		planes.SetCount( ConvexPolyhedron.iPolygonCount * 4 );
+		for ( int i = 0; i < ConvexPolyhedron.iPolygonCount; ++i )
+		{
+			const Polyhedron_IndexedPolygon_t &poly = ConvexPolyhedron.pPolygons[i];
+			const Vector &v = ConvexPolyhedron.pVertices[ConvexPolyhedron.pLines[ConvexPolyhedron.pIndices[poly.iFirstIndex].iLineIndex].iPointIndices[0]];
+			planes[i * 4 + 0] = poly.polyNormal.x;
+			planes[i * 4 + 1] = poly.polyNormal.y;
+			planes[i * 4 + 2] = poly.polyNormal.z;
+			planes[i * 4 + 3] = DotProduct( v, poly.polyNormal );
+		}
+		return ConvexFromPlanes( planes.Base(), ConvexPolyhedron.iPolygonCount, 0.0f );
+	}
+
+	return reinterpret_cast<CPhysConvex *>( pLedge );
 }
 
 

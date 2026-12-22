@@ -14,6 +14,7 @@
 #include <ivp_compact_ledge.hxx>
 
 #include "utlbuffer.h"
+#include "mathlib/polyhedron.h"
 #include "ledgewriter.h"
 
 // gets the max vertex index referenced by a compact ledge
@@ -385,6 +386,155 @@ unsigned int CVPhysicsVirtualMeshWriter::UnpackLedgeListFromHull( byte *pOut, vi
 		memOffset += pHullLedge->get_size();
 	}
 	return memOffset;
+}
+
+static inline void LinkEdgePair( IVP_Compact_Ledge *pLedge, IVP_Compact_Edge *pEdge, int oppositeEdgeIndex )
+{
+	int thisEdgeIndex = EdgeIndex( pLedge, pEdge );
+	pEdge->set_opposite_index( oppositeEdgeIndex - thisEdgeIndex );
+	pEdge->get_opposite()->set_opposite_index( thisEdgeIndex - oppositeEdgeIndex );
+}
+
+static inline void LinkLineEdge( IVP_Compact_Ledge *pLedge, int *pLineEdgeIndex, int lineIdx, IVP_Compact_Edge *pEdge )
+{
+	int thisEdgeIndex = EdgeIndex( pLedge, pEdge );
+	int oppEdgeIndex = pLineEdgeIndex[lineIdx];
+	if ( oppEdgeIndex >= 0 )
+	{
+		pEdge->set_opposite_index( oppEdgeIndex - thisEdgeIndex );
+		pEdge->get_opposite()->set_opposite_index( thisEdgeIndex - oppEdgeIndex );
+	}
+	else
+	{
+		pLineEdgeIndex[lineIdx] = thisEdgeIndex;
+	}
+}
+
+// VPHYSICS_RECONSTRUCTED: CVPhysicsVirtualMeshWriter::ConvertPolyhedronToLedge @ 0x00002940.
+// Directly builds a compact ledge from a convex CPolyhedron without 2D ear-clipping.
+IVP_Compact_Ledge *CVPhysicsVirtualMeshWriter::ConvertPolyhedronToLedge( const CPolyhedron *pPolyhedron )
+{
+	if ( !pPolyhedron || pPolyhedron->iPolygonCount < 4 || pPolyhedron->iVertexCount < 4 || pPolyhedron->iLineCount < 6 )
+		return NULL;
+
+	const int polyCount = pPolyhedron->iPolygonCount;
+	const int vertCount = pPolyhedron->iVertexCount;
+	const int lineCount = pPolyhedron->iLineCount;
+
+	CUtlVectorFixedGrowable<int, 64> polyFirstTri;
+	CUtlVectorFixedGrowable<int, 64> polyOpposite;
+	CUtlVectorFixedGrowable<int, 64> lineEdgeIndex;
+
+	polyFirstTri.SetCount( polyCount );
+	polyOpposite.SetCount( polyCount );
+	lineEdgeIndex.SetCount( lineCount );
+	memset( lineEdgeIndex.Base(), 0xFF, lineCount * sizeof( int ) );
+
+	int totalTriangles = 0;
+	for ( int i = 0; i < polyCount; i++ )
+	{
+		int indexCount = pPolyhedron->pPolygons[i].iIndexCount;
+		if ( indexCount < 3 )
+			return NULL;
+		polyFirstTri[i] = totalTriangles;
+		polyOpposite[i] = -1;
+		totalTriangles += indexCount - 2;
+	}
+
+	if ( totalTriangles <= 0 || totalTriangles >= ( 1 << 12 ) )
+		return NULL;
+
+	// Pair each face with its most antiparallel opposite face for pierce_index.
+	for ( int i = 0; i < polyCount; i++ )
+	{
+		if ( polyOpposite[i] == -1 )
+		{
+			int bestOpp = 0;
+			float bestScore = -2.0f;
+			const Vector &ni = pPolyhedron->pPolygons[i].polyNormal;
+			for ( int j = 0; j < polyCount; j++ )
+			{
+				if ( i == j )
+					continue;
+				float score = -DotProduct( ni, pPolyhedron->pPolygons[j].polyNormal );
+				if ( score > bestScore )
+				{
+					bestScore = score;
+					bestOpp = j;
+				}
+			}
+			polyOpposite[i] = bestOpp;
+			polyOpposite[bestOpp] = i;
+		}
+	}
+
+	const int pointsOffset = (int)( sizeof( IVP_Compact_Ledge ) + sizeof( IVP_Compact_Triangle ) * totalTriangles );
+	const int totalSize = pointsOffset + (int)( sizeof( IVP_Compact_Poly_Point ) * vertCount );
+	IVP_Compact_Ledge *pLedge = (IVP_Compact_Ledge *)ivp_malloc_aligned( totalSize, 16 );
+	if ( !pLedge )
+		return NULL;
+	memset( pLedge, 0, totalSize );
+
+	IVP_Compact_Poly_Point *pPoints = (IVP_Compact_Poly_Point *)( (char *)pLedge + pointsOffset );
+	for ( int i = 0; i < vertCount; i++ )
+	{
+		ConvertPositionToIVP( pPolyhedron->pVertices[i], pPoints[i] );
+		pPoints[i].hesse_val = 0.0f;
+	}
+
+	pLedge->set_offset_ledge_points( pointsOffset );
+	pLedge->n_triangles = (short)totalTriangles;
+	pLedge->set_size( totalSize );
+	pLedge->set_is_compact( IVP_TRUE );
+	pLedge->has_chilren_flag = IVP_FALSE;
+	pLedge->set_client_data( 0 );
+
+	IVP_Compact_Triangle *pFirstTri = pLedge->get_first_triangle();
+	int curTri = 0;
+	for ( int i = 0; i < polyCount; i++ )
+	{
+		const Polyhedron_IndexedPolygon_t &poly = pPolyhedron->pPolygons[i];
+		const Polyhedron_IndexedLineReference_t *pRefs = &pPolyhedron->pIndices[poly.iFirstIndex];
+		const int n = poly.iIndexCount;
+
+		const Polyhedron_IndexedLineReference_t &lastRef = pRefs[n - 1];
+		const int vFan = pPolyhedron->pLines[lastRef.iLineIndex].iPointIndices[lastRef.iEndPointIndex];
+
+		LinkLineEdge( pLedge, lineEdgeIndex.Base(), lastRef.iLineIndex, &pFirstTri[curTri].c_three_edges[0] );
+
+		int prevDiagEdgeIndex = -1;
+		const int pierceTri = polyFirstTri[polyOpposite[i]];
+		for ( int k = n - 3; k >= 0; --k )
+		{
+			IVP_Compact_Triangle *pTri = &pFirstTri[curTri];
+			pTri->set_tri_index( curTri );
+			pTri->set_pierce_index( pierceTri );
+
+			const int v1 = pPolyhedron->pLines[pRefs[k + 1].iLineIndex].iPointIndices[pRefs[k + 1].iEndPointIndex];
+			const int v2 = pPolyhedron->pLines[pRefs[k].iLineIndex].iPointIndices[pRefs[k].iEndPointIndex];
+
+			pTri->c_three_edges[0].set_start_point_index( vFan );
+			pTri->c_three_edges[1].set_start_point_index( v1 );
+			pTri->c_three_edges[2].set_start_point_index( v2 );
+
+			if ( prevDiagEdgeIndex >= 0 )
+			{
+				LinkEdgePair( pLedge, &pTri->c_three_edges[0], prevDiagEdgeIndex );
+			}
+
+			LinkLineEdge( pLedge, lineEdgeIndex.Base(), pRefs[k + 1].iLineIndex, &pTri->c_three_edges[1] );
+
+			prevDiagEdgeIndex = EdgeIndex( pLedge, &pTri->c_three_edges[2] );
+			if ( k == 0 )
+			{
+				LinkLineEdge( pLedge, lineEdgeIndex.Base(), pRefs[0].iLineIndex, &pTri->c_three_edges[2] );
+			}
+
+			++curTri;
+		}
+	}
+
+	return pLedge;
 }
 
 
