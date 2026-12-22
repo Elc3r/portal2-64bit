@@ -544,9 +544,9 @@ int CSaveRestore::SaveGameSlot( const char *pSaveName, const char *pSaveComment,
 	bool bClearFile = true;
 	bool bIsQuick = ( stricmp( pSaveName, "quick" ) == 0 );
 	bool bIsAutosave = ( !bIsQuick && stricmp( pSaveName,"autosave" ) == 0 );
-#if defined( PORTAL2_PUZZLEMAKER )
+#if defined( PORTAL2_WORKSHOP ) || defined( PORTAL2_PUZZLEMAKER )
 	bIsAutosave |= ( !bIsQuick && stricmp( pSaveName, "community_autosave" ) == 0 );
-#endif //PORTAL2_PUZZLEMAKER
+#endif // PORTAL2_WORKSHOP || PORTAL2_PUZZLEMAKER
 	bool bIsAutosaveDangerous = ( !bIsAutosave && stricmp( pSaveName,"autosavedangerous" ) == 0 );
 
 	if ( !( bIsAutosave || bIsAutosaveDangerous ) && map_wants_save_disable.GetBool() )
@@ -3061,17 +3061,21 @@ static void AutoSave_Silent( bool bDangerous )
 	saverestore->SetIsXSave( IsX360() );
 	if ( !bDangerous )
 	{
-#if defined( PORTAL2_PUZZLEMAKER )
+#if defined( PORTAL2_WORKSHOP ) || defined( PORTAL2_PUZZLEMAKER )
 		//We need to name the autosaves from the community maps something different so that 
 		//they don't overwrite the autosaves from the single player campaign
 		ConVarRef cm_current_community_map( "cm_current_community_map" );
-		const uint64 unCommunityMapId = (uint64) atol(cm_current_community_map.GetString());
-		if ( g_ClientDLL->IsPuzzleMakerActive() || unCommunityMapId != 0 )
+		const uint64 unCommunityMapId = V_atoui64( cm_current_community_map.GetString() );
+		bool bUseCommunityAutosave = ( unCommunityMapId != 0 );
+#if defined( PORTAL2_PUZZLEMAKER )
+		bUseCommunityAutosave = bUseCommunityAutosave || ( g_ClientDLL && g_ClientDLL->IsPuzzleMakerActive() );
+#endif // PORTAL2_PUZZLEMAKER
+		if ( bUseCommunityAutosave )
 		{
 			saverestore->SaveGameSlot( "community_autosave", comment, false, true );
 		}
 		else
-#endif //PORTAL2_PUZZLEMAKER
+#endif // PORTAL2_WORKSHOP || PORTAL2_PUZZLEMAKER
 		{
 			saverestore->SaveGameSlot( "autosave", comment, false, true );
 		}
