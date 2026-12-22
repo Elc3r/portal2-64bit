@@ -321,8 +321,11 @@ void CInputSystem::SleepUntilInput( int nMaxSleepTimeMS )
 		FOR_EACH_VEC( state.m_Events, i )
 		{
 			const InputEvent_t &event = state.m_Events[i];
-			if ( ( event.m_nType == IE_ButtonPressed || event.m_nType == IE_ButtonReleased ) &&
-				IsJoystickCode( (ButtonCode_t)event.m_nData ) )
+			if ( ( ( event.m_nType == IE_ButtonPressed || event.m_nType == IE_ButtonReleased ) &&
+				IsJoystickCode( (ButtonCode_t)event.m_nData ) ) ||
+				( event.m_nType == IE_AnalogValueChanged &&
+				event.m_nData >= JOYSTICK_FIRST_AXIS && event.m_nData <= JOYSTICK_LAST_AXIS &&
+				event.m_nData2 != 0 ) )
 			{
 				m_flGamepadWakeUntil = now + 1.0;
 				break;
@@ -980,7 +983,7 @@ void CInputSystem::PollInputState()
 #endif
 	if ( m_bHIDChanged )
 	{
-		RefreshJoysticks();
+		RefreshJoysticks( true );
 		joy_xcontroller_found.SetValue( m_bXController ? 1 : 0 );
 	}
 #endif
@@ -1058,9 +1061,15 @@ void CInputSystem::SampleDevices( void )
 	else
 #endif
 
+#if defined( PLATFORM_OSX ) && defined( PLATFORM_64BITS )
+	// Poll Steam Input first so native GameController slots can defer to active SIAPI pads.
+	PollSteamControllers();
+	PollJoystick();
+#else
 	PollJoystick();
 
 	PollSteamControllers();
+#endif
 
 }
 

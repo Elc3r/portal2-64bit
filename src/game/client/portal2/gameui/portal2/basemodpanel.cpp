@@ -1692,6 +1692,15 @@ void CBaseModPanel::SetupBackgroundPresentation()
 //=============================================================================
 void CBaseModPanel::RunFrame()
 {
+#if defined( PLATFORM_OSX ) && defined( PLATFORM_64BITS )
+	static ConVarRef s_osx_joy_splitscreen( "osx_joy_splitscreen" );
+	if ( s_osx_joy_splitscreen.IsValid() )
+	{
+		bool bSplitScreen = engine->IsSplitScreenActive();
+		if ( s_osx_joy_splitscreen.GetBool() != bSplitScreen )
+			s_osx_joy_splitscreen.SetValue( bSplitScreen ? 1 : 0 );
+	}
+#endif
 	if ( s_NavLock > 0 )
 	{
 		--s_NavLock;

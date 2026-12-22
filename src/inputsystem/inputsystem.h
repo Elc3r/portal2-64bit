@@ -198,6 +198,10 @@ private:
 	};
 
 public:
+#if defined( PLATFORM_OSX ) && defined( PLATFORM_64BITS )
+	void OnOSXGamepadMappingChanged();
+	static void OSXGamepadMappingChanged_Callback( IConVar *var, const char *pOldValue, float flOldValue );
+#endif
 #if defined(OSX)
 	struct OSXInputValue_t
 	{
@@ -222,10 +226,15 @@ public:
 		IOHIDDeviceInterface **m_Interface;
 		io_service_t m_HIDService;
 		void *m_Gamepad;
+		void *m_GamepadHaptics;
 		CInputSystem *m_pParent;
+		int m_nMappedSlot;
+		unsigned int m_nDpadLock;
 		bool m_bRemoved;
 		bool m_bPlayStation;
+		bool m_bXboxVendor;
 		bool m_bXBoxRumbleEnabled;
+		bool m_bSuppressedBySteamInput;
 		OSXInputValue_t m_xaxis;
 		OSXInputValue_t m_yaxis;
 		OSXInputValue_t m_zaxis;
@@ -322,6 +331,12 @@ private:
 	uint32 m_unNumConnected;
 #if defined( PLATFORM_OSX ) && defined( PLATFORM_64BITS )
 	COSXControllerGlyphs m_controllerGlyphs;
+	bool m_bSteamInputSlotActive[STEAM_CONTROLLER_MAX_COUNT] = {};
+	bool m_bNativeSlotSuppressed[MAX_JOYSTICKS] = {};
+	int m_nActiveSingleSlot = -1;
+	double m_flLastSingleInputTime = 0.0;
+	int m_nActiveSingleSteamSlot = -1;
+	double m_flLastSingleSteamInputTime = 0.0;
 	double m_flGamepadWakeUntil = 0.0;
 #endif
 
@@ -456,9 +471,13 @@ private:
 	int GetSteamControllerIndexForSlot( int nSlot );
 	bool GetRadialMenuStickValues( int nSlot, float &fX, float &fY );
 	
-	int GetControllerTypeForSlot( int nSlot ) { return m_nControllerType[nSlot]; }
+	int GetControllerTypeForSlot( int nSlot ) { return ( nSlot >= 0 && nSlot < ARRAYSIZE( m_nControllerType ) ) ? m_nControllerType[nSlot] : INPUT_TYPE_GENERIC_JOYSTICK; }
 #if defined( PLATFORM_OSX ) && defined( PLATFORM_64BITS )
 	ControllerGlyphType_t GetControllerGlyphTypeForSlot( int nSlot ) const override;
+	void SyncOSXControllerTypes();
+	int ResolveOSXSteamSlot( int nSlot ) const;
+	bool TriggerSteamInputVibrationForIndex( int nSteamIndex, float fLeftMotor, float fRightMotor );
+	void ClearOSXSteamMenuButtons( int nSlot );
 #endif
 	
 	// Called for mouse move events. Sets the current x and y and posts events for the mouse moving.
@@ -485,8 +504,11 @@ private:
 #elif defined( PLATFORM_OSX )
 	void PollInputState_OSX();
 	void ShutdownJoysticks();
-	void RefreshJoysticks();
-	void PollOSXGamepad( int slot );
+	void RefreshJoysticks( bool bPostEvents = false );
+	void ClearJoystickSlotState( int slot );
+	int ResolveOSXGamepadSlot( int deviceSlot ) const;
+	bool IsOSXSplitScreenMode() const;
+	void PollOSXGamepad( int slot, int msgSlot, const struct OSXGamepadState *pPreRead = nullptr );
 	IONotificationPortRef m_HIDPort = nullptr;
 	io_iterator_t m_HIDAdded = IO_OBJECT_NULL;
 	io_iterator_t m_HIDRemoved = IO_OBJECT_NULL;

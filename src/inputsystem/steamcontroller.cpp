@@ -9,6 +9,9 @@
 #include "math.h"
 
 
+#if defined( PLATFORM_OSX ) && defined( PLATFORM_64BITS )
+#include "gamepad_osx_helpers.h"
+#endif
 #if !defined( NO_STEAM )
 #include "steam/steam_api.h"
 #endif //NO_STEAM
@@ -16,16 +19,20 @@
 // memdbgon must be the last include file in a .cpp file!!!
 #include <tier0/memdbgon.h>
 
+#if defined( PLATFORM_OSX ) && defined( PLATFORM_64BITS )
+#include "gamepad_osx_helpers.h"
+#endif
 #if !defined( NO_STEAM )
 static CSteamAPIContext s_SteamAPIContext;	
 CSteamAPIContext *steamapicontext = &s_SteamAPIContext;
 #endif //NO_STEAM
 
 #if defined( PLATFORM_OSX ) && defined( PLATFORM_64BITS )
-// The bundled SteamController003 headers predate GetInputTypeForHandle.
+// The bundled SteamController003 headers predate GetInputTypeForHandle and TriggerVibration.
 // Use the matching flat API and accessor together when the runtime exports them.
 extern "C" void *SteamAPI_SteamController_v008() __attribute__((weak_import));
 extern "C" int SteamAPI_ISteamController_GetInputTypeForHandle( void *, ControllerHandle_t ) __attribute__((weak_import));
+extern "C" void SteamAPI_ISteamController_TriggerVibration( void *, ControllerHandle_t, unsigned short, unsigned short ) __attribute__((weak_import));
 
 static int GetSteamInputType( ControllerHandle_t handle )
 {
@@ -37,11 +44,123 @@ static int GetSteamInputType( ControllerHandle_t handle )
 	return 0;
 }
 
+int CInputSystem::ResolveOSXSteamSlot( int nSlot ) const
+{
+	const uint32 steamCount = MIN( m_unNumConnected, (uint32)STEAM_CONTROLLER_MAX_COUNT );
+	if ( steamCount == 0 )
+		return -1;
+
+	if ( !IsOSXSplitScreenMode() )
+	{
+		if ( nSlot != 0 )
+			return -1;
+		if ( m_nActiveSingleSteamSlot >= 0 && (uint32)m_nActiveSingleSteamSlot < steamCount &&
+			m_bSteamInputSlotActive[m_nActiveSingleSteamSlot] )
+		{
+			return m_nActiveSingleSteamSlot;
+		}
+		for ( uint32 i = 0; i < steamCount; ++i )
+		{
+			if ( m_bSteamInputSlotActive[i] )
+				return (int)i;
+		}
+		return -1;
+	}
+
+	if ( nSlot >= 0 && (uint32)nSlot < steamCount && m_bSteamInputSlotActive[nSlot] )
+		return nSlot;
+	return -1;
+}
+
+bool CInputSystem::TriggerSteamInputVibrationForIndex( int nSteamIndex, float fLeftMotor, float fRightMotor )
+{
+	if ( nSteamIndex < 0 || (uint32)nSteamIndex >= m_unNumConnected || nSteamIndex >= STEAM_CONTROLLER_MAX_COUNT )
+		return false;
+	if ( !m_bSteamInputSlotActive[nSteamIndex] && ( fLeftMotor > 0.0f || fRightMotor > 0.0f ) )
+		return false;
+	ControllerHandle_t handle = m_controllerGlyphs.HandleForSlot( (uint32)nSteamIndex );
+	if ( !handle || !SteamAPI_SteamController_v008 || !SteamAPI_ISteamController_TriggerVibration )
+		return false;
+	void *api = SteamAPI_SteamController_v008();
+	if ( !api )
+		return false;
+	unsigned short left = (unsigned short)( clamp( fLeftMotor, 0.0f, 1.0f ) * 65535.0f );
+	unsigned short right = (unsigned short)( clamp( fRightMotor, 0.0f, 1.0f ) * 65535.0f );
+	SteamAPI_ISteamController_TriggerVibration( api, handle, left, right );
+	return true;
+}
+
+void CInputSystem::SyncOSXControllerTypes()
+{
+	for ( int i = 0; i < ARRAYSIZE( m_nControllerType ); ++i )
+		m_nControllerType[i] = INPUT_TYPE_GENERIC_JOYSTICK;
+
+	const bool splitScreen = IsOSXSplitScreenMode();
+	for ( int i = 0; i < MAX_JOYSTICKS; ++i )
+	{
+		const JoystickInfo_t &info = m_pJoystickInfo[i];
+		if ( info.m_bRemoved || ( !info.m_Gamepad && !info.m_Interface ) )
+			continue;
+		int slot = info.m_Gamepad ? ( splitScreen ? ResolveOSXGamepadSlot( i ) : 0 ) : i;
+		if ( slot >= 0 && slot < ARRAYSIZE( m_nControllerType ) && ( info.m_Gamepad || info.m_bXboxVendor ) )
+			m_nControllerType[slot] = INPUT_TYPE_X360;
+	}
+
+	if ( !splitScreen )
+	{
+		if ( ResolveOSXSteamSlot( 0 ) >= 0 )
+			m_nControllerType[0] = INPUT_TYPE_STEAMCONTROLLER;
+	}
+	else
+	{
+		for ( uint32 i = 0; i < m_unNumConnected && i < STEAM_CONTROLLER_MAX_COUNT; ++i )
+		{
+			if ( m_bSteamInputSlotActive[i] && i < ARRAYSIZE( m_nControllerType ) )
+				m_nControllerType[i] = INPUT_TYPE_STEAMCONTROLLER;
+		}
+	}
+}
+
 ControllerGlyphType_t CInputSystem::GetControllerGlyphTypeForSlot( int nSlot ) const
 {
 	if ( nSlot < 0 )
 		nSlot = 0;
-	return m_controllerGlyphs.ForSlot( nSlot, nSlot < m_nJoystickCount && m_pJoystickInfo[nSlot].m_bPlayStation );
+	const bool splitScreen = IsOSXSplitScreenMode();
+	bool nativePlayStation = false;
+	bool hasNative = false;
+	if ( !splitScreen && nSlot == 0 &&
+		m_nActiveSingleSlot >= 0 && m_nActiveSingleSlot < MAX_JOYSTICKS &&
+		m_pJoystickInfo[m_nActiveSingleSlot].m_Gamepad &&
+		!m_pJoystickInfo[m_nActiveSingleSlot].m_bRemoved &&
+		!m_bNativeSlotSuppressed[m_nActiveSingleSlot] )
+	{
+		nativePlayStation = m_pJoystickInfo[m_nActiveSingleSlot].m_bPlayStation;
+		hasNative = true;
+	}
+	else
+	{
+		for ( int i = 0; i < MAX_JOYSTICKS; ++i )
+		{
+			const JoystickInfo_t &info = m_pJoystickInfo[i];
+			if ( info.m_bRemoved || ( !info.m_Gamepad && !info.m_Interface ) )
+				continue;
+			int mapped = info.m_Gamepad ? ResolveOSXGamepadSlot( i ) : i;
+			if ( mapped == nSlot )
+			{
+				nativePlayStation = info.m_bPlayStation;
+				hasNative = !m_bNativeSlotSuppressed[i];
+				break;
+			}
+		}
+	}
+	int steamIndex = ResolveOSXSteamSlot( nSlot );
+	if ( steamIndex >= 0 )
+	{
+		if ( !splitScreen && nSlot == 0 && hasNative && m_flLastSingleInputTime > m_flLastSingleSteamInputTime )
+			return nativePlayStation ? CONTROLLER_GLYPHS_PLAYSTATION : CONTROLLER_GLYPHS_XBOX;
+		return m_controllerGlyphs.ForSlot( (uint32)steamIndex, nativePlayStation );
+	}
+	return nativePlayStation ? CONTROLLER_GLYPHS_PLAYSTATION : CONTROLLER_GLYPHS_XBOX;
 }
 #endif
 
@@ -237,6 +356,16 @@ static SAnalogAction g_AnalogActions[] = {
 	{ "RadialMenuStick", JOY_AXIS_X, JOY_AXIS_R, 0 },
 };
 
+#if defined( PLATFORM_OSX ) && defined( PLATFORM_64BITS )
+static const char *const s_pszOSXSteamProbeDigitalNames[] = {
+	"attack", "attack2", "quick_ping", "zoom", "remote_view",
+	"duck", "jump", "use", "mouse_menu_taunt", "mouse_menu",
+};
+static ControllerDigitalActionHandle_t s_hOSXSteamProbeDigital[ARRAYSIZE( s_pszOSXSteamProbeDigitalNames )] = {};
+static ControllerAnalogActionHandle_t s_hOSXSteamProbeMove = 0;
+static ControllerAnalogActionHandle_t s_hOSXSteamProbeCamera = 0;
+#endif
+
 struct SGameActionSet
 {
 	const char *strName;
@@ -271,14 +400,38 @@ static void InitDigitalMenuActions()
 
 	for ( int i = 0; i != ARRAYSIZE( g_AnalogActions ); ++i )
 	{
-		g_AnalogActions[i].handle = steamapicontext->SteamController()->GetDigitalActionHandle( g_AnalogActions[i].strName );
+		g_AnalogActions[i].handle = steamapicontext->SteamController()->GetAnalogActionHandle( g_AnalogActions[i].strName );
 	}
+#if defined( PLATFORM_OSX ) && defined( PLATFORM_64BITS )
+	for ( int i = 0; i != ARRAYSIZE( s_pszOSXSteamProbeDigitalNames ); ++i )
+		s_hOSXSteamProbeDigital[i] = steamapicontext->SteamController()->GetDigitalActionHandle( s_pszOSXSteamProbeDigitalNames[i] );
+	s_hOSXSteamProbeMove = steamapicontext->SteamController()->GetAnalogActionHandle( "Move" );
+	s_hOSXSteamProbeCamera = steamapicontext->SteamController()->GetAnalogActionHandle( "Camera" );
+#endif
 
 	for ( int i = 0; i != ARRAYSIZE( g_GameActionSets ); ++i )
 	{
 		g_GameActionSets[i].handle = steamapicontext->SteamController()->GetActionSetHandle( g_GameActionSets[i].strName );
 	}
 }
+
+#if defined( PLATFORM_OSX ) && defined( PLATFORM_64BITS )
+void CInputSystem::ClearOSXSteamMenuButtons( int nSlot )
+{
+	if ( nSlot < 0 || nSlot >= STEAM_CONTROLLER_MAX_COUNT )
+		return;
+	for ( int i = 0; i != ARRAYSIZE( g_DigitalMenuActions ); ++i )
+	{
+		SDigitalMenuAction &action = g_DigitalMenuActions[i];
+		if ( action.bState[nSlot] )
+		{
+			action.bState[nSlot] = false;
+			ButtonCode_t buttonCode = ButtonCodeToJoystickButtonCode( action.buttonCode, nSlot );
+			PostButtonReleasedEvent( IE_ButtonReleased, m_nLastSampleTick, buttonCode, buttonCode );
+		}
+	}
+}
+#endif
 
 ConVar sc_debug_sets( "sc_debug_sets", "0", FCVAR_ARCHIVE, "Debugging" );
 
@@ -296,6 +449,7 @@ void CInputSystem::PollSteamControllers( void )
 	m_unNumConnected = steamapicontext->SteamController()->GetConnectedControllers( nControllerHandles );
 #if defined( PLATFORM_OSX ) && defined( PLATFORM_64BITS )
 	m_controllerGlyphs.Update( nControllerHandles, m_unNumConnected, GetSteamInputType );
+	memset( m_bSteamInputSlotActive, 0, sizeof( m_bSteamInputSlotActive ) );
 #endif
 
 #ifdef DEBUG
@@ -349,7 +503,122 @@ void CInputSystem::PollSteamControllers( void )
 			g_pInputSystem->ActivateSteamControllerActionSetForSlot( STEAM_CONTROLLER_HANDLE_ALL_CONTROLLERS, GAME_ACTION_SET_MENUCONTROLS );
 			g_bInitialized = true;
 		}
+#if defined( PLATFORM_OSX ) && defined( PLATFORM_64BITS )
+		const uint32 steamCount = MIN( m_unNumConnected, (uint32)STEAM_CONTROLLER_MAX_COUNT );
+		const bool splitScreen = IsOSXSplitScreenMode();
+		bool steamHasInput[STEAM_CONTROLLER_MAX_COUNT] = {};
+		ControllerDigitalActionData_t menuData[ARRAYSIZE( g_DigitalMenuActions )][STEAM_CONTROLLER_MAX_COUNT] = {};
 
+		// On macOS, Steam can still report a controller handle and a non-zero
+		// action set even when Steam Input is disabled for the game; check
+		// whether any actual SIAPI action reports bActive, and track per-pad
+		// input activity so single-player handoff works across Steam Input pads.
+		for ( uint32 j = 0; j < steamCount; ++j )
+		{
+			ControllerHandle_t h = nControllerHandles[j];
+			for ( int i = 0; i != ARRAYSIZE( s_hOSXSteamProbeDigital ); ++i )
+			{
+				if ( !s_hOSXSteamProbeDigital[i] )
+					continue;
+				ControllerDigitalActionData_t d = steamapicontext->SteamController()->GetDigitalActionData( h, s_hOSXSteamProbeDigital[i] );
+				if ( d.bActive )
+				{
+					m_bSteamInputSlotActive[j] = true;
+					if ( d.bState )
+						steamHasInput[j] = true;
+				}
+			}
+			if ( s_hOSXSteamProbeMove )
+			{
+				ControllerAnalogActionData_t move = steamapicontext->SteamController()->GetAnalogActionData( h, s_hOSXSteamProbeMove );
+				if ( move.bActive )
+				{
+					m_bSteamInputSlotActive[j] = true;
+					if ( fabsf( move.x ) > 0.2f || fabsf( move.y ) > 0.2f )
+						steamHasInput[j] = true;
+				}
+			}
+			for ( int i = 0; i != ARRAYSIZE( g_DigitalMenuActions ); ++i )
+			{
+				ControllerDigitalActionData_t d = steamapicontext->SteamController()->GetDigitalActionData( h, g_DigitalMenuActions[i].handle );
+				menuData[i][j] = d;
+				if ( d.bActive )
+				{
+					m_bSteamInputSlotActive[j] = true;
+					if ( d.bState )
+						steamHasInput[j] = true;
+				}
+			}
+			for ( int i = 0; i != ARRAYSIZE( g_AnalogActions ); ++i )
+			{
+				ControllerAnalogActionData_t data = steamapicontext->SteamController()->GetAnalogActionData( h, g_AnalogActions[i].handle );
+				if ( data.bActive )
+				{
+					m_bSteamInputSlotActive[j] = true;
+					if ( fabsf( data.x ) > 0.2f || fabsf( data.y ) > 0.2f )
+						steamHasInput[j] = true;
+					m_pRadialMenuStickVal[j][0] = data.x;
+					m_pRadialMenuStickVal[j][1] = data.y;
+				}
+				else
+				{
+					m_pRadialMenuStickVal[j][0] = 0.0f;
+					m_pRadialMenuStickVal[j][1] = 0.0f;
+				}
+			}
+			// Never read Camera on an active SteamControllerMove owner because
+			// relative-mouse GetAnalogActionData consumes the frame's mouse delta.
+			// Probe it only for an inactive SP pad (so turning its right stick can
+			// still trigger handoff) or when no other action was active yet.
+			const bool isActiveMoveOwner = splitScreen || ( (int)j == m_nActiveSingleSteamSlot );
+			if ( s_hOSXSteamProbeCamera && ( !isActiveMoveOwner || !m_bSteamInputSlotActive[j] ) )
+			{
+				ControllerAnalogActionData_t cam = steamapicontext->SteamController()->GetAnalogActionData( h, s_hOSXSteamProbeCamera );
+				if ( cam.bActive )
+				{
+					m_bSteamInputSlotActive[j] = true;
+					const float thresh = ( cam.eMode == k_EControllerSourceMode_JoystickCamera || cam.eMode == k_EControllerSourceMode_JoystickMove ) ? 0.2f : 0.5f;
+					if ( fabsf( cam.x ) > thresh || fabsf( cam.y ) > thresh )
+						steamHasInput[j] = true;
+				}
+			}
+		}
+
+		if ( !splitScreen )
+		{
+			int prevActive = m_nActiveSingleSteamSlot;
+			m_nActiveSingleSteamSlot = OSXGamepadHelpers::SelectActiveSingleSlot(
+				m_nActiveSingleSteamSlot, m_flLastSingleSteamInputTime, Plat_FloatTime(),
+				m_bSteamInputSlotActive, steamHasInput, (int)steamCount );
+			if ( m_nActiveSingleSteamSlot != prevActive )
+			{
+				if ( prevActive >= 0 )
+					TriggerSteamInputVibrationForIndex( prevActive, 0.0f, 0.0f );
+				ClearOSXSteamMenuButtons( 0 );
+			}
+		}
+
+		for ( int i = 0; i != ARRAYSIZE( g_DigitalMenuActions ); ++i )
+		{
+			SDigitalMenuAction &action = g_DigitalMenuActions[i];
+			for ( uint32 j = 0; j < steamCount; ++j )
+			{
+				if ( !splitScreen && (int)j != m_nActiveSingleSteamSlot )
+					continue;
+				int msgSlot = splitScreen ? (int)j : 0;
+				const ControllerDigitalActionData_t &data = menuData[i][j];
+				if ( data.bActive && data.bState != action.bState[msgSlot] )
+				{
+					action.bState[msgSlot] = data.bState;
+					ButtonCode_t buttonCode = ButtonCodeToJoystickButtonCode( action.buttonCode, msgSlot );
+					if ( action.bState[msgSlot] )
+						PostButtonPressedEvent( IE_ButtonPressed, m_nLastSampleTick, buttonCode, buttonCode );
+					else
+						PostButtonReleasedEvent( IE_ButtonReleased, m_nLastSampleTick, buttonCode, buttonCode );
+				}
+			}
+		}
+#else
 		// For each digital action
 		for ( int i = 0; i != ARRAYSIZE( g_DigitalMenuActions ); ++i )
 		{
@@ -409,18 +678,51 @@ void CInputSystem::PollSteamControllers( void )
 				}
 			}
 		}
+#endif
 	}
+#if defined( PLATFORM_OSX ) && defined( PLATFORM_64BITS )
+	else
+	{
+		if ( m_nActiveSingleSteamSlot >= 0 )
+		{
+			ClearOSXSteamMenuButtons( 0 );
+			m_nActiveSingleSteamSlot = -1;
+		}
+	}
+	SyncOSXControllerTypes();
+#endif
 }
 
 bool CInputSystem::GetRadialMenuStickValues( int nSlot, float &fX, float &fY )
 {
+#if defined( PLATFORM_OSX ) && defined( PLATFORM_64BITS )
+	int steamIndex = ResolveOSXSteamSlot( nSlot );
+	if ( steamIndex < 0 )
+	{
+		fX = 0.0f;
+		fY = 0.0f;
+		return false;
+	}
+	fX = m_pRadialMenuStickVal[steamIndex][0];
+	fY = m_pRadialMenuStickVal[steamIndex][1];
+	return true;
+#else
 	fX = m_pRadialMenuStickVal[nSlot][0];
 	fY = m_pRadialMenuStickVal[nSlot][1];
 
 	return true;
+#endif
 }
 
 bool CInputSystem::IsSteamControllerActive( void ) { 
+#if defined( PLATFORM_OSX ) && defined( PLATFORM_64BITS )
+	for ( uint32 i = 0; i < m_unNumConnected && i < STEAM_CONTROLLER_MAX_COUNT; ++i )
+	{
+		if ( m_bSteamInputSlotActive[i] )
+			return true;
+	}
+	return false;
+#else
 	if ( steamapicontext && steamapicontext->SteamController() )
 	{
 		uint64 nControllerHandles[STEAM_CONTROLLER_MAX_COUNT]; 
@@ -428,6 +730,7 @@ bool CInputSystem::IsSteamControllerActive( void ) {
 	}
 
 	return false;
+#endif
 }
 
 
@@ -464,7 +767,7 @@ bool CInputSystem::InitializeSteamControllers()
 #endif
 		if ( m_unNumConnected > 0 )
 		{
-			for ( uint32 i = 0; i < m_unNumConnected; i++ )
+			for ( uint32 i = 0; i < m_unNumConnected && i < MAX_STEAM_CONTROLLERS; i++ )
 			{
 				if ( m_Device[i].m_nJoystickIndex == INVALID_USER_ID )
 				{
@@ -472,11 +775,27 @@ bool CInputSystem::InitializeSteamControllers()
 					m_Device[i].m_nJoystickIndex = nJoystickIndex;
 					m_Device[i].m_nHardwareIndex = i;
 				}
+				m_Device[i].active = true;
+#if !( defined( PLATFORM_OSX ) && defined( PLATFORM_64BITS ) )
 				m_nControllerType[m_Device[i].m_nJoystickIndex] = INPUT_TYPE_STEAMCONTROLLER;
+#endif
+			}
+			for ( uint32 i = m_unNumConnected; i < MAX_STEAM_CONTROLLERS; i++ )
+			{
+				m_Device[i].active = false;
 			}
 			steamapicontext->SteamController()->RunFrame();
+#if defined( PLATFORM_OSX ) && defined( PLATFORM_64BITS )
+			SyncOSXControllerTypes();
+#endif
 			return true;
 		}
+#if defined( PLATFORM_OSX ) && defined( PLATFORM_64BITS )
+		for ( uint32 i = 0; i < MAX_STEAM_CONTROLLERS; i++ )
+			m_Device[i].active = false;
+		memset( m_bSteamInputSlotActive, 0, sizeof( m_bSteamInputSlotActive ) );
+		SyncOSXControllerTypes();
+#endif
 	}
 
 	return false;	
@@ -576,6 +895,9 @@ bool CInputSystem::GetControllerStateForSlot( int nSlot )
 
 int CInputSystem::GetSteamControllerIndexForSlot( int nSlot )
 {
+#if defined( PLATFORM_OSX ) && defined( PLATFORM_64BITS )
+	return ResolveOSXSteamSlot( nSlot );
+#else
 	for ( int i = 0; i < Q_ARRAYSIZE( m_Device ); i++ )
 	{
 		if ( m_Device[i].active && (int)m_Device[i].m_nJoystickIndex == nSlot )
@@ -584,6 +906,7 @@ int CInputSystem::GetSteamControllerIndexForSlot( int nSlot )
 		}
 	}
 	return -1;
+#endif
 }
 
 //-----------------------------------------------------------------------------

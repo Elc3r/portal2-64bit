@@ -11,6 +11,7 @@
 #include "inputsystem.h"
 #if defined( PLATFORM_64BITS )
 #include "gamepad_osx.h"
+#include "gamepad_osx_helpers.h"
 #endif
 #include "tier1/convar.h"
 
@@ -18,8 +19,25 @@
 // NOTE: This has to be the last file included!
 #include "tier0/memdbgon.h"
 
+#if defined( PLATFORM_64BITS )
+static CInputSystem *s_pOSXInputSystem = nullptr;
+void CInputSystem::OSXGamepadMappingChanged_Callback( IConVar *var, const char *pOldValue, float flOldValue )
+{
+	if ( s_pOSXInputSystem )
+		s_pOSXInputSystem->OnOSXGamepadMappingChanged();
+}
+#define OSX_GAMEPAD_MAPPING_CB CInputSystem::OSXGamepadMappingChanged_Callback
+#else
+#define OSX_GAMEPAD_MAPPING_CB nullptr
+#endif
+
 ConVar joy_axisbutton_threshold( "joy_axisbutton_threshold", "0.3", FCVAR_ARCHIVE, "Analog axis range before a button press is registered." );
 ConVar joy_axis_deadzone( "joy_axis_deadzone", "0.2", FCVAR_ARCHIVE, "Dead zone near the zero point to not report movement." );
+ConVar joy_remap_player_for_controller1( "joy_remap_player_for_controller1", "0", FCVAR_ARCHIVE, "Force controller 1 to control a different player. 0 = default, 1-4 = player number", true, 0, true, 4, OSX_GAMEPAD_MAPPING_CB );
+ConVar joy_remap_player_for_controller2( "joy_remap_player_for_controller2", "0", FCVAR_ARCHIVE, "Force controller 2 to control a different player. 0 = default, 1-4 = player number", true, 0, true, 4, OSX_GAMEPAD_MAPPING_CB );
+ConVar joy_remap_player_for_controller3( "joy_remap_player_for_controller3", "0", FCVAR_ARCHIVE, "Force controller 3 to control a different player. 0 = default, 1-4 = player number", true, 0, true, 4, OSX_GAMEPAD_MAPPING_CB );
+ConVar joy_remap_player_for_controller4( "joy_remap_player_for_controller4", "0", FCVAR_ARCHIVE, "Force controller 4 to control a different player. 0 = default, 1-4 = player number", true, 0, true, 4, OSX_GAMEPAD_MAPPING_CB );
+ConVar osx_joy_splitscreen( "osx_joy_splitscreen", "0", FCVAR_DEVELOPMENTONLY, "Keep macOS gamepads bound to distinct split-screen slots.", OSX_GAMEPAD_MAPPING_CB );
 
 // Drain each iterator to arm its next notification. Defer device changes to
 // PollInputState so a run-loop callback cannot invalidate a joystick mid-poll.
@@ -54,6 +72,7 @@ void CInputSystem::InitializeJoysticks()
 		ShutdownJoysticks();
 	}
 #if defined( PLATFORM_64BITS )
+	s_pOSXInputSystem = this;
 	StartOSXGamepads();
 #endif
 	RefreshJoysticks();
@@ -62,6 +81,8 @@ void CInputSystem::InitializeJoysticks()
 void CInputSystem::ShutdownJoysticks()
 {
 #if defined( PLATFORM_64BITS )
+	if ( s_pOSXInputSystem == this )
+		s_pOSXInputSystem = nullptr;
 	StopOSXGamepads();
 #endif
 	if ( m_HIDAdded ) IOObjectRelease( m_HIDAdded );
@@ -70,15 +91,119 @@ void CInputSystem::ShutdownJoysticks()
 	m_HIDAdded = m_HIDRemoved = IO_OBJECT_NULL;
 	m_HIDPort = nullptr;
 	m_bHIDChanged = false;
-	for ( int i = 0; i < m_nJoystickCount; ++i )
+	for ( int i = 0; i < MAX_JOYSTICKS; ++i )
 	{
-		if ( m_nControllerType[i] == INPUT_TYPE_X360 )
-			m_nControllerType[i] = INPUT_TYPE_GENERIC_JOYSTICK;
+		JoystickInfo_t &info = m_pJoystickInfo[i];
+		if ( !info.m_Gamepad && !info.m_Interface )
+			continue;
 		EnableJoystickInput( i, false );
-		HIDDisposeDevice( m_pJoystickInfo[i] );
+		HIDDisposeDevice( info );
+		info = JoystickInfo_t();
 	}
 	m_nJoystickCount = 0;
 	m_bXController = false;
+#if defined( PLATFORM_64BITS )
+	m_nActiveSingleSlot = -1;
+	m_flLastSingleInputTime = 0.0;
+	SyncOSXControllerTypes();
+#else
+	for ( int i = 0; i < MAX_JOYSTICKS; ++i )
+	{
+		if ( m_nControllerType[i] == INPUT_TYPE_X360 )
+			m_nControllerType[i] = INPUT_TYPE_GENERIC_JOYSTICK;
+	}
+#endif
+}
+
+int CInputSystem::ResolveOSXGamepadSlot( int deviceSlot ) const
+{
+	int remap = 0;
+	switch ( deviceSlot )
+	{
+	case 0: remap = joy_remap_player_for_controller1.GetInt(); break;
+	case 1: remap = joy_remap_player_for_controller2.GetInt(); break;
+	case 2: remap = joy_remap_player_for_controller3.GetInt(); break;
+	case 3: remap = joy_remap_player_for_controller4.GetInt(); break;
+	}
+	if ( remap > 0 && remap <= MAX_JOYSTICKS )
+		return remap - 1;
+	return deviceSlot;
+}
+
+bool CInputSystem::IsOSXSplitScreenMode() const
+{
+	return osx_joy_splitscreen.GetBool() ||
+		joy_remap_player_for_controller1.GetInt() != 0 ||
+		joy_remap_player_for_controller2.GetInt() != 0 ||
+		joy_remap_player_for_controller3.GetInt() != 0 ||
+		joy_remap_player_for_controller4.GetInt() != 0;
+}
+
+#if defined( PLATFORM_64BITS )
+void CInputSystem::OnOSXGamepadMappingChanged()
+{
+	const bool splitScreen = IsOSXSplitScreenMode();
+	for ( int i = 0; i < MAX_JOYSTICKS; ++i )
+	{
+		JoystickInfo_t &info = m_pJoystickInfo[i];
+		if ( !info.m_Gamepad || info.m_bRemoved )
+			continue;
+
+		int targetSlot = splitScreen
+			? ResolveOSXGamepadSlot( i )
+			: ( i == m_nActiveSingleSlot ? 0 : ResolveOSXGamepadSlot( i ) );
+		if ( info.m_nMappedSlot != targetSlot )
+		{
+			ClearJoystickSlotState( info.m_nMappedSlot );
+			StopOSXGamepadRumble( info.m_GamepadHaptics );
+			info.m_nMappedSlot = targetSlot;
+		}
+		else if ( !splitScreen && i != m_nActiveSingleSlot )
+		{
+			ClearJoystickSlotState( info.m_nMappedSlot );
+			StopOSXGamepadRumble( info.m_GamepadHaptics );
+		}
+	}
+	for ( int i = 0; i < STEAM_CONTROLLER_MAX_COUNT; ++i )
+		ClearOSXSteamMenuButtons( i );
+	for ( uint32 i = 0; i < m_unNumConnected && i < STEAM_CONTROLLER_MAX_COUNT; ++i )
+		TriggerSteamInputVibrationForIndex( i, 0.0f, 0.0f );
+	SyncOSXControllerTypes();
+}
+#endif
+
+void CInputSystem::ClearJoystickSlotState( int slot )
+{
+	if ( slot < 0 || slot >= MAX_JOYSTICKS )
+		return;
+
+	InputState_t &state = m_InputState[ m_bIsPolling ];
+	for ( int j = 0; j < MAX_JOYSTICK_AXES; ++j )
+	{
+		AnalogCode_t code = JOYSTICK_AXIS( slot, j );
+		int oldValue = state.m_pAnalogValue[code];
+		state.m_pAnalogValue[code] = 0;
+		state.m_pAnalogDelta[code] = -oldValue;
+		if ( oldValue ) PostEvent( IE_AnalogValueChanged, m_nLastSampleTick, code, 0, -oldValue );
+	}
+	for ( int j = 0; j < JOYSTICK_MAX_BUTTON_COUNT; ++j )
+	{
+		ButtonCode_t code = JOYSTICK_BUTTON( slot, j );
+		if ( state.m_ButtonState.IsBitSet( code ) )
+			JoystickButtonEvent( code, 0 );
+	}
+	for ( int j = 0; j < JOYSTICK_POV_BUTTON_COUNT; ++j )
+	{
+		ButtonCode_t code = JOYSTICK_POV_BUTTON( slot, j );
+		if ( state.m_ButtonState.IsBitSet( code ) )
+			JoystickButtonEvent( code, 0 );
+	}
+	for ( int j = 0; j < JOYSTICK_AXIS_BUTTON_COUNT; ++j )
+	{
+		ButtonCode_t code = JOYSTICK_AXIS_BUTTON( slot, j );
+		if ( state.m_ButtonState.IsBitSet( code ) )
+			JoystickButtonEvent( code, 0 );
+	}
 }
 
 static long HIDNumber( CFDictionaryRef properties, CFStringRef key )
@@ -120,41 +245,48 @@ static bool IsJoystick( CFDictionaryRef properties )
 	return IsJoystickUsage( page, usage );
 }
 
-void CInputSystem::RefreshJoysticks()
+void CInputSystem::RefreshJoysticks( bool bPostEvents )
 {
 	m_bHIDChanged = false;
 	io_iterator_t devices = IO_OBJECT_NULL;
 	if ( IOServiceGetMatchingServices( kIOMasterPortDefault, IOServiceMatching( kIOHIDDeviceKey ), &devices ) != KERN_SUCCESS )
 		return;
 
-	// Ignore unrelated HID changes without interrupting active controllers.
-	io_service_t controllers[MAX_JOYSTICKS];
-	CFMutableDictionaryRef properties[MAX_JOYSTICKS];
 	void *pads[MAX_JOYSTICKS] = {};
+	bool padMatched[MAX_JOYSTICKS] = {};
 	int padCount = 0;
 #if defined( PLATFORM_64BITS )
 	padCount = CopyOSXGamepads( pads, MAX_JOYSTICKS );
 #endif
-	int count = padCount;
-	bool changed = false;
-	for ( int i = 0; i < padCount; ++i )
-		if ( i >= m_nJoystickCount || pads[i] != m_pJoystickInfo[i].m_Gamepad )
-			changed = true;
-	while ( count < MAX_JOYSTICKS )
+
+	io_service_t hidDevices[MAX_JOYSTICKS] = {};
+	CFMutableDictionaryRef hidProps[MAX_JOYSTICKS] = {};
+	bool hidMatched[MAX_JOYSTICKS] = {};
+	int hidCount = 0;
+	while ( hidCount < MAX_JOYSTICKS )
 	{
 		io_service_t device = IOIteratorNext( devices );
 		if ( !device ) break;
 		CFMutableDictionaryRef props = nullptr;
+		bool skipForGamepad = false;
 		if ( IORegistryEntryCreateCFProperties( device, &props, kCFAllocatorDefault, 0 ) == KERN_SUCCESS &&
-			props && IsJoystick( props ) &&
-			// A macOS gamepad can also expose raw and synthetic HID interfaces.
-			!( padCount && HIDNumber( props, CFSTR(kIOHIDPrimaryUsageKey) ) == kHIDUsage_GD_GamePad ) )
+			props && IsJoystick( props ) )
 		{
-			controllers[count] = device;
-			properties[count] = props;
-			if ( count >= m_nJoystickCount || m_pJoystickInfo[count].m_Gamepad || !IOObjectIsEqualTo( device, m_pJoystickInfo[count].m_HIDService ) )
-				changed = true;
-			++count;
+#if defined( PLATFORM_64BITS )
+			// Skip only raw/synthetic HID interfaces that belong to a GameController device.
+			skipForGamepad = IsOSXGamepadHIDService( device, pads, padCount );
+#endif
+		}
+		else
+		{
+			skipForGamepad = true;
+		}
+
+		if ( !skipForGamepad )
+		{
+			hidDevices[hidCount] = device;
+			hidProps[hidCount] = props;
+			++hidCount;
 		}
 		else
 		{
@@ -163,83 +295,167 @@ void CInputSystem::RefreshJoysticks()
 		}
 	}
 	IOObjectRelease( devices );
-	changed |= count != m_nJoystickCount;
-	if ( !changed )
-	{
-		for ( int i = 0; i < padCount; ++i )
-			CFRelease( pads[i] );
-		for ( int i = padCount; i < count; ++i )
-		{
-			CFRelease( properties[i] );
-			IOObjectRelease( controllers[i] );
-		}
-		return;
-	}
 
-	for ( int i = 0; i < m_nJoystickCount; ++i )
-	{
-		if ( m_nControllerType[i] == INPUT_TYPE_X360 )
-			m_nControllerType[i] = INPUT_TYPE_GENERIC_JOYSTICK;
-		EnableJoystickInput( i, false );
-		HIDDisposeDevice( m_pJoystickInfo[i] );
-		InputState_t &state = m_InputState[ m_bIsPolling ];
-		for ( int j = 0; j < MAX_JOYSTICK_AXES; ++j )
-		{
-			AnalogCode_t code = JOYSTICK_AXIS( i, j );
-			int oldValue = state.m_pAnalogValue[code];
-			state.m_pAnalogValue[code] = 0;
-			state.m_pAnalogDelta[code] = -oldValue;
-			if ( oldValue ) PostEvent( IE_AnalogValueChanged, m_nLastSampleTick, code, 0, -oldValue );
-		}
-		for ( int j = 0; j < JOYSTICK_MAX_BUTTON_COUNT; ++j )
-			JoystickButtonEvent( JOYSTICK_BUTTON( i, j ), 0 );
-		for ( int j = 0; j < JOYSTICK_POV_BUTTON_COUNT; ++j )
-			JoystickButtonEvent( JOYSTICK_POV_BUTTON( i, j ), 0 );
-		for ( int j = 0; j < JOYSTICK_AXIS_BUTTON_COUNT; ++j )
-			JoystickButtonEvent( JOYSTICK_AXIS_BUTTON( i, j ), 0 );
-	}
-	m_nJoystickCount = 0;
-	m_bXController = padCount > 0;
-	for ( int i = 0; i < padCount; ++i )
+	// Keep existing slots stable so unplugging one controller does not disrupt others.
+	for ( int i = 0; i < MAX_JOYSTICKS; ++i )
 	{
 		JoystickInfo_t &info = m_pJoystickInfo[i];
-		info = JoystickInfo_t();
-		info.m_Gamepad = pads[i];
-#if defined( PLATFORM_64BITS )
-		info.m_bPlayStation = IsPlayStationGamepad( pads[i] );
-#endif
-		info.m_nDeviceId = i;
-		m_nControllerType[i] = INPUT_TYPE_X360;
-		EnableJoystickInput( i, true );
-		++m_nJoystickCount;
+		if ( info.m_Gamepad )
+		{
+			bool stillPresent = false;
+			for ( int p = 0; p < padCount; ++p )
+			{
+				if ( !padMatched[p] && pads[p] == info.m_Gamepad )
+				{
+					padMatched[p] = true;
+					stillPresent = true;
+					break;
+				}
+			}
+			if ( !stillPresent )
+			{
+				int clearSlot = info.m_nMappedSlot;
+				EnableJoystickInput( i, false );
+				HIDDisposeDevice( info );
+				info = JoystickInfo_t();
+				ClearJoystickSlotState( clearSlot );
+				if ( bPostEvents )
+					PostEvent( IE_ControllerUnplugged, m_nLastSampleTick, clearSlot );
+			}
+		}
+		else if ( info.m_Interface )
+		{
+			bool stillPresent = false;
+			if ( !info.m_bRemoved )
+			{
+				for ( int h = 0; h < hidCount; ++h )
+				{
+					if ( !hidMatched[h] && IOObjectIsEqualTo( hidDevices[h], info.m_HIDService ) )
+					{
+						hidMatched[h] = true;
+						stillPresent = true;
+						break;
+					}
+				}
+			}
+			if ( !stillPresent )
+			{
+				EnableJoystickInput( i, false );
+				HIDDisposeDevice( info );
+				info = JoystickInfo_t();
+				ClearJoystickSlotState( i );
+				if ( bPostEvents )
+					PostEvent( IE_ControllerUnplugged, m_nLastSampleTick, i );
+			}
+		}
 	}
-	for ( int i = padCount; i < count; ++i )
+
+	auto findFreeSlot = [this]() -> int
 	{
-		io_service_t device = controllers[i];
-		JoystickInfo_t &info = m_pJoystickInfo[m_nJoystickCount];
+		for ( int i = 0; i < MAX_JOYSTICKS; ++i )
+		{
+			if ( !m_pJoystickInfo[i].m_Gamepad && !m_pJoystickInfo[i].m_Interface )
+				return i;
+		}
+		return -1;
+	};
+
+	for ( int p = 0; p < padCount; ++p )
+	{
+		if ( padMatched[p] )
+		{
+			CFRelease( pads[p] );
+			continue;
+		}
+		int slot = findFreeSlot();
+		if ( slot < 0 )
+		{
+			CFRelease( pads[p] );
+			continue;
+		}
+		JoystickInfo_t &info = m_pJoystickInfo[slot];
+		info = JoystickInfo_t();
+		info.m_Gamepad = pads[p];
+#if defined( PLATFORM_64BITS )
+		info.m_bPlayStation = IsPlayStationGamepad( pads[p] );
+#endif
+		info.m_nDeviceId = slot;
+		info.m_nMappedSlot = ResolveOSXGamepadSlot( slot );
+		EnableJoystickInput( slot, true );
+		if ( bPostEvents )
+			PostEvent( IE_ControllerInserted, m_nLastSampleTick, info.m_nMappedSlot );
+	}
+
+	for ( int h = 0; h < hidCount; ++h )
+	{
+		if ( hidMatched[h] )
+		{
+			CFRelease( hidProps[h] );
+			IOObjectRelease( hidDevices[h] );
+			continue;
+		}
+		int slot = findFreeSlot();
+		if ( slot < 0 )
+		{
+			CFRelease( hidProps[h] );
+			IOObjectRelease( hidDevices[h] );
+			continue;
+		}
+		io_service_t device = hidDevices[h];
+		JoystickInfo_t &info = m_pJoystickInfo[slot];
 		info = JoystickInfo_t();
 		info.m_pParent = this;
-		info.m_nDeviceId = m_nJoystickCount;
+		info.m_nDeviceId = slot;
+		info.m_nMappedSlot = slot;
 		if ( HIDCreateOpenDeviceInterface( device, info ) )
 		{
 			info.m_HIDService = device;
-			long vendor = HIDNumber( properties[i], CFSTR(kIOHIDVendorIDKey) );
-			if ( vendor == 0x045e )
-				m_bXController = true;
+			long vendor = HIDNumber( hidProps[h], CFSTR(kIOHIDVendorIDKey) );
+			info.m_bXboxVendor = ( vendor == 0x045e );
 			// Raw HID retains its own button order and axis mapping.
 			info.m_bPlayStation = vendor == 0x054c &&
-				HIDNumber( properties[i], CFSTR(kIOHIDPrimaryUsageKey) ) == kHIDUsage_GD_GamePad;
-			HIDGetCollectionElements( properties[i], info );
+				HIDNumber( hidProps[h], CFSTR(kIOHIDPrimaryUsageKey) ) == kHIDUsage_GD_GamePad;
+			HIDGetCollectionElements( hidProps[h], info );
 			HIDSortJoystickButtons( info );
 			if ( FFIsForceFeedback( device ) == FF_OK )
 				FFCreateDevice( device, &info.m_FFInterface );
-			EnableJoystickInput( m_nJoystickCount, true );
-			++m_nJoystickCount;
+			EnableJoystickInput( slot, true );
+			if ( bPostEvents )
+				PostEvent( IE_ControllerInserted, m_nLastSampleTick, slot );
 		}
 		else
+		{
 			IOObjectRelease( device );
-		CFRelease( properties[i] );
+		}
+		CFRelease( hidProps[h] );
 	}
+
+	m_nJoystickCount = 0;
+	m_bXController = false;
+	for ( int i = 0; i < MAX_JOYSTICKS; ++i )
+	{
+		JoystickInfo_t &info = m_pJoystickInfo[i];
+		if ( !info.m_Gamepad && !info.m_Interface )
+			continue;
+		++m_nJoystickCount;
+		if ( info.m_Gamepad || info.m_bXboxVendor )
+			m_bXController = true;
+	}
+#if defined( PLATFORM_64BITS )
+	if ( m_nActiveSingleSlot < 0 || m_nActiveSingleSlot >= MAX_JOYSTICKS || !m_pJoystickInfo[m_nActiveSingleSlot].m_Gamepad )
+	{
+		m_nActiveSingleSlot = -1;
+		for ( int i = 0; i < MAX_JOYSTICKS; ++i )
+		{
+			if ( m_pJoystickInfo[i].m_Gamepad && !m_pJoystickInfo[i].m_bRemoved )
+			{
+				m_nActiveSingleSlot = i;
+				break;
+			}
+		}
+	}
+	SyncOSXControllerTypes();
+#endif
 }
 
 void HIDReportErrorNum(char *strError, long numError)
@@ -461,10 +677,15 @@ void CInputSystem::HIDDisposeDevice( JoystickInfo_t &info )
 {
 	if ( info.m_Gamepad )
 	{
+#if defined( PLATFORM_64BITS )
+		DestroyOSXGamepadHaptics( &info.m_GamepadHaptics );
+#endif
 		CFRelease( info.m_Gamepad );
 		info.m_Gamepad = nullptr;
 		return;
 	}
+	if ( !info.m_Interface )
+		return;
     kern_return_t result = KERN_SUCCESS;
 	if ( info.m_FFInterface )
 	{
@@ -483,6 +704,7 @@ void CInputSystem::HIDDisposeDevice( JoystickInfo_t &info )
 			FFDeviceEscape( info.m_FFInterface ,&escape );
 		}
 		FFReleaseDevice( info.m_FFInterface );
+		info.m_FFInterface = nullptr;
 	}
 	
 	result = (*info.m_Interface)->close( info.m_Interface );
@@ -496,7 +718,12 @@ void CInputSystem::HIDDisposeDevice( JoystickInfo_t &info )
 	}
 	
 	result = (*info.m_Interface)->Release( info.m_Interface );
-	IOObjectRelease( info.m_HIDService );
+	info.m_Interface = nullptr;
+	if ( info.m_HIDService )
+	{
+		IOObjectRelease( info.m_HIDService );
+		info.m_HIDService = IO_OBJECT_NULL;
+	}
 	if ( kIOReturnSuccess != result )
 	{
 		HIDReportErrorNum( "Failed to release IOHIDDeviceInterface.", result );
@@ -785,10 +1012,23 @@ void CInputSystem::UpdateJoystickPOVControl( int nJoystick )
 
 
 #if defined( PLATFORM_64BITS )
-void CInputSystem::PollOSXGamepad( int slot )
+void CInputSystem::PollOSXGamepad( int slot, int msgSlot, const OSXGamepadState *pPreRead )
 {
+	extern ConVar joy_deadzone_mode;
+
+	JoystickInfo_t &info = m_pJoystickInfo[slot];
+	if ( msgSlot != info.m_nMappedSlot )
+	{
+		ClearJoystickSlotState( info.m_nMappedSlot );
+		info.m_nMappedSlot = msgSlot;
+		SyncOSXControllerTypes();
+	}
+
 	OSXGamepadState pad;
-	ReadOSXGamepad( m_pJoystickInfo[slot].m_Gamepad, pad );
+	if ( pPreRead )
+		pad = *pPreRead;
+	else
+		ReadOSXGamepad( info.m_Gamepad, pad );
 	InputState_t &state = m_InputState[m_bIsPolling];
 	auto button = [&]( ButtonCode_t code, bool down )
 	{
@@ -796,26 +1036,43 @@ void CInputSystem::PollOSXGamepad( int slot )
 			JoystickButtonEvent( code, down ? MAX_BUTTONSAMPLE : 0 );
 	};
 	for ( int i = 0; i < ARRAYSIZE( pad.buttons ); ++i )
-		button( JOYSTICK_BUTTON( slot, i ), pad.buttons[i] );
+		button( JOYSTICK_BUTTON( msgSlot, i ), pad.buttons[i] );
+
+	unsigned int rawDpad = 0;
 	for ( int i = 0; i < ARRAYSIZE( pad.dpad ); ++i )
-		button( JOYSTICK_POV_BUTTON( slot, i ), pad.dpad[i] );
+	{
+		if ( pad.dpad[i] )
+			rawDpad |= ( 1u << i );
+	}
+	unsigned int filteredDpad = OSXGamepadHelpers::FilterDpadMask(
+		rawDpad, info.m_bDiagonalPOVControlEnabled, info.m_nDpadLock );
+	for ( int i = 0; i < ARRAYSIZE( pad.dpad ); ++i )
+		button( JOYSTICK_POV_BUTTON( msgSlot, i ), ( filteredDpad & ( 1u << i ) ) != 0 );
+
+	const float deadzone = joy_axis_deadzone.GetFloat();
+	const int deadzoneMode = joy_deadzone_mode.GetInt();
+	float lx = 0.0f, ly = 0.0f, rx = 0.0f, ry = 0.0f;
+	OSXGamepadHelpers::NormalizeStick( pad.leftX, pad.leftY, deadzone, deadzoneMode, lx, ly );
+	OSXGamepadHelpers::NormalizeStick( pad.rightX, pad.rightY, deadzone, deadzoneMode, rx, ry );
+	float ltrig = OSXGamepadHelpers::NormalizeTrigger( pad.leftTrigger );
+	float rtrig = OSXGamepadHelpers::NormalizeTrigger( pad.rightTrigger );
 
 	// Portal uses U for horizontal look and R for vertical look. The digital
 	// stick directions follow the XInput button order, independent of axes.
-	const float axes[] = { pad.leftX, pad.leftY, pad.leftTrigger - pad.rightTrigger, pad.rightY, pad.rightX, 0 };
+	const float axes[] = { lx, ly, ltrig - rtrig, ry, rx, 0.0f };
 	for ( int i = 0; i < MAX_JOYSTICK_AXES; ++i )
 	{
-		AnalogCode_t code = JOYSTICK_AXIS( slot, i );
-		int value = fabsf( axes[i] ) < joy_axis_deadzone.GetFloat() ? 0 : int( axes[i] * 32767 );
+		AnalogCode_t code = JOYSTICK_AXIS( msgSlot, i );
+		int value = int( axes[i] * 32767.0f );
 		int delta = value - state.m_pAnalogValue[code];
 		state.m_pAnalogDelta[code] = delta;
 		state.m_pAnalogValue[code] = value;
 		if ( delta ) PostEvent( IE_AnalogValueChanged, m_nLastSampleTick, code, value, delta );
 	}
-	const float directions[] = { pad.leftX, -pad.leftX, pad.leftY, -pad.leftY,
-		pad.leftTrigger, pad.rightTrigger, pad.rightX, -pad.rightX, pad.rightY, -pad.rightY };
+	const float directions[] = { lx, -lx, ly, -ly,
+		pad.leftTrigger, pad.rightTrigger, rx, -rx, ry, -ry };
 	for ( int i = 0; i < ARRAYSIZE( directions ); ++i )
-		button( JOYSTICK_AXIS_BUTTON( slot, i ), directions[i] > joy_axisbutton_threshold.GetFloat() );
+		button( JOYSTICK_AXIS_BUTTON( msgSlot, i ), directions[i] > joy_axisbutton_threshold.GetFloat() );
 }
 #endif
 
@@ -824,23 +1081,104 @@ void CInputSystem::PollOSXGamepad( int slot )
 //-----------------------------------------------------------------------------
 void CInputSystem::PollJoystick( void )
 {
+#if defined( PLATFORM_64BITS )
+	bool nativeActive[MAX_JOYSTICKS] = {};
+	bool nativePlayStation[MAX_JOYSTICKS] = {};
+	for ( int i = 0; i < MAX_JOYSTICKS; ++i )
+	{
+		const JoystickInfo_t &info = m_pJoystickInfo[i];
+		if ( !info.m_bRemoved && ( info.m_Gamepad || info.m_Interface ) )
+		{
+			nativeActive[i] = true;
+			nativePlayStation[i] = info.m_bPlayStation;
+		}
+	}
+	int steamTypes[STEAM_CONTROLLER_MAX_COUNT] = {};
+	int steamCount = (int)MIN( m_unNumConnected, (uint32)STEAM_CONTROLLER_MAX_COUNT );
+	for ( int i = 0; i < steamCount; ++i )
+		steamTypes[i] = m_controllerGlyphs.TypeForSlot( i );
+	OSXGamepadHelpers::ComputeSuppressedNativeSlots(
+		nativeActive, nativePlayStation, MAX_JOYSTICKS,
+		m_bSteamInputSlotActive, steamTypes, steamCount,
+		m_bNativeSlotSuppressed );
+
+	// Console single-player handoff: when not in split-screen, any connected
+	// GameController can take over player 1 (slot 0) on input.
+	const bool splitScreen = IsOSXSplitScreenMode();
+	OSXGamepadState preReadPads[MAX_JOYSTICKS] = {};
+	bool validGamepad[MAX_JOYSTICKS] = {};
+	bool gamepadHasInput[MAX_JOYSTICKS] = {};
+	if ( !splitScreen && m_JoysticksEnabled.IsAnyFlagSet() )
+	{
+		const float dz = joy_axis_deadzone.GetFloat();
+		for ( int i = 0; i < MAX_JOYSTICKS; ++i )
+		{
+			JoystickInfo_t &info = m_pJoystickInfo[i];
+			if ( info.m_Gamepad && !info.m_bRemoved && m_JoysticksEnabled.IsFlagSet( 1 << i ) && !m_bNativeSlotSuppressed[i] )
+			{
+				validGamepad[i] = true;
+				ReadOSXGamepad( info.m_Gamepad, preReadPads[i] );
+				gamepadHasInput[i] = OSXGamepadHelpers::HasGamepadActivity( preReadPads[i], dz );
+			}
+		}
+
+		int prevActive = m_nActiveSingleSlot;
+		m_nActiveSingleSlot = OSXGamepadHelpers::SelectActiveSingleSlot(
+			m_nActiveSingleSlot, m_flLastSingleInputTime, Plat_FloatTime(),
+			validGamepad, gamepadHasInput, MAX_JOYSTICKS );
+		if ( m_nActiveSingleSlot != prevActive )
+		{
+			if ( prevActive >= 0 && prevActive < MAX_JOYSTICKS )
+				StopOSXGamepadRumble( m_pJoystickInfo[prevActive].m_GamepadHaptics );
+			ClearJoystickSlotState( 0 );
+			if ( m_nActiveSingleSlot >= 0 && m_nActiveSingleSlot < MAX_JOYSTICKS )
+				m_pJoystickInfo[m_nActiveSingleSlot].m_nMappedSlot = 0;
+			SyncOSXControllerTypes();
+		}
+	}
+#endif
+
 	if ( !m_JoysticksEnabled.IsAnyFlagSet() )
 		return;
 
 	InputState_t &state = m_InputState[ m_bIsPolling ];
-	for ( int i = 0; i < m_nJoystickCount; ++i )
+	for ( int i = 0; i < MAX_JOYSTICKS; ++i )
 	{
+		JoystickInfo_t &info = m_pJoystickInfo[i];
+		if ( !info.m_Gamepad && !info.m_Interface )
+			continue;
 		if ( !m_JoysticksEnabled.IsFlagSet( 1 << i ) )
 			continue;
-
-		JoystickInfo_t &info = m_pJoystickInfo[i];
 		if ( info.m_bRemoved ) 
 			continue;
 
 #if defined( PLATFORM_64BITS )
+		if ( m_bNativeSlotSuppressed[i] )
+		{
+			if ( !info.m_bSuppressedBySteamInput )
+			{
+				info.m_bSuppressedBySteamInput = true;
+				ClearJoystickSlotState( info.m_Gamepad ? info.m_nMappedSlot : i );
+				StopOSXGamepadRumble( info.m_GamepadHaptics );
+			}
+			continue;
+		}
+		else if ( info.m_bSuppressedBySteamInput )
+		{
+			info.m_bSuppressedBySteamInput = false;
+		}
+
 		if ( info.m_Gamepad )
 		{
-			PollOSXGamepad( i );
+			if ( !splitScreen )
+			{
+				if ( i == m_nActiveSingleSlot )
+					PollOSXGamepad( i, 0, &preReadPads[i] );
+			}
+			else
+			{
+				PollOSXGamepad( i, ResolveOSXGamepadSlot( i ) );
+			}
 			continue;
 		}
 #endif
@@ -897,10 +1235,72 @@ void CInputSystem::PollJoystick( void )
 
 void CInputSystem::SetXDeviceRumble( float fLeftMotor, float fRightMotor, int userId )
 {
-	for ( int i = 0; i < m_nJoystickCount; ++i )
+	fLeftMotor = clamp( fLeftMotor, 0.0f, 1.0f );
+	fRightMotor = clamp( fRightMotor, 0.0f, 1.0f );
+
+#if defined( PLATFORM_64BITS )
+	if ( userId == INVALID_USER_ID )
+	{
+		for ( uint32 i = 0; i < m_unNumConnected && i < STEAM_CONTROLLER_MAX_COUNT; ++i )
+		{
+			if ( m_bSteamInputSlotActive[i] )
+				TriggerSteamInputVibrationForIndex( i, fLeftMotor, fRightMotor );
+		}
+	}
+	else
+	{
+		int steamIdx = ResolveOSXSteamSlot( userId );
+		if ( steamIdx >= 0 )
+		{
+			if ( !IsOSXSplitScreenMode() )
+			{
+				for ( uint32 i = 0; i < m_unNumConnected && i < STEAM_CONTROLLER_MAX_COUNT; ++i )
+				{
+					if ( (int)i != steamIdx && m_bSteamInputSlotActive[i] )
+						TriggerSteamInputVibrationForIndex( i, 0.0f, 0.0f );
+				}
+			}
+			TriggerSteamInputVibrationForIndex( steamIdx, fLeftMotor, fRightMotor );
+		}
+	}
+#endif
+
+	for ( int i = 0; i < MAX_JOYSTICKS; ++i )
 	{
 		JoystickInfo_t &info = m_pJoystickInfo[i];
-		if ( info.m_bRemoved || !info.m_FFInterface ) 
+		if ( info.m_bRemoved || ( !info.m_Gamepad && !info.m_FFInterface ) )
+			continue;
+
+#if defined( PLATFORM_64BITS )
+		if ( info.m_Gamepad )
+		{
+			if ( info.m_bSuppressedBySteamInput || m_bNativeSlotSuppressed[i] )
+			{
+				StopOSXGamepadRumble( info.m_GamepadHaptics );
+				continue;
+			}
+			if ( !IsOSXSplitScreenMode() )
+			{
+				if ( userId != INVALID_USER_ID && ( userId != 0 || i != m_nActiveSingleSlot ) )
+				{
+					if ( i != m_nActiveSingleSlot )
+						StopOSXGamepadRumble( info.m_GamepadHaptics );
+					continue;
+				}
+			}
+			else if ( userId != INVALID_USER_ID && info.m_nMappedSlot != userId )
+			{
+				continue;
+			}
+			SetOSXGamepadRumble( info.m_Gamepad, &info.m_GamepadHaptics, fLeftMotor, fRightMotor );
+			continue;
+		}
+#endif
+
+		if ( userId != INVALID_USER_ID && i != userId )
+			continue;
+
+		if ( !info.m_FFInterface )
 			continue;
 
 		if ( m_bXController && !info.m_bXBoxRumbleEnabled )

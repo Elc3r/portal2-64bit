@@ -844,6 +844,7 @@ CEG_NOINLINE void MainMenu::OnKeyCodePressed( KeyCode code )
 	// fight with menu position.  
 	if ( IsPC() && IsJoystickCode( code ) )
 	{
+		CBaseModPanel::SetControllerModeActive( true );
 		int w, h;
 		engine->GetScreenSize( w, h );
 		g_pInputSystem->SetCursorPosition( w, h );

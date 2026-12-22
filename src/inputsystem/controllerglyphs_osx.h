@@ -7,6 +7,24 @@
 class COSXControllerGlyphs
 {
 public:
+	// ESteamInputType values from Steamworks, absent in SteamController003.
+	enum SteamInputType
+	{
+		Unknown = 0,
+		SteamController = 1,
+		Xbox360 = 2,
+		XboxOne = 3,
+		GenericGamepad = 4,
+		PS4 = 5,
+		AppleMFi = 6,
+		SwitchJoyConPair = 8,
+		SwitchJoyConSingle = 9,
+		SwitchPro = 10,
+		PS3 = 12,
+		PS5 = 13,
+		SteamDeck = 14
+	};
+
 	void Update( const ControllerHandle_t *handles, uint32 count, int (*getType)( ControllerHandle_t ) )
 	{
 		if ( count > STEAM_CONTROLLER_MAX_COUNT )
@@ -20,13 +38,32 @@ public:
 		m_count = count;
 	}
 
+	ControllerHandle_t HandleForSlot( uint32 slot ) const
+	{
+		return slot < m_count ? m_devices[slot].handle : 0;
+	}
+
+	int TypeForSlot( uint32 slot ) const
+	{
+		return slot < m_count ? m_devices[slot].type : Unknown;
+	}
+
+	static bool IsPlayStationType( int type )
+	{
+		return type == PS3 || type == PS4 || type == PS5;
+	}
+
+	// Hardware Steam Controllers and Steam Decks are never exposed by GameController.framework.
+	static bool MayDuplicateNativeGamepad( int type )
+	{
+		return type != SteamController && type != SteamDeck;
+	}
+
 	ControllerGlyphType_t ForSlot( uint32 slot, bool nativePlayStation ) const
 	{
 		if ( slot >= m_count )
 			return nativePlayStation ? CONTROLLER_GLYPHS_PLAYSTATION : CONTROLLER_GLYPHS_XBOX;
 
-		// ESteamInputType values from Steamworks, absent in SteamController003.
-		enum { Unknown = 0, Xbox360 = 2, XboxOne = 3, PS4 = 5, PS3 = 12, PS5 = 13 };
 		switch ( m_devices[slot].type )
 		{
 		case PS3:
@@ -35,6 +72,11 @@ public:
 			return CONTROLLER_GLYPHS_PLAYSTATION;
 		case Xbox360:
 		case XboxOne:
+		case GenericGamepad:
+		case AppleMFi:
+		case SwitchJoyConPair:
+		case SwitchJoyConSingle:
+		case SwitchPro:
 			return CONTROLLER_GLYPHS_XBOX;
 		case Unknown:
 			return nativePlayStation ? CONTROLLER_GLYPHS_PLAYSTATION : CONTROLLER_GLYPHS_STEAM;

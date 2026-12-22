@@ -361,6 +361,7 @@ void ControllerOptions::OnKeyCodePressed(KeyCode code)
 
 	if ( IsJoystickCode( code ) )
 	{
+		::input->SetControllerModeActive( true );
 		if ( IsSteamControllerCode( code ) )
 		{
 			::input->SetLastUsedInput( LASTINPUT_STEAMCONTROLLER );

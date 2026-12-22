@@ -315,7 +315,7 @@ void CBaseModFooterPanel::FixLayout()
 	// Determine if we're an alternate tile type
 	CBaseModFrame *pFrame = BASEMODPANEL_SINGLETON.GetWindow( BASEMODPANEL_SINGLETON.GetActiveWindowType() );
 	
-	bool bControllerIsActive = ::input->ControllerModeActive() || g_pInputSystem->IsSteamControllerActive();
+	bool bControllerIsActive = ::input->ControllerModeActive() || ( g_pInputSystem->IsSteamControllerActive() && ::input->GetLastUsedInput() != LASTINPUT_KBMOUSE );
 	m_bUsesAlternateTiles = ( pFrame && pFrame->UsesAlternateTiles() ) || ( bControllerIsActive );	
 
 	if ( !IsGameConsole() )
@@ -687,7 +687,7 @@ void CBaseModFooterPanel::PaintBackground()
 		return;
 	}
 
-	bool bControllerIsActive = ::input->ControllerModeActive() || g_pInputSystem->IsSteamControllerActive();
+	bool bControllerIsActive = ::input->ControllerModeActive() || ( g_pInputSystem->IsSteamControllerActive() && ::input->GetLastUsedInput() != LASTINPUT_KBMOUSE );
 
 	if ( IsPC() )
 	{

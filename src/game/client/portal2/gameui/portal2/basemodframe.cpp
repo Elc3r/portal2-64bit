@@ -316,11 +316,8 @@ void CBaseModFrame::OnKeyCodePressed(KeyCode keycode)
 	}
 	else if ( IsJoystickCode( code ) )
 	{
-		if ( IsSteamControllerCode( code ) )
-		{
-			::input->SetControllerModeActive( true );
-			::input->SetLastUsedInput( LASTINPUT_STEAMCONTROLLER );
-		}
+		::input->SetControllerModeActive( true );
+		::input->SetLastUsedInput( IsSteamControllerCode( code ) ? LASTINPUT_STEAMCONTROLLER : LASTINPUT_CONTROLLER );
 	}
 
 	switch(code)
@@ -443,6 +440,12 @@ void CBaseModFrame::OnKeyCodeTyped( vgui::KeyCode code )
 
 void CBaseModFrame::OnMousePressed( vgui::MouseCode code )
 {
+	if ( IsPC() )
+	{
+		::input->SetControllerModeActive( false );
+		::input->SetLastUsedInput( LASTINPUT_KBMOUSE );
+	}
+
 	if ( m_pVuiSettings )
 	{
 		char const *szHitTest = GetEntityOverMouseCursorInEngine();

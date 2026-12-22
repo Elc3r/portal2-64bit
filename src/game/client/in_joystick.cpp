@@ -1109,7 +1109,12 @@ void CInput::JoyStickTurn( CUserCmd *cmd, float &yaw, float &pitch, float framet
 	cmd->mousedx = angle;
 
 	// apply look control
-	if ( in_jlook.GetPerUser( nSlot ).state & 1 )
+	bool bJLook = ( in_jlook.GetPerUser( nSlot ).state & 1 ) != 0;
+#if defined( PLATFORM_OSX ) && defined( PLATFORM_64BITS )
+	if ( !bJLook && nSlot > 0 && ( in_jlook.GetPerUser( 0 ).state & 1 ) != 0 )
+		bJLook = true;
+#endif
+	if ( bJLook )
 	{
 		float angle = 0;
 		if ( bVariableFrametime || frametime != gpGlobals->frametime )
@@ -1216,16 +1221,41 @@ void CInput::JoyStickForwardSideControl( float forward, float side, float &joyFo
 void CInput::JoyStickMove( float frametime, CUserCmd *cmd )
 {
 #if defined( PLATFORM_OSX ) && defined( PLATFORM_64BITS )
-	// A gamepad may arrive after the named Xbox axis configuration was
-	// skipped for an empty slot. Apply it when the slot becomes an Xbox pad.
+	// Inform inputsystem whether local split-screen is active so single-player
+	// can seamlessly hand slot 0 to whichever connected gamepad is used.
+	static ConVarRef s_osx_joy_splitscreen( "osx_joy_splitscreen" );
+	if ( s_osx_joy_splitscreen.IsValid() )
+	{
+		bool bSplitScreen = engine->IsSplitScreenActive();
+		if ( s_osx_joy_splitscreen.GetBool() != bSplitScreen )
+			s_osx_joy_splitscreen.SetValue( bSplitScreen ? 1 : 0 );
+	}
+
+	// A gamepad may arrive after the named Xbox axis configuration was skipped
+	// for an empty slot, or config.cfg may still hold zeroed look axes saved by
+	// a prior Steam Input session. Restore joy_configuration.cfg when native.
 	static int lastType[MAX_SPLITSCREEN_PLAYERS] = {};
+	static bool repairedZeroLookAxes[MAX_SPLITSCREEN_PLAYERS] = {};
 	int slot = GET_ACTIVE_SPLITSCREEN_SLOT();
 	int type = inputsystem->GetControllerTypeForSlot( slot );
-	if ( type != lastType[slot] )
+	bool zeroLookAxes = type == INPUT_TYPE_X360 && !inputsystem->IsSteamControllerActive() &&
+		joy_advanced.GetBool() && joy_advaxisr.GetInt() == 0 && joy_advaxisu.GetInt() == 0;
+	if ( !zeroLookAxes )
+		repairedZeroLookAxes[slot] = false;
+	if ( type != lastType[slot] || ( zeroLookAxes && !repairedZeroLookAxes[slot] ) )
 	{
+		bool wasSteam = ( lastType[slot] == INPUT_TYPE_STEAMCONTROLLER );
 		lastType[slot] = type;
 		if ( type == INPUT_TYPE_X360 && m_fJoystickAdvancedInit )
+		{
+			if ( wasSteam || zeroLookAxes )
+			{
+				repairedZeroLookAxes[slot] = zeroLookAxes;
+				joy_xcontroller_cfg_loaded.SetValue( 0 );
+				joy_steamcontroller_cfg_loaded.SetValue( 0 );
+			}
 			Joystick_Advanced( true );
+		}
 	}
 #endif
 	// complete initialization if first time in ( needed as cvars are not available at initialization time )

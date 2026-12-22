@@ -723,7 +723,12 @@ void CInput::MouseMove( int nSlot, CUserCmd *cmd )
 
 		if ( IsPC() )
 		{
-			if ( ControllerModeActive() && g_pInputSystem->GetControllerTypeForSlot( nSlot ) != INPUT_TYPE_STEAMCONTROLLER )
+			if ( ControllerModeActive() &&
+				( g_pInputSystem->GetControllerTypeForSlot( nSlot ) != INPUT_TYPE_STEAMCONTROLLER
+#if defined( PLATFORM_OSX ) && defined( PLATFORM_64BITS )
+				  || g_pInputSystem->GetControllerGlyphTypeForSlot( nSlot ) != CONTROLLER_GLYPHS_STEAM
+#endif
+				) )
 			{
 				// accumulate mouse movements and if we go over a certain threshold, switch out of controller mode
 				m_fAccumulatedMouseMove += fabsf( mouse_x ) + fabsf( mouse_y );
@@ -732,6 +737,7 @@ void CInput::MouseMove( int nSlot, CUserCmd *cmd )
 				if ( m_fAccumulatedMouseMove > 30.0f )
 				{
 					m_bControllerMode = false;
+					SetLastUsedInput( LASTINPUT_KBMOUSE );
 					m_fAccumulatedMouseMove = 0.0f;
 				}
 			}

@@ -802,6 +802,12 @@ int CInput::KeyEvent( int down, ButtonCode_t code, const char *pszCurrentBinding
 			return 0;
 	}
 
+	if ( down && IsJoystickCode( code ) )
+	{
+		m_bControllerMode = true;
+		SetLastUsedInput( IsSteamControllerCode( code ) ? LASTINPUT_STEAMCONTROLLER : LASTINPUT_CONTROLLER );
+	}
+
 	if ( GetClientMode() )
 		return GetClientMode()->KeyInput(down, code, pszCurrentBinding);
 

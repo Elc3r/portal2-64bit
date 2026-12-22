@@ -59,6 +59,8 @@ extern ConVar thirdperson_platformer;
 extern ConVar cl_forwardspeed;
 extern ConVar cl_backspeed;
 extern ConVar cl_sidespeed;
+extern ConVar cl_yawspeed;
+extern ConVar cl_pitchspeed;
 
 static ConVar sc_enable( "sc_enable","1.0", FCVAR_ARCHIVE | FCVAR_SS , "Enable SteamController" );
 
@@ -126,7 +128,7 @@ void CInput::ApplySteamControllerCameraMove( int nSlot, QAngle& viewangles, CUse
 		else
 #endif
 		{
-			viewangles[YAW] -= sc_yaw_sensitivity.GetFloat() * vecPosition.x;
+			viewangles[YAW] -= vecPosition.x;
 		}
 	}
 
@@ -204,16 +206,14 @@ static bool InitControllerTables()
 			++action;
 		}
 
-		uint64 nControllerHandles[STEAM_CONTROLLER_MAX_COUNT];
-		int nControllerCount = steamapicontext->SteamController()->GetConnectedControllers(nControllerHandles);
+		ControllerDigitalActionHandle_t handle = steamapicontext->SteamController()->GetDigitalActionHandle( action );
+		if ( i == 0 && handle == 0 )
+			return false;
 
-		for( int j=0; j<nControllerCount; j++ )
+		for ( int j = 0; j < STEAM_CONTROLLER_MAX_COUNT; j++ )
 		{
 			ControllerDigitalActionState& state = g_ControllerDigitalActionState[j][ i ];
-			state.handle = steamapicontext->SteamController()->GetDigitalActionHandle( action );
-			if ( i == 0 && state.handle == 0 )
-				return false;
-
+			state.handle = handle;
 			state.cmd = g_ControllerDigitalGameActions[ i ];
 			state.bState = false;
 		}
@@ -268,46 +268,92 @@ void CInput::SteamControllerMove( int nSlot, float flFrametime, CUserCmd *cmd )
 		return;
 
 
+	if ( nSlot < 0 || nSlot >= STEAM_CONTROLLER_MAX_COUNT )
+		return;
+
+	int nMappedController = nSlot;
+#if defined( PLATFORM_OSX ) && defined( PLATFORM_64BITS )
+	static uint64 s_nLastHandleForSlot[STEAM_CONTROLLER_MAX_COUNT] = {};
+	auto releaseSlotActions = [nSlot]()
+	{
+		for ( int i = 0; i < ARRAYSIZE( g_ControllerDigitalActionState[nSlot] ); ++i )
+		{
+			ControllerDigitalActionState &state = g_ControllerDigitalActionState[nSlot][i];
+			if ( state.bState )
+			{
+				if ( state.cmd && state.cmd[0] == '+' )
+				{
+					char cmdbuf[128];
+					Q_snprintf( cmdbuf, sizeof( cmdbuf ), "%s", state.cmd );
+					cmdbuf[0] = '-';
+					in_forceuser.SetValue( nSlot );
+					engine->ClientCmd_Unrestricted( cmdbuf );
+				}
+				state.bState = false;
+			}
+		}
+	};
+
+	nMappedController = g_pInputSystem->GetSteamControllerIndexForSlot( nSlot );
+	if ( nMappedController < 0 || nMappedController >= nControllerCount )
+	{
+		if ( s_nLastHandleForSlot[nSlot] != 0 )
+		{
+			releaseSlotActions();
+			s_nLastHandleForSlot[nSlot] = 0;
+		}
+		return;
+	}
+	if ( s_nLastHandleForSlot[nSlot] != nControllerHandles[nMappedController] )
+	{
+		releaseSlotActions();
+		s_nLastHandleForSlot[nSlot] = nControllerHandles[nMappedController];
+	}
+#else
+	if ( nMappedController >= nControllerCount )
+		return;
+#endif
+
 	QAngle	viewangles;
 	engine->GetViewAngles( viewangles );
 
 	view->StopPitchDrift();
 
-	for ( int nControllerNum = 0; nControllerNum < nControllerCount; ++nControllerNum )
+	const uint64 controller = nControllerHandles[ nMappedController ];
+	const int nControllerNum = nSlot;
+
+	for ( int i = 0; i < ARRAYSIZE( g_ControllerDigitalActionState[nControllerNum] ); ++i )
 	{
-		if( nControllerNum != nSlot )
-			continue;
-
-		uint64 controller = nControllerHandles[ nControllerNum ];
-
-		for ( int i = 0; i < ARRAYSIZE( g_ControllerDigitalActionState[nControllerNum] ); ++i )
+		ControllerDigitalActionState& state = g_ControllerDigitalActionState[nControllerNum][ i ];
+		ControllerDigitalActionData_t data = steamapicontext->SteamController()->GetDigitalActionData( controller, state.handle );
+		bool bActiveState = data.bActive && data.bState;
+		if ( bActiveState != state.bState )
 		{
-			ControllerDigitalActionState& state = g_ControllerDigitalActionState[nControllerNum][ i ];
-			ControllerDigitalActionData_t data = steamapicontext->SteamController()->GetDigitalActionData( controller, state.handle );
-			if ( data.bState != state.bState )
+			if ( bActiveState || state.cmd[0] == '+' )
 			{
-				if ( data.bState || state.cmd[0] == '+' )
+				m_bControllerMode = true;
+				SetLastUsedInput( LASTINPUT_STEAMCONTROLLER );
+
+				char cmdbuf[128];
+				Q_snprintf( cmdbuf, sizeof( cmdbuf ), "%s", state.cmd );
+				if ( !bActiveState )
 				{
-					m_bControllerMode = true;
-
-					char cmdbuf[128];
-					Q_snprintf( cmdbuf, sizeof( cmdbuf ), "%s", state.cmd );
-					if ( !data.bState )
-					{
-						cmdbuf[0] = '-';
-					}
-
-					in_forceuser.SetValue( nControllerNum );
-
-					engine->ClientCmd_Unrestricted( cmdbuf );
+					cmdbuf[0] = '-';
 				}
 
-				state.bState = data.bState;
+				in_forceuser.SetValue( nControllerNum );
+
+				engine->ClientCmd_Unrestricted( cmdbuf );
 			}
+
+			state.bState = bActiveState;
 		}
+	}
 
-		ControllerAnalogActionData_t moveData = steamapicontext->SteamController()->GetAnalogActionData( controller, g_ControllerMoveHandle );
+	ControllerAnalogActionData_t moveData = steamapicontext->SteamController()->GetAnalogActionData( controller, g_ControllerMoveHandle );
 
+	if ( moveData.bActive )
+	{
 		if ( moveData.y > 0.0 )
 		{
 			cmd->forwardmove += cl_forwardspeed.GetFloat() * moveData.y;
@@ -318,22 +364,50 @@ void CInput::SteamControllerMove( int nSlot, float flFrametime, CUserCmd *cmd )
 		}
 
 		cmd->sidemove += cl_sidespeed.GetFloat() * moveData.x;
+	}
 
-		ControllerAnalogActionData_t action = steamapicontext->SteamController()->GetAnalogActionData( nControllerHandles[ nControllerNum ], g_ControllerCameraHandle );
+	ControllerAnalogActionData_t action = steamapicontext->SteamController()->GetAnalogActionData( controller, g_ControllerCameraHandle );
 
-		const float fSensitivityFactor = 0.25f;
+	if ( action.bActive )
+	{
+		static int s_nLastCameraPollCount[STEAM_CONTROLLER_MAX_COUNT] = {};
+		static SplitScreenConVarRef s_sc_yaw_sensitivity( "sc_yaw_sensitivity" );
+		static SplitScreenConVarRef s_sc_pitch_sensitivity( "sc_pitch_sensitivity" );
 
-		Vector2D vecMouseDelta = Vector2D( action.x, -action.y ) * fSensitivityFactor;
+		const float flYawSens = s_sc_yaw_sensitivity.IsValid() ? s_sc_yaw_sensitivity.GetFloat( nControllerNum ) : sc_yaw_sensitivity.GetFloat();
+		const float flPitchSens = s_sc_pitch_sensitivity.IsValid() ? s_sc_pitch_sensitivity.GetFloat( nControllerNum ) : sc_pitch_sensitivity.GetFloat();
+		const float flFovAdjust = GetHud().GetFOVSensitivityAdjust();
 
-		//::input->SetLastUsedInput( LASTINPUT_STEAMCONTROLLER );
+		Vector2D vecMouseDelta( 0.0f, 0.0f );
+		if ( action.eMode == k_EControllerSourceMode_JoystickCamera || action.eMode == k_EControllerSourceMode_JoystickMove )
+		{
+			const float flScale = flFrametime * flFovAdjust;
+			vecMouseDelta.x = action.x * cl_yawspeed.GetFloat() * flYawSens * flScale;
+			vecMouseDelta.y = -action.y * cl_pitchspeed.GetFloat() * flPitchSens * flScale;
+		}
+		else
+		{
+			// Mouse-delta actions represent the change since the last RunFrame();
+			// consume them at most once per poll even if multiple moves run in a frame.
+			const int nPollCount = g_pInputSystem->GetPollCount();
+			if ( s_nLastCameraPollCount[nControllerNum] != nPollCount )
+			{
+				s_nLastCameraPollCount[nControllerNum] = nPollCount;
+				const float fBaseMouseDegrees = 0.022f * 3.0f;
+				vecMouseDelta.x = action.x * fBaseMouseDegrees * flYawSens * flFovAdjust;
+				vecMouseDelta.y = -action.y * fBaseMouseDegrees * flPitchSens * flFovAdjust;
+			}
+		}
+
 		if ( vecMouseDelta.Length() > 0 )
 		{
 			m_bControllerMode = true;
+			SetLastUsedInput( LASTINPUT_STEAMCONTROLLER );
 			if ( !GetPerUser().m_fCameraInterceptingMouse && g_pInputStackSystem->IsTopmostEnabledContext( m_hInputContext ) )
 			{
 				ApplySteamControllerCameraMove( nControllerNum, viewangles, cmd, vecMouseDelta );
 			}
-		} 
+		}
 	}
 
 	engine->SetViewAngles( viewangles );

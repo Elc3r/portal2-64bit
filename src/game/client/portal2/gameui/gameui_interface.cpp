@@ -576,7 +576,11 @@ void CGameUI::OnGameUIActivated()
 	// Lock the UI to a particular player
 	if ( !bWasActive )
 	{
-		SetGameUIActiveSplitScreenPlayerSlot( engine->GetActiveSplitScreenPlayerSlot() );
+		int nSlot = engine->GetActiveSplitScreenPlayerSlot();
+		SetGameUIActiveSplitScreenPlayerSlot( nSlot );
+#if defined( PORTAL2 )
+		GetUiBaseModPanelClass().SetLastActiveUserId( nSlot );
+#endif
 	}
 
 	// pause the server in case it is pausable
