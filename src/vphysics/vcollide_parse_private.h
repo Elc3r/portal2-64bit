@@ -19,10 +19,8 @@ class IVPhysicsKeyParser;
 class CPackedPhysicsDescription;
 
 const char			*ParseKeyvalue( const char *pBuffer, char (&key)[MAX_KEYVALUE], char (&value)[MAX_KEYVALUE] );
-IVPhysicsKeyParser	*CreateVPhysicsKeyParser( const char *pKeyData );
+IVPhysicsKeyParser	*CreateVPhysicsKeyParser( const char *pKeyData, bool isPacked = false );
 void				DestroyVPhysicsKeyParser( IVPhysicsKeyParser * );
-const char			*PackVCollideText( IPhysicsCollision *physcollision, const char *pTextIn, int *pSizeOut, bool storeSolidNames, bool storeSurfacepropsAsNames );
-CPackedPhysicsDescription *CreatePackedDescription( const char *pPackedBuffer, int packedSize );
-void				DestroyPackedDescription( CPackedPhysicsDescription *pPhysics );
+char				*PackVCollideText( const char *pTextIn, int sizeIn, int *pSizeOut );
 
 #endif // VCOLLIDE_PARSE_PRIVATE_H

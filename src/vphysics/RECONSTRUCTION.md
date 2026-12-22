@@ -98,7 +98,7 @@ identifies the allocator as `g_pMemAlloc`. `VCollideFreeUserData` (`0x0000b760`)
 frees non-null storage and clears the pointer. `VCollideUnload` (`0x0000b670`)
 calls it before deleting solids and text.
 
-Caveat: this covers user data only. The native loader still uses unpacked text.
+Caveat: this covers user data only. Packed keyvalues are covered below.
 
 ## Model radius, collision hints and deferred destruction
 
@@ -178,16 +178,41 @@ Caveats: moving ground, teleport vetoes, multiple IVP substeps and network
 correction timing still need comparison against the original client. Client
 prediction still requires remote multiplayer and `cl_predictphysics 1`.
 
-## Ragdoll text metadata
+## Ragdoll text metadata and packed vcollide keyvalues
 
-The text parser is used by both native parser entry points, with `isPacked` set
-to `false` by the VCollide loader. The separate i386 packed parser (`0x00043de0`,
-`0x00043e40`) is outside the scope of these two functions.
+`VCollideLoad` (`0x0000b570`) packs model keyvalues text via `PackVCollideText`
+(`0x000440b0`), storing the compact binary buffer in `vcollide_t::pKeyValues`
+with `isPacked = true` and `descSize` set to the packed byte size.
+`VPhysicsKeyParserCreate(const char *)` (`0x0000ba20`) and
+`VPhysicsKeyParserCreate(vcollide_t *)` (`0x0000ba40`) dispatch through
+`CreateVPhysicsKeyParser(const char *, bool)` (`0x00043ee0`) to either the text
+parser (`CVPhysicsParse`) or the packed parser (`CVPhysicsPackedParser`,
+`0x00043450`–`0x00043eda`).
 
-`ParseCollisionRules` (`0x00042e00`) preserves caller defaults. A
-`selfcollisions` key disables subsequent `collisionpair` entries regardless of
-its value; previously enabled pairs remain enabled. The native parser skips
-missing sets and rejects missing indices and indices outside the 32-row bitset.
+The packed format uses a 12-byte header (version `0x100`, entry count, string
+count, data size, 4-byte-aligned data offset), 8-byte `kventry_t` records, a
+lowercased deduplicated string table (`CStringTable::AddString`, `0x00043330`),
+and a 4-byte-aligned binary data block with 32-bit value deduplication. Known
+blocks (`_g_ParseBlocks` at `0x00120b84`: `solid`, `fluid`,
+`ragdollconstraint`, `animatedfriction`, `collisionrules`, `staticsolid`) encode
+typed fields (`int`, `float`, `Vector`, `string`, `short[2]`, `Vector4D`) using
+their static `parsefield_t` tables (`0x0012c630`–`0x0012c990`, initialized in
+`0x000453d0`) and post-parse callbacks (`SetMassCenterPointer` `0x000432b0`,
+`SetSelfCollisions` `0x000432d0`, `SetCollisionPair` `0x000432f0`).
+
+Caveats: native field tables use `offsetof` for 64-bit struct layouts.
+`PackVCollideText` handles non-null-terminated slices safely and returns null
+if any 16-bit header offset or `descSize` would overflow, allowing
+`VCollideLoad` to fall back to unpacked text instead of truncating offsets.
+`SetCollisionPair` checks for a null collision set and 32-row bounds,
+`ParseCollisionRules` tolerates unknown keys with a null handler, and
+`CVPhysicsPackedParser::SkipBlock` delegates to `ParseCustom(NULL, NULL)` so
+nested custom sub-blocks are skipped cleanly.
+
+In the text parser (`CVPhysicsParse`), `ParseCollisionRules` (`0x00042e00`)
+preserves caller defaults; a `selfcollisions` key disables subsequent
+`collisionpair` entries regardless of its value while previously enabled pairs
+remain enabled, skipping missing sets and out-of-range indices.
 `ParseRagdollAnimatedFriction` (`0x00043020`) uses handler defaults or zeroes
 before reading the friction limits and three time fields. Both forward unknown
 keys to the handler and advance to the next block.

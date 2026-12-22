@@ -45,8 +45,6 @@ struct bboxcache_t
 class CPhysicsCollision : public IPhysicsCollision
 {
 public:
-	IVPhysicsKeyParser *VPhysicsKeyParserCreate(vcollide_t *v) override { return v ? VPhysicsKeyParserCreate(v->pKeyValues) : nullptr; }
-
 	CPhysicsCollision()
 	{
 	}
@@ -110,6 +108,7 @@ public:
 	// begins parsing a vcollide.  NOTE: This keeps pointers to the text
 	// If you delete the text and call members of IVPhysicsKeyParser, it will crash
 	virtual IVPhysicsKeyParser	*VPhysicsKeyParserCreate( const char *pKeyData );
+	virtual IVPhysicsKeyParser	*VPhysicsKeyParserCreate( vcollide_t *pVCollide );
 	// Free the parser created by VPhysicsKeyParserCreate
 	virtual void			VPhysicsKeyParserDestroy( IVPhysicsKeyParser *pParser );
 
@@ -1701,7 +1700,8 @@ void CPhysicsCollision::VCollideCheck( vcollide_t *pVCollide, const char *pName 
 	}
 }
 
-// loads a set of solids into a vcollide_t
+// VPHYSICS_RECONSTRUCTED: CPhysicsCollision::VCollideLoad @ 0x0000b570.
+// Packs keyvalues text into the compact binary format with unpacked fallback on 16-bit overflow.
 void CPhysicsCollision::VCollideLoad( vcollide_t *pOutput, int solidCount, const char *pBuffer, int bufferSize, bool swap )
 {
 	memset( pOutput, 0, sizeof(*pOutput) );
@@ -1728,11 +1728,35 @@ void CPhysicsCollision::VCollideLoad( vcollide_t *pOutput, int solidCount, const
 	}
 
 	END_IVP_ALLOCATION();
-	pOutput->isPacked = false;
 	int keySize = bufferSize - position;
-	pOutput->pKeyValues = new char[keySize];
-	memcpy( pOutput->pKeyValues, pBuffer + position, keySize );
-	pOutput->descSize = 0;
+	int descSize = 0;
+	char *pPacked = PackVCollideText( keySize > 0 ? ( pBuffer + position ) : NULL, keySize, &descSize );
+	if ( pPacked )
+	{
+		pOutput->isPacked = true;
+		pOutput->pKeyValues = pPacked;
+		pOutput->descSize = (unsigned short)descSize;
+	}
+	else
+	{
+		pOutput->isPacked = false;
+		if ( keySize > 0 )
+		{
+			bool needsNull = ( pBuffer[position + keySize - 1] != '\0' );
+			pOutput->pKeyValues = new char[keySize + ( needsNull ? 1 : 0 )];
+			memcpy( pOutput->pKeyValues, pBuffer + position, keySize );
+			if ( needsNull )
+			{
+				pOutput->pKeyValues[keySize] = '\0';
+			}
+		}
+		else
+		{
+			pOutput->pKeyValues = NULL;
+		}
+		pOutput->descSize = 0;
+	}
+	pOutput->pUserData = NULL;
 }
 
 // VPHYSICS_RECONSTRUCTED: CPhysicsCollision::VCollideAllocUserData @ 0x0000b700.
@@ -1786,11 +1810,20 @@ void CPhysicsCollision::VCollideUnload( vcollide_t *pVCollide )
 	memset( pVCollide, 0, sizeof(*pVCollide) );
 }
 
+// VPHYSICS_RECONSTRUCTED: CPhysicsCollision::VPhysicsKeyParserCreate(const char *) @ 0x0000ba20.
 // begins parsing a vcollide.  NOTE: This keeps pointers to the vcollide_t
 // If you delete the vcollide_t and call members of IVCollideParse, it will crash
 IVPhysicsKeyParser *CPhysicsCollision::VPhysicsKeyParserCreate( const char *pKeyData )
 {
-	return CreateVPhysicsKeyParser( pKeyData );
+	return CreateVPhysicsKeyParser( pKeyData, false );
+}
+
+// VPHYSICS_RECONSTRUCTED: CPhysicsCollision::VPhysicsKeyParserCreate(vcollide_t *) @ 0x0000ba40.
+IVPhysicsKeyParser *CPhysicsCollision::VPhysicsKeyParserCreate( vcollide_t *pVCollide )
+{
+	if ( !pVCollide )
+		return NULL;
+	return CreateVPhysicsKeyParser( pVCollide->pKeyValues, pVCollide->isPacked != 0 );
 }
 
 // Free the parser created by VPhysicsKeyParserCreate
