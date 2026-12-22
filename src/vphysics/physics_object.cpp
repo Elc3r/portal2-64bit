@@ -1543,6 +1543,8 @@ IVP_SurfaceManager *CPhysicsObject::GetSurfaceManager( void ) const
 }
 
 
+// VPHYSICS_REFERENCE_CHECKED: CPhysicsObject::GetDragInDirection @ 0x000251c0.
+// Scale the full three-axis drag sum by m_dragCoefficient as in portal2-osx32-vphysics.
 float CPhysicsObject::GetDragInDirection( const IVP_U_Float_Point &velocity ) const
 {
 	IVP_U_Float_Point local;
@@ -1550,16 +1552,18 @@ float CPhysicsObject::GetDragInDirection( const IVP_U_Float_Point &velocity ) co
 	const IVP_U_Matrix *m_world_f_core = m_pObject->get_core()->get_m_world_f_core_PSI();
 	m_world_f_core->vimult3( &velocity, &local );
 
-	return m_dragCoefficient * IVP_Inline_Math::fabsd( local.k[0] * m_dragBasis.x ) + 
+	return m_dragCoefficient * ( IVP_Inline_Math::fabsd( local.k[0] * m_dragBasis.x ) + 
 		IVP_Inline_Math::fabsd( local.k[1] * m_dragBasis.y ) + 
-		IVP_Inline_Math::fabsd( local.k[2] * m_dragBasis.z );
+		IVP_Inline_Math::fabsd( local.k[2] * m_dragBasis.z ) );
 }
 
+// VPHYSICS_REFERENCE_CHECKED: CPhysicsObject::GetAngularDragInDirection @ 0x00025240.
+// Scale the full three-axis angular drag sum by m_angDragCoefficient as in portal2-osx32-vphysics.
 float CPhysicsObject::GetAngularDragInDirection( const IVP_U_Float_Point &angVelocity ) const
 {
-	return m_angDragCoefficient * IVP_Inline_Math::fabsd( angVelocity.k[0] * m_angDragBasis.x ) + 
+	return m_angDragCoefficient * ( IVP_Inline_Math::fabsd( angVelocity.k[0] * m_angDragBasis.x ) + 
 		IVP_Inline_Math::fabsd( angVelocity.k[1] * m_angDragBasis.y ) + 
-		IVP_Inline_Math::fabsd( angVelocity.k[2] * m_angDragBasis.z );
+		IVP_Inline_Math::fabsd( angVelocity.k[2] * m_angDragBasis.z ) );
 }
 
 const char *CPhysicsObject::GetName() const

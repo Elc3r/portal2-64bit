@@ -252,3 +252,13 @@ never receives N-gons, and falls back to `ConvexFromPlanes` (warning when
 port, `ConvertPolyhedronToLedge` also guards degenerate inputs and
 `P_Sur_2D::calc_triangle_representation` returns an error string instead of
 trapping via `CORE` if an unmatched baseline occurs.
+
+## Linear and angular drag scaling
+
+`CPhysicsObject::GetDragInDirection` (`0x000251c0`) and
+`CPhysicsObject::GetAngularDragInDirection` (`0x00025240`) both multiply the
+sum of all three projected axis drag terms by `m_dragCoefficient` and
+`m_angDragCoefficient`, respectively. The older Source SDK tree lacked
+parentheses around the three-axis sum, applying the drag coefficient only to
+the local X term and leaving Y/Z drag unscaled (e.g. causing 10x excess drag on
+`prop_paint_bomb` / `futbol.mdl` with `drag = 0.1` in `sp_a3_crazy_box`).
