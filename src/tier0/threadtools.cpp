@@ -1826,7 +1826,7 @@ long ThreadInterlockedDecrement( long volatile *pDest )
 
 long ThreadInterlockedExchange( long volatile *pDest, long value )
 {
-	return __sync_lock_test_and_set( pDest, value );
+	return __atomic_exchange_n( pDest, value, __ATOMIC_SEQ_CST );
 }
 
 long ThreadInterlockedExchangeAdd( long volatile *pDest, long value )
@@ -1847,7 +1847,7 @@ bool ThreadInterlockedAssignIf( long volatile *pDest, long value, long comperand
 #if !defined( USE_INTRINSIC_INTERLOCKED ) || defined( PLATFORM_64BITS )
 void *ThreadInterlockedExchangePointer( void * volatile *pDest, void *value )
 {
-	return __sync_lock_test_and_set( pDest, value );
+	return __atomic_exchange_n( pDest, value, __ATOMIC_SEQ_CST );
 }
 
 void *ThreadInterlockedCompareExchangePointer( void *volatile *pDest, void *value, void *comperand )

@@ -7,12 +7,18 @@
 
 
 #include <assert.h>
+#include <errno.h>
+#include <limits.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 #include <math.h>
+#include <spawn.h>
+#include <wchar.h>
 #include <sys/mount.h>
 #include <sys/stat.h>
 #include <sys/param.h>
+#include <sys/wait.h>
 
 #include <vgui/vgui.h>
 #include <vgui/isystem.h>
@@ -30,6 +36,7 @@
 
 #ifdef OSX
 #include <Carbon/Carbon.h>
+#include <crt_externs.h>
 #elif defined(LINUX)
 #include <sys/vfs.h>
 #endif
@@ -160,7 +167,11 @@ CSystem::CSystem()
 	m_bRegistryDirty = false;
 	m_pUserConfigData = NULL;
 #ifdef OSX
-	PasteboardCreate( kPasteboardClipboard, &m_PasteBoardRef );
+	m_PasteBoardRef = NULL;
+	if ( PasteboardCreate( kPasteboardClipboard, &m_PasteBoardRef ) != noErr )
+	{
+		m_PasteBoardRef = NULL;
+	}
 #endif
 	
 //	char *pchHome = getenv( "HOME" );
@@ -177,7 +188,11 @@ CSystem::~CSystem()
 {
 	SaveRegistryToFile( true );
 #ifdef OSX
-	CFRelease( m_PasteBoardRef );
+	if ( m_PasteBoardRef )
+	{
+		CFRelease( m_PasteBoardRef );
+		m_PasteBoardRef = NULL;
+	}
 #endif
 }
 							
@@ -264,45 +279,125 @@ long CSystem::GetTimeMillis()
 }
 
 
+static void PosixOpenTarget( const char *file )
+{
+	if ( !file || !file[0] )
+		return;
+
+	pid_t pid = 0;
+#ifdef OSX
+	char *argv[] = { const_cast<char *>( "open" ), const_cast<char *>( "--" ), const_cast<char *>( file ), NULL };
+	char **envp = *_NSGetEnviron();
+	int err = posix_spawn( &pid, "/usr/bin/open", NULL, NULL, argv, envp );
+#else
+	char *argv[] = { const_cast<char *>( "xdg-open" ), const_cast<char *>( file ), NULL };
+	extern char **environ;
+	int err = posix_spawnp( &pid, "xdg-open", NULL, NULL, argv, environ );
+#endif
+	if ( err == 0 )
+	{
+		int status = 0;
+		while ( waitpid( pid, &status, 0 ) < 0 && errno == EINTR )
+		{
+		}
+	}
+}
+
+static void TruncateUTF8ToCodePoints( char *pUTF8, int maxCodePoints )
+{
+	if ( !pUTF8 || maxCodePoints <= 0 )
+	{
+		if ( pUTF8 )
+			pUTF8[0] = '\0';
+		return;
+	}
+
+	int codePoints = 0;
+	unsigned char *p = (unsigned char *)pUTF8;
+	while ( *p != '\0' && codePoints < maxCodePoints )
+	{
+		int seqLen = 1;
+		if ( ( *p & 0x80 ) == 0x00 )
+		{
+			seqLen = 1;
+		}
+		else if ( ( *p & 0xE0 ) == 0xC0 )
+		{
+			seqLen = 2;
+		}
+		else if ( ( *p & 0xF0 ) == 0xE0 )
+		{
+			seqLen = 3;
+		}
+		else if ( ( *p & 0xF8 ) == 0xF0 )
+		{
+			seqLen = 4;
+		}
+		else
+		{
+			break;
+		}
+
+		bool bComplete = true;
+		for ( int i = 1; i < seqLen; ++i )
+		{
+			if ( ( p[i] & 0xC0 ) != 0x80 )
+			{
+				bComplete = false;
+				break;
+			}
+		}
+		if ( !bComplete )
+			break;
+
+		p += seqLen;
+		++codePoints;
+	}
+
+	*p = '\0';
+}
+
 //-----------------------------------------------------------------------------
 // Purpose: does a windows shell execute
 //-----------------------------------------------------------------------------
 void CSystem::ShellExecute(const char *command, const char *file)
 {
-	char szRealCommand[ 1024 ];
-	Q_snprintf( szRealCommand, sizeof(szRealCommand), "open %s", file );
-	system( szRealCommand );
+	PosixOpenTarget( file );
 }
 
 void CSystem::ShellExecuteEx( const char *command, const char *file, const char *pParams )
 {
-	char szRealCommand[ 1024 ];
-	Q_snprintf( szRealCommand, sizeof(szRealCommand), "open %s", file );
-	system( szRealCommand );
+	PosixOpenTarget( file );
 }
 
 void CSystem::SetClipboardText(const char *text, int textLen)
 {
+	if ( !text || textLen <= 0 )
+		return;
+
+	size_t actualLen = strnlen( text, (size_t)textLen );
+
 #ifdef OSX
+	if ( !m_PasteBoardRef )
+		return;
+
 	PasteboardSynchronize( m_PasteBoardRef );
 	PasteboardClear( m_PasteBoardRef );
-	CFDataRef theData = CFDataCreate( kCFAllocatorDefault, (const UInt8*)text, textLen );
-	PasteboardPutItemFlavor( m_PasteBoardRef, (PasteboardItemID)1, CFSTR("public.utf8-plain-text"), theData, 0 );
-	CFRelease( theData );
-#elif defined( USE_SDL )
-	if( Q_strlen( text ) <= textLen )
+	CFDataRef theData = CFDataCreate( kCFAllocatorDefault, (const UInt8*)text, (CFIndex)actualLen );
+	if ( theData )
 	{
-		SDL_SetClipboardText( text );
+		PasteboardPutItemFlavor( m_PasteBoardRef, (PasteboardItemID)1, CFSTR("public.utf8-plain-text"), theData, 0 );
+		CFRelease( theData );
 	}
-	else
+#elif defined( USE_SDL )
+	char *ClipText = (char *)malloc( actualLen + 1 );
+	if ( ClipText )
 	{
-		char *ClipText = ( char *)malloc( textLen + 1 );
-		if( ClipText )
-		{
-			Q_strncpy( ClipText, text, textLen + 1 );
-			SDL_SetClipboardText( ClipText );
-			free( ClipText );
-		}
+		if ( actualLen > 0 )
+			memcpy( ClipText, text, actualLen );
+		ClipText[ actualLen ] = '\0';
+		SDL_SetClipboardText( ClipText );
+		free( ClipText );
 	}
 #endif
 }
@@ -319,35 +414,64 @@ void CSystem::SetClipboardImage( void *pWnd, int x1, int y1, int x2, int y2 )
 //-----------------------------------------------------------------------------
 void CSystem::SetClipboardText(const wchar_t *text, int textLen)
 {
-	char *charStr = (char *)malloc( textLen * 4 );
+	if ( !text || textLen <= 0 )
+		return;
 
-	Q_UnicodeToUTF8( text, charStr, textLen*4 );
+	size_t actualLen = wcsnlen( text, (size_t)textLen );
+	wchar_t *wideBuf = (wchar_t *)malloc( ( actualLen + 1 ) * sizeof( wchar_t ) );
+	size_t utf8BufLen = actualLen * 4 + 1;
+	char *charStr = (char *)malloc( utf8BufLen );
+	if ( !wideBuf || !charStr )
+	{
+		free( wideBuf );
+		free( charStr );
+		return;
+	}
+
+	if ( actualLen > 0 )
+	{
+		memcpy( wideBuf, text, actualLen * sizeof( wchar_t ) );
+	}
+	wideBuf[ actualLen ] = L'\0';
+
+	charStr[0] = '\0';
+	if ( actualLen > 0 )
+	{
+		Q_UnicodeToUTF8( wideBuf, charStr, (int)utf8BufLen );
+	}
 
 #ifdef OSX
-	PasteboardSynchronize( m_PasteBoardRef );
-	PasteboardClear( m_PasteBoardRef );
+	if ( m_PasteBoardRef )
+	{
+		PasteboardSynchronize( m_PasteBoardRef );
+		PasteboardClear( m_PasteBoardRef );
 
-	CFDataRef theData = CFDataCreate( kCFAllocatorDefault, (const UInt8*)charStr, Q_strlen(charStr) );
-	PasteboardPutItemFlavor( m_PasteBoardRef, (PasteboardItemID)1, CFSTR("public.utf8-plain-text"), theData, 0 );
-	CFRelease( theData );
+		CFDataRef theData = CFDataCreate( kCFAllocatorDefault, (const UInt8*)charStr, (CFIndex)Q_strlen( charStr ) );
+		if ( theData )
+		{
+			PasteboardPutItemFlavor( m_PasteBoardRef, (PasteboardItemID)1, CFSTR("public.utf8-plain-text"), theData, 0 );
+			CFRelease( theData );
+		}
+	}
 #elif defined( USE_SDL )
-	SetClipboardText( charStr, Q_strlen( charStr ) );
+	SDL_SetClipboardText( charStr );
 #endif
 
 	free( charStr );
+	free( wideBuf );
 }
 
 int CSystem::GetClipboardTextCount()
 {
 #ifdef OSX
-	ItemCount count;
+	if ( !m_PasteBoardRef )
+		return 0;
+
+	ItemCount count = 0;
 	PasteboardSynchronize( m_PasteBoardRef );
 	
 	OSStatus err = PasteboardGetItemCount( m_PasteBoardRef, &count );
-	if ( err != noErr )
-		return 0;
-	
-	if ( count <= 0 )
+	if ( err != noErr || count == 0 )
 		return 0;
 	
 	PasteboardItemID ItemID;
@@ -355,12 +479,12 @@ int CSystem::GetClipboardTextCount()
 	err = PasteboardGetItemIdentifier( m_PasteBoardRef, count, &ItemID );
 	if ( err != noErr )
 		return 0;
-	CFDataRef outData;
+	CFDataRef outData = NULL;
 	err = PasteboardCopyItemFlavorData ( m_PasteBoardRef, ItemID, CFSTR ("public.utf8-plain-text"), &outData);
-	if ( err != noErr )
+	if ( err != noErr || !outData )
 		return 0;
 	
-	int copyLen = CFDataGetLength( outData );
+	CFIndex copyLen = CFDataGetLength( outData );
 	CFRelease( outData );
 	return (int)copyLen + 1;
 #elif defined( USE_SDL )
@@ -386,29 +510,45 @@ int CSystem::GetClipboardTextCount()
 int CSystem::GetClipboardText(int offset, char *buf, int bufLen)
 {
 	Assert( !offset );
+	if ( !buf || bufLen <= 0 )
+		return 0;
+
+	buf[0] = '\0';
+	if ( offset < 0 )
+		return 0;
 
 #ifdef OSX
-	ItemCount count;
+	if ( !m_PasteBoardRef )
+		return 0;
+
+	ItemCount count = 0;
 	PasteboardSynchronize( m_PasteBoardRef );
 	
 	OSStatus err = PasteboardGetItemCount( m_PasteBoardRef, &count );
-	if ( err != noErr )
+	if ( err != noErr || count == 0 )
 		return 0;
 	
-	char *pchOutData;
 	PasteboardItemID ItemID;
 	// pull the last item from the clipboard
 	err = PasteboardGetItemIdentifier( m_PasteBoardRef, count, &ItemID );
 	if ( err != noErr )
 		return 0;
-	CFDataRef outData;
+	CFDataRef outData = NULL;
 	err = PasteboardCopyItemFlavorData ( m_PasteBoardRef, ItemID, CFSTR ("public.utf8-plain-text"), &outData);
-	if ( err != noErr )
+	if ( err != noErr || !outData )
 		return 0;
-	pchOutData = (char *)CFDataGetBytePtr(outData );
-	int copyLen = MIN( CFDataGetLength( outData ), bufLen ) ;
-	if ( pchOutData )
-		memcpy( buf, pchOutData, copyLen );
+	const char *pchOutData = (const char *)CFDataGetBytePtr( outData );
+	CFIndex dataLen = CFDataGetLength( outData );
+	int copyLen = 0;
+	if ( pchOutData && offset < dataLen )
+	{
+		copyLen = (int)MIN( dataLen - offset, (CFIndex)( bufLen - 1 ) );
+		if ( copyLen > 0 )
+		{
+			memcpy( buf, pchOutData + offset, copyLen );
+		}
+	}
+	buf[ copyLen ] = '\0';
 	CFRelease( outData );
 	return copyLen;
 #elif defined( USE_SDL )
@@ -418,7 +558,11 @@ int CSystem::GetClipboardText(int offset, char *buf, int bufLen)
 
 		if ( text )
 		{
-			Q_strncpy( buf, text, bufLen );
+			size_t textLen = Q_strlen( text );
+			if ( (size_t)offset < textLen )
+			{
+				Q_strncpy( buf, text + offset, bufLen );
+			}
 			SDL_free( text );
 			return Q_strlen( buf );
 		}
@@ -435,12 +579,31 @@ int CSystem::GetClipboardText(int offset, char *buf, int bufLen)
 //-----------------------------------------------------------------------------
 int CSystem::GetClipboardText(int offset, wchar_t *buf, int bufLen)
 {
-	char *outputUTF8 = (char *)malloc( bufLen*4 );
-	int ret = GetClipboardText( offset, outputUTF8, bufLen );
-	if ( ret )
-		V_UTF8ToUnicode( outputUTF8, buf, bufLen );
+	int maxChars = bufLen / (int)sizeof( wchar_t );
+	if ( !buf || maxChars <= 0 )
+		return 0;
+
+	buf[0] = 0;
+	if ( maxChars == 1 || maxChars > INT_MAX / 4 )
+		return 0;
+
+	size_t utf8BufLen = (size_t)( maxChars - 1 ) * 4 + 1;
+	char *outputUTF8 = (char *)malloc( utf8BufLen );
+	if ( !outputUTF8 )
+		return 0;
+
+	int ret = GetClipboardText( offset, outputUTF8, (int)utf8BufLen );
+	int wideLen = 0;
+	if ( ret > 0 )
+	{
+		TruncateUTF8ToCodePoints( outputUTF8, maxChars - 1 );
+		if ( outputUTF8[0] != '\0' )
+		{
+			wideLen = V_UTF8ToUnicode( outputUTF8, buf, bufLen );
+		}
+	}
 	free( outputUTF8 );
-	return ret;
+	return ( wideLen > 1 ) ? wideLen : 0;
 }
 
 
