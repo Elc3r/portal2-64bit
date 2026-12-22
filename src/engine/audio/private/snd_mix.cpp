@@ -5436,7 +5436,7 @@ void SND_RecordBuffer( void )
 		WaveAppendTmpFile( cl_movieinfo.moviename, tmp, 16, snd_linear_count );
 	}
 
-	if ( cl_movieinfo.DoAVISound() )
+	if ( cl_movieinfo.DoAVISound() && g_pAVI && g_hCurrentAVI != AVIHANDLE_INVALID )
 	{
 		g_pAVI->AppendMovieSound( g_hCurrentAVI, tmp, bufferSize );
 	}

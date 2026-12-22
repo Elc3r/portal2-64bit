@@ -545,7 +545,7 @@ bool CEngineAPI::Connect( CreateInterfaceFn factory )
 
 	g_pSoundEmitterSystem = (ISoundEmitterSystemBase *)factory(SOUNDEMITTERSYSTEM_INTERFACE_VERSION, NULL);
 
-	if ( IsPC() && !IsPosix() )
+	if ( IsPC() && ( !IsPosix() || IsOSX() ) )
 	{
 		avi = (IAvi*)factory( AVI_INTERFACE_VERSION, NULL );
 		if ( !avi )

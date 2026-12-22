@@ -2546,7 +2546,7 @@ void CGame::SetMainWindow( HWND window )
 	m_hWindow = (SDL_Window*)window;
 #endif
 
-	if ( IsPC() && !IsPosix() )
+	if ( IsPC() && ( !IsPosix() || IsOSX() ) && avi )
 	{
 		avi->SetMainWindow( (void*)window );
 	}

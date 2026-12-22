@@ -45,7 +45,7 @@ $Project "valve_avi"
 	$Folder	"Source Files"
 	{
 		$File	"avi.cpp" [$WIN32]
-		$File	"avi_osx.cpp" [$OSX32]
+		$File	"avi_osx.cpp" [$OSXALL]
 		$File	"bink.cpp" [!$OSX64]
 		$File "bink_ffmpeg.cpp" [$OSX64]
 		$File "ffmpeg_movie.cpp" [$OSX64]

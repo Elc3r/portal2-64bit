@@ -1,24 +1,75 @@
 //========= Copyright 1996-2009, Valve Corporation, All rights reserved. ============//
 //
-// Purpose: 
+// Purpose:
 //
 // $NoKeywords: $
 //
 //=============================================================================//
-// This module implements the voice record and compression functions 
+// This module implements the voice record and capture functions on macOS.
 
-#include <Carbon/Carbon.h>
 #include <AudioUnit/AudioUnit.h>
 #include <AudioToolbox/AudioToolbox.h>
+#include <CoreAudio/CoreAudio.h>
+
+#include <cmath>
+#include <cstdlib>
+#include <cstring>
 
 #include "tier0/platform.h"
 #include "tier0/threadtools.h"
 #include "ivoicerecord.h"
 
-
 #define kNumSecAudioBuffer	1.0f
 
 int Voice_SamplesPerSec();
+
+namespace
+{
+
+const OSStatus kNoMoreConverterInputData = 'nmid';
+
+struct ConverterInputContext_t
+{
+	const uint8 *m_pData;
+	UInt32 m_nBytesRemaining;
+	UInt32 m_nBytesPerFrame;
+	UInt32 m_nChannels;
+};
+
+static OSStatus VoiceConverterInputProc(
+	AudioConverterRef inAudioConverter,
+	UInt32 *ioNumberDataPackets,
+	AudioBufferList *ioData,
+	AudioStreamPacketDescription **outDataPacketDescription,
+	void *inUserData )
+{
+	(void)inAudioConverter;
+	(void)outDataPacketDescription;
+
+	ConverterInputContext_t *pCtx = static_cast<ConverterInputContext_t *>( inUserData );
+	if ( !pCtx || pCtx->m_nBytesRemaining < pCtx->m_nBytesPerFrame )
+	{
+		*ioNumberDataPackets = 0;
+		ioData->mBuffers[0].mData = NULL;
+		ioData->mBuffers[0].mDataByteSize = 0;
+		return kNoMoreConverterInputData;
+	}
+
+	UInt32 availFrames = pCtx->m_nBytesRemaining / pCtx->m_nBytesPerFrame;
+	UInt32 framesToSupply = ( *ioNumberDataPackets < availFrames ) ? *ioNumberDataPackets : availFrames;
+	UInt32 bytesToSupply = framesToSupply * pCtx->m_nBytesPerFrame;
+
+	ioData->mBuffers[0].mNumberChannels = pCtx->m_nChannels;
+	ioData->mBuffers[0].mData = const_cast<uint8 *>( pCtx->m_pData );
+	ioData->mBuffers[0].mDataByteSize = bytesToSupply;
+	*ioNumberDataPackets = framesToSupply;
+
+	pCtx->m_pData += bytesToSupply;
+	pCtx->m_nBytesRemaining -= bytesToSupply;
+	return noErr;
+}
+
+} // namespace
 
 // ------------------------------------------------------------------------------
 // VoiceRecord_AudioQueue
@@ -27,138 +78,260 @@ int Voice_SamplesPerSec();
 class VoiceRecord_AudioQueue : public IVoiceRecord
 {
 public:
-	
 	VoiceRecord_AudioQueue();
 	virtual	~VoiceRecord_AudioQueue();
 
 	// IVoiceRecord.
 	virtual void		Release();
-	
+
 	virtual bool		RecordStart();
 	virtual void		RecordStop();
-	
-	// Initialize. The format of the data we expect from the provider is
-	// 8-bit signed mono at the specified sample rate.
-	virtual bool		Init();
-	
-	virtual void		Idle();
-	
-	// Get the most recent N samples.
-	virtual int			GetRecordedData(short *pOut, int nSamplesWanted );
-	
-	AudioUnit GetAudioUnit() { return m_AudioUnit; }
-	void RenderBuffer( const short *pszBuf, int nSamples );
-	bool BRecording() { return m_bRecordingAudio; }
-	void ClearThreadHandle() { m_hThread = NULL; }
-private:
-	bool				InitalizeInterfaces();	// Initialize the openal capture buffers and other interfaces
-	void				ReleaseInterfaces();	// Release openal buffers and other interfaces
-	void				ClearInterfaces();				// Clear members.
-	
-	
-private:
-	AudioUnit m_AudioUnit;
-	char *m_SampleBuffer;
-	int m_SampleBufferSize;
-	int m_nSampleRate;
-	int m_nRecorderRate;
-	bool m_bRecordingAudio;
-	ThreadHandle_t m_hThread;
 
-	CInterlockedUInt m_SampleBufferReadPos;
-	CInterlockedUInt m_SampleBufferWritePos;
+	// Initialize for 16-bit signed mono capture at the specified sample rate.
+	virtual bool		Init( int sampleRate );
+
+	virtual void		Idle();
+
+	// Get the most recent N samples.
+	virtual int			GetRecordedData( short *pOut, int nSamplesWanted );
+
+	AudioUnit			GetAudioUnit() const { return m_AudioUnit; }
+	UInt32				GetRecorderChannels() const { return m_nRecorderChannels; }
+	UInt32				GetBytesPerFrame() const { return m_nBytesPerFrame; }
+	void				*EnsureRenderBuffer( UInt32 nBytesNeeded );
+	void				RenderBuffer( const short *pSamples, int nFrames );
+	bool				BRecording() const { return m_bRecordingAudio != 0; }
+	void				StartAudioThreadProc();
+
+private:
+	bool				InitializeInterfaces();
+	void				ReleaseInterfaces();
+	void				ClearInterfaces();
+	void				JoinStartThread();
+	void				ResetSampleBuffer();
+	void				PushConvertedSamples( const short *pSamples, int nSamples );
+
+private:
+	AudioUnit			m_AudioUnit;
+	AudioConverterRef	m_AudioConverter;
+	bool				m_bAudioUnitInitialized;
+
+	short				*m_pSampleBuffer;
+	int					m_nSampleBufferCapacity;
+	int					m_nReadIndex;
+	int					m_nWriteIndex;
+	int					m_nAvailableSamples;
+
+	uint8				*m_pRenderBuffer;
+	UInt32				m_nRenderBufferBytes;
+
+	short				*m_pConvertBuffer;
+	UInt32				m_nConvertBufferFrames;
+
+	int					m_nSampleRate;
+	double				m_flRecorderRate;
+	UInt32				m_nRecorderChannels;
+	UInt32				m_nBytesPerFrame;
+
+	CInterlockedInt		m_bRecordingAudio;
+	CInterlockedInt		m_bStopRequested;
+	ThreadHandle_t		m_hThread;
+
+	CThreadMutex		m_StartStopMutex;
+	CThreadFastMutex	m_BufferMutex;
 };
 
 
-
-VoiceRecord_AudioQueue::VoiceRecord_AudioQueue() :
-m_nSampleRate( 0 ), m_AudioUnit( NULL ), m_SampleBufferSize(0), m_SampleBuffer(NULL),
-m_SampleBufferReadPos(0), m_SampleBufferWritePos(0), m_bRecordingAudio(false), m_hThread( NULL )
-{	
-	ClearInterfaces();
-	m_nSampleRate = Voice_SamplesPerSec();
-	Init();
+VoiceRecord_AudioQueue::VoiceRecord_AudioQueue()
+	: m_AudioUnit( NULL )
+	, m_AudioConverter( NULL )
+	, m_bAudioUnitInitialized( false )
+	, m_pSampleBuffer( NULL )
+	, m_nSampleBufferCapacity( 0 )
+	, m_nReadIndex( 0 )
+	, m_nWriteIndex( 0 )
+	, m_nAvailableSamples( 0 )
+	, m_pRenderBuffer( NULL )
+	, m_nRenderBufferBytes( 0 )
+	, m_pConvertBuffer( NULL )
+	, m_nConvertBufferFrames( 0 )
+	, m_nSampleRate( 0 )
+	, m_flRecorderRate( 0.0 )
+	, m_nRecorderChannels( 1 )
+	, m_nBytesPerFrame( sizeof( short ) )
+	, m_bRecordingAudio( 0 )
+	, m_bStopRequested( 0 )
+	, m_hThread( NULL )
+{
 }
 
 
 VoiceRecord_AudioQueue::~VoiceRecord_AudioQueue()
 {
 	ReleaseInterfaces();
-	if ( m_hThread )
-		ReleaseThreadHandle( m_hThread );
-	m_hThread = NULL;
 }
 
 
 void VoiceRecord_AudioQueue::Release()
 {
-	ReleaseInterfaces();
+	delete this;
 }
 
-uintp StartAudio( void *pRecorder )
+
+static uintp StartAudio( void *pRecorder )
 {
-	VoiceRecord_AudioQueue *vr = (VoiceRecord_AudioQueue *)pRecorder;
+	VoiceRecord_AudioQueue *vr = static_cast<VoiceRecord_AudioQueue *>( pRecorder );
 	if ( vr )
 	{
-		AudioOutputUnitStart( vr->GetAudioUnit() );
-		vr->ClearThreadHandle();
+		vr->StartAudioThreadProc();
 	}
 	return 0;
 }
 
+
+void VoiceRecord_AudioQueue::StartAudioThreadProc()
+{
+	AUTO_LOCK( m_StartStopMutex );
+	if ( m_bStopRequested != 0 || !m_AudioUnit )
+		return;
+
+	OSStatus err = AudioOutputUnitStart( m_AudioUnit );
+	if ( err != noErr )
+	{
+		DevWarning( "VoiceRecord_AudioQueue: AudioOutputUnitStart failed (%d)\n", (int)err );
+		m_bRecordingAudio = 0;
+	}
+}
+
+
+void VoiceRecord_AudioQueue::JoinStartThread()
+{
+	if ( m_hThread )
+	{
+		ThreadJoin( m_hThread );
+		ReleaseThreadHandle( m_hThread );
+		m_hThread = NULL;
+	}
+}
+
+
+void VoiceRecord_AudioQueue::ResetSampleBuffer()
+{
+	AUTO_LOCK( m_BufferMutex );
+	m_nReadIndex = 0;
+	m_nWriteIndex = 0;
+	m_nAvailableSamples = 0;
+}
+
+
 bool VoiceRecord_AudioQueue::RecordStart()
 {
-	if ( !m_AudioUnit )
+	if ( !m_AudioUnit || !m_bAudioUnitInitialized )
 		return false;
-	
-	if ( m_hThread )
+
+	if ( m_bRecordingAudio != 0 )
 		return true;
-	
+
+	// Reap any previous start thread before launching a new one.
+	JoinStartThread();
+
+	ResetSampleBuffer();
+	if ( m_AudioConverter )
+	{
+		AudioConverterReset( m_AudioConverter );
+	}
+
+	m_bStopRequested = 0;
+	m_bRecordingAudio = 1;
+
 	m_hThread = CreateSimpleThread( StartAudio, this );
+	if ( !m_hThread )
+	{
+		m_bRecordingAudio = 0;
+		return false;
+	}
 
-	m_SampleBufferReadPos = m_SampleBufferWritePos = 0;
-
-	m_bRecordingAudio = true;
-//	printf( "AudioOutputUnitStart\n" );
-	return m_hThread != NULL;
+	return true;
 }
 
 
 void VoiceRecord_AudioQueue::RecordStop()
 {
-	// Stop capturing.
-	if ( m_AudioUnit && m_bRecordingAudio )
+	m_bRecordingAudio = 0;
+	m_bStopRequested = 1;
+
+	// Ensure any in-flight AudioOutputUnitStart completes and release the thread handle.
+	JoinStartThread();
+
+	if ( m_AudioUnit )
 	{
 		AudioOutputUnitStop( m_AudioUnit );
-//		printf( "AudioOutputUnitStop\n" );
 	}
 
-	m_SampleBufferReadPos = m_SampleBufferWritePos = 0;
-	m_bRecordingAudio = false;
+	ResetSampleBuffer();
 }
 
-static OSStatus recordingCallback(void *inRefCon, AudioUnitRenderActionFlags *ioActionFlags, const AudioTimeStamp *inTimeStamp, 
-                                  UInt32 inBusNumber, UInt32 inNumberFrames, AudioBufferList *ioData) 
-{	
-	VoiceRecord_AudioQueue *vr = (VoiceRecord_AudioQueue *)inRefCon;
-	if ( !vr->BRecording() )
+
+void *VoiceRecord_AudioQueue::EnsureRenderBuffer( UInt32 nBytesNeeded )
+{
+	if ( nBytesNeeded == 0 )
+		return NULL;
+
+	if ( nBytesNeeded > m_nRenderBufferBytes )
+	{
+		uint8 *pNewBuf = static_cast<uint8 *>( realloc( m_pRenderBuffer, nBytesNeeded ) );
+		if ( !pNewBuf )
+			return NULL;
+
+		m_pRenderBuffer = pNewBuf;
+		m_nRenderBufferBytes = nBytesNeeded;
+	}
+
+	return m_pRenderBuffer;
+}
+
+
+static OSStatus recordingCallback(
+	void *inRefCon,
+	AudioUnitRenderActionFlags *ioActionFlags,
+	const AudioTimeStamp *inTimeStamp,
+	UInt32 inBusNumber,
+	UInt32 inNumberFrames,
+	AudioBufferList *ioData )
+{
+	(void)inBusNumber;
+	(void)ioData;
+
+	VoiceRecord_AudioQueue *vr = static_cast<VoiceRecord_AudioQueue *>( inRefCon );
+	if ( !vr || !vr->BRecording() || inNumberFrames == 0 )
 		return noErr;
-	
+
+	AudioUnit audioUnit = vr->GetAudioUnit();
+	if ( !audioUnit )
+		return noErr;
+
+	UInt32 bytesPerFrame = vr->GetBytesPerFrame();
+	UInt32 bytesNeeded = inNumberFrames * bytesPerFrame;
+	void *pRenderBuf = vr->EnsureRenderBuffer( bytesNeeded );
+	if ( !pRenderBuf )
+		return kAudio_MemFullError;
+
 	AudioBufferList list;
-	
-	// AudioUnitRender can only take 1 buffer that needs to be large enough for all samples, so we need to then copy
-	// it into our circular buffer
 	list.mNumberBuffers = 1;
-	list.mBuffers[0].mData = NULL;
-	list.mBuffers[0].mDataByteSize = 0;//sizeof(szRenderBuffer);
-	list.mBuffers[0].mNumberChannels = 1;
-		
-	//printf( "%f %d %d %d sample rate:%g\n", Plat_FloatTime(), (int)inBusNumber, (int)inTimeStamp->mSampleTime, (int)*ioActionFlags, audioFormat.mSampleRate  );
-	
-	OSStatus err = AudioUnitRender( vr->GetAudioUnit(), ioActionFlags, inTimeStamp, 1, inNumberFrames, &list );
+	list.mBuffers[0].mNumberChannels = vr->GetRecorderChannels();
+	list.mBuffers[0].mData = pRenderBuf;
+	list.mBuffers[0].mDataByteSize = bytesNeeded;
+
+	OSStatus err = AudioUnitRender( audioUnit, ioActionFlags, inTimeStamp, 1, inNumberFrames, &list );
 	if ( err == noErr )
-		vr->RenderBuffer( (short *)list.mBuffers[0].mData, list.mBuffers[0].mDataByteSize/sizeof(short) );
-	else 
+	{
+		if ( list.mBuffers[0].mData && list.mBuffers[0].mDataByteSize >= bytesPerFrame )
+		{
+			int nRenderedFrames = static_cast<int>( list.mBuffers[0].mDataByteSize / bytesPerFrame );
+			vr->RenderBuffer( static_cast<const short *>( list.mBuffers[0].mData ), nRenderedFrames );
+		}
+	}
+	else
 	{
 		DevMsg( "VoiceRecord_AudioQueue RecordingCallback err %d\n", (int)err );
 	}
@@ -166,167 +339,395 @@ static OSStatus recordingCallback(void *inRefCon, AudioUnitRenderActionFlags *io
 	return err;
 }
 
-void VoiceRecord_AudioQueue::RenderBuffer( const short *pszBuf, int nSamples )
+
+void VoiceRecord_AudioQueue::PushConvertedSamples( const short *pSamples, int nSamples )
 {
-	int samplePos = m_SampleBufferWritePos;
-	int samplePosBefore = samplePos;
-	int readPos = m_SampleBufferReadPos;
-	bool bBeforeRead = false;
-	if ( samplePos <  readPos )
-		bBeforeRead = true;
-	short *pOut = (short *)(m_SampleBuffer + samplePos);
-	// need to downsample from our 44100 input rate to 11025 output
-	for ( int i = 0; i < nSamples; i+=4 )
+	if ( !pSamples || nSamples <= 0 || !m_pSampleBuffer || m_nSampleBufferCapacity <= 0 )
+		return;
+
+	AUTO_LOCK( m_BufferMutex );
+
+	if ( nSamples >= m_nSampleBufferCapacity )
 	{
-		*pOut = (( (int)pszBuf[0] + pszBuf[1] + pszBuf[2] + pszBuf[3] ) /4 );
-		pOut++;
-		samplePos+=2;
-		if ( samplePos > m_SampleBufferSize )
-		{
-			samplePos = 0;
-			pOut = (short *)m_SampleBuffer;
-		}
-			
-		pszBuf+= 4;		
+		// Keep only the most recent m_nSampleBufferCapacity samples.
+		const short *pTail = pSamples + ( nSamples - m_nSampleBufferCapacity );
+		memcpy( m_pSampleBuffer, pTail, static_cast<size_t>( m_nSampleBufferCapacity ) * sizeof( short ) );
+		m_nReadIndex = 0;
+		m_nWriteIndex = 0;
+		m_nAvailableSamples = m_nSampleBufferCapacity;
+		return;
 	}
-	m_SampleBufferWritePos = samplePos%m_SampleBufferSize;
-	if ( (bBeforeRead && samplePos > readPos) )
+
+	int nFirstChunk = m_nSampleBufferCapacity - m_nWriteIndex;
+	if ( nFirstChunk > nSamples )
+		nFirstChunk = nSamples;
+
+	memcpy( m_pSampleBuffer + m_nWriteIndex, pSamples, static_cast<size_t>( nFirstChunk ) * sizeof( short ) );
+
+	int nSecondChunk = nSamples - nFirstChunk;
+	if ( nSecondChunk > 0 )
 	{
-		m_SampleBufferReadPos = (readPos+m_SampleBufferSize/2)%m_SampleBufferSize; // if we crossed the read pointer then bump it forward
-		//printf( "Crossed %d %d (%d)\n", (int)samplePosBefore, (int)samplePos, readPos );
+		memcpy( m_pSampleBuffer, pSamples + nFirstChunk, static_cast<size_t>( nSecondChunk ) * sizeof( short ) );
+	}
+
+	m_nWriteIndex = ( m_nWriteIndex + nSamples ) % m_nSampleBufferCapacity;
+
+	if ( m_nAvailableSamples + nSamples > m_nSampleBufferCapacity )
+	{
+		// Buffer overflow: advance read pointer to oldest retained sample.
+		m_nReadIndex = m_nWriteIndex;
+		m_nAvailableSamples = m_nSampleBufferCapacity;
+	}
+	else
+	{
+		m_nAvailableSamples += nSamples;
 	}
 }
 
 
-bool VoiceRecord_AudioQueue::InitalizeInterfaces()
-{	
-	//printf( "Initializing audio queue recorder\n" );
-	// Describe audio component
-	ComponentDescription desc;
+void VoiceRecord_AudioQueue::RenderBuffer( const short *pSamples, int nFrames )
+{
+	if ( !pSamples || nFrames <= 0 || !m_pSampleBuffer )
+		return;
+
+	if ( !m_AudioConverter )
+	{
+		// Native format already matches target mono PCM sample rate.
+		PushConvertedSamples( pSamples, nFrames );
+		return;
+	}
+
+	if ( !m_pConvertBuffer || m_nConvertBufferFrames == 0 )
+		return;
+
+	ConverterInputContext_t ctx;
+	ctx.m_pData = reinterpret_cast<const uint8 *>( pSamples );
+	ctx.m_nBytesRemaining = static_cast<UInt32>( nFrames ) * m_nBytesPerFrame;
+	ctx.m_nBytesPerFrame = m_nBytesPerFrame;
+	ctx.m_nChannels = m_nRecorderChannels;
+
+	while ( true )
+	{
+		AudioBufferList outList;
+		outList.mNumberBuffers = 1;
+		outList.mBuffers[0].mNumberChannels = 1;
+		outList.mBuffers[0].mData = m_pConvertBuffer;
+		outList.mBuffers[0].mDataByteSize = m_nConvertBufferFrames * sizeof( short );
+
+		UInt32 outFrames = m_nConvertBufferFrames;
+		OSStatus status = AudioConverterFillComplexBuffer(
+			m_AudioConverter,
+			VoiceConverterInputProc,
+			&ctx,
+			&outFrames,
+			&outList,
+			NULL );
+
+		if ( outFrames > 0 )
+		{
+			PushConvertedSamples( m_pConvertBuffer, static_cast<int>( outFrames ) );
+		}
+
+		if ( status == kNoMoreConverterInputData )
+			break;
+
+		if ( status != noErr )
+		{
+			DevMsg( "VoiceRecord_AudioQueue: AudioConverterFillComplexBuffer err %d\n", (int)status );
+			break;
+		}
+
+		if ( outFrames == 0 )
+			break;
+	}
+}
+
+
+bool VoiceRecord_AudioQueue::InitializeInterfaces()
+{
+	AudioComponentDescription desc;
 	desc.componentType = kAudioUnitType_Output;
 	desc.componentSubType = kAudioUnitSubType_HALOutput;
 	desc.componentManufacturer = kAudioUnitManufacturer_Apple;
-    desc.componentFlags = 0;
-    desc.componentFlagsMask = 0;
-	
-	Component comp = FindNextComponent(NULL, &desc);
-    if (comp == NULL) 
-		return false;
-	
-	OSStatus status = OpenAComponent(comp, &m_AudioUnit);  
-	if ( status != noErr )
+	desc.componentFlags = 0;
+	desc.componentFlagsMask = 0;
+
+	AudioComponent comp = AudioComponentFindNext( NULL, &desc );
+	if ( !comp )
 		return false;
 
-	// Enable IO for recording
+	OSStatus status = AudioComponentInstanceNew( comp, &m_AudioUnit );
+	if ( status != noErr || !m_AudioUnit )
+	{
+		m_AudioUnit = NULL;
+		return false;
+	}
+
+	// Enable IO for input bus (element 1) and disable output bus (element 0).
 	UInt32 flag = 1;
-	status = AudioUnitSetProperty( m_AudioUnit, kAudioOutputUnitProperty_EnableIO, kAudioUnitScope_Input, 
-								  1, &flag, sizeof(flag));
+	status = AudioUnitSetProperty(
+		m_AudioUnit,
+		kAudioOutputUnitProperty_EnableIO,
+		kAudioUnitScope_Input,
+		1,
+		&flag,
+		sizeof( flag ) );
 	if ( status != noErr )
 		return false;
 
 	flag = 0;
-	status = AudioUnitSetProperty( m_AudioUnit,kAudioOutputUnitProperty_EnableIO, kAudioUnitScope_Output, 
-						 0, &flag,sizeof(flag));
+	status = AudioUnitSetProperty(
+		m_AudioUnit,
+		kAudioOutputUnitProperty_EnableIO,
+		kAudioUnitScope_Output,
+		0,
+		&flag,
+		sizeof( flag ) );
 	if ( status != noErr )
 		return false;
 
-	UInt32 size = sizeof(AudioDeviceID);	
-    AudioDeviceID inputDevice;
-    status = AudioHardwareGetProperty(kAudioHardwarePropertyDefaultInputDevice,&size, &inputDevice);
+	AudioObjectPropertyAddress propAddr;
+	propAddr.mSelector = kAudioHardwarePropertyDefaultInputDevice;
+	propAddr.mScope = kAudioObjectPropertyScopeGlobal;
+	propAddr.mElement = kAudioObjectPropertyElementMain;
+
+	AudioDeviceID inputDevice = kAudioObjectUnknown;
+	UInt32 size = sizeof( inputDevice );
+	status = AudioObjectGetPropertyData( kAudioObjectSystemObject, &propAddr, 0, NULL, &size, &inputDevice );
+	if ( status != noErr || inputDevice == kAudioObjectUnknown )
+		return false;
+
+	status = AudioUnitSetProperty(
+		m_AudioUnit,
+		kAudioOutputUnitProperty_CurrentDevice,
+		kAudioUnitScope_Global,
+		0,
+		&inputDevice,
+		sizeof( inputDevice ) );
 	if ( status != noErr )
 		return false;
 
-    status =AudioUnitSetProperty( m_AudioUnit, kAudioOutputUnitProperty_CurrentDevice,  kAudioUnitScope_Global, 
-							  0,  &inputDevice, sizeof(inputDevice));
+	// Query the hardware input device's native format so we work at any sample rate
+	// (48 kHz, 44.1 kHz, 24 kHz, 16 kHz, etc.) rather than hardcoding 44100 Hz.
+	AudioStreamBasicDescription hwFormat;
+	memset( &hwFormat, 0, sizeof( hwFormat ) );
+	UInt32 propSize = sizeof( hwFormat );
+	status = AudioUnitGetProperty(
+		m_AudioUnit,
+		kAudioUnitProperty_StreamFormat,
+		kAudioUnitScope_Input,
+		1,
+		&hwFormat,
+		&propSize );
+	if ( status != noErr || hwFormat.mSampleRate <= 0.0 || hwFormat.mChannelsPerFrame == 0 )
+		return false;
+
+	// Request 16-bit signed packed PCM at the hardware's native sample rate.
+	// Prefer mono from AUHAL; fall back to the device's native channel count and let
+	// AudioConverter downmix to mono if the device refuses single-channel output.
+	AudioStreamBasicDescription captureFormat;
+	memset( &captureFormat, 0, sizeof( captureFormat ) );
+	captureFormat.mSampleRate = hwFormat.mSampleRate;
+	captureFormat.mFormatID = kAudioFormatLinearPCM;
+	captureFormat.mFormatFlags = kAudioFormatFlagIsSignedInteger | kAudioFormatFlagIsPacked;
+	captureFormat.mFramesPerPacket = 1;
+	captureFormat.mChannelsPerFrame = 1;
+	captureFormat.mBitsPerChannel = 16;
+	captureFormat.mBytesPerFrame = sizeof( short );
+	captureFormat.mBytesPerPacket = sizeof( short );
+
+	status = AudioUnitSetProperty(
+		m_AudioUnit,
+		kAudioUnitProperty_StreamFormat,
+		kAudioUnitScope_Output,
+		1,
+		&captureFormat,
+		sizeof( captureFormat ) );
+	if ( status != noErr && hwFormat.mChannelsPerFrame > 1 )
+	{
+		captureFormat.mChannelsPerFrame = hwFormat.mChannelsPerFrame;
+		captureFormat.mBytesPerFrame = captureFormat.mChannelsPerFrame * sizeof( short );
+		captureFormat.mBytesPerPacket = captureFormat.mBytesPerFrame;
+		status = AudioUnitSetProperty(
+			m_AudioUnit,
+			kAudioUnitProperty_StreamFormat,
+			kAudioUnitScope_Output,
+			1,
+			&captureFormat,
+			sizeof( captureFormat ) );
+	}
 	if ( status != noErr )
 		return false;
 
-	// Describe format
-	AudioStreamBasicDescription audioFormat;
-	audioFormat.mSampleRate			= (double)44100; // audio unit only supports 44100 khz output from mic's, we need to downsample in code
-	audioFormat.mFormatID			= kAudioFormatLinearPCM;
-	audioFormat.mFormatFlags		= kAudioFormatFlagIsSignedInteger | kAudioFormatFlagIsPacked;
-    audioFormat.mBytesPerPacket   = 2; // 16-bit samples * 1 channels
-    audioFormat.mFramesPerPacket  = 1;
-    audioFormat.mBytesPerFrame    = 2; // 16-bit samples * 1 channels
-    audioFormat.mChannelsPerFrame = 1;
-    audioFormat.mBitsPerChannel   = 16;
-    audioFormat.mReserved         = 0;
-	
-	// Apply format
-	status = AudioUnitSetProperty( m_AudioUnit, kAudioUnitProperty_StreamFormat, kAudioUnitScope_Output, 
-								  1, &audioFormat, sizeof(audioFormat) );
-	if ( status != noErr )
+	propSize = sizeof( captureFormat );
+	status = AudioUnitGetProperty(
+		m_AudioUnit,
+		kAudioUnitProperty_StreamFormat,
+		kAudioUnitScope_Output,
+		1,
+		&captureFormat,
+		&propSize );
+	if ( status != noErr || captureFormat.mSampleRate <= 0.0 || captureFormat.mChannelsPerFrame == 0 || captureFormat.mBytesPerFrame == 0 )
 		return false;
-	
-	status = AudioUnitSetProperty( m_AudioUnit, kAudioUnitProperty_StreamFormat, kAudioUnitScope_Input, 
-								  0, &audioFormat, sizeof(audioFormat) );
-	if ( status != noErr )
+
+	m_flRecorderRate = captureFormat.mSampleRate;
+	m_nRecorderChannels = captureFormat.mChannelsPerFrame;
+	m_nBytesPerFrame = captureFormat.mBytesPerFrame;
+
+	// Build an AudioConverter whenever the hardware rate or channel count differs
+	// from the engine's requested mono voice sample rate.
+	if ( fabs( m_flRecorderRate - static_cast<double>( m_nSampleRate ) ) > 0.5 || m_nRecorderChannels != 1 )
+	{
+		AudioStreamBasicDescription outputFormat;
+		memset( &outputFormat, 0, sizeof( outputFormat ) );
+		outputFormat.mSampleRate = static_cast<double>( m_nSampleRate );
+		outputFormat.mFormatID = kAudioFormatLinearPCM;
+		outputFormat.mFormatFlags = kAudioFormatFlagIsSignedInteger | kAudioFormatFlagIsPacked;
+		outputFormat.mFramesPerPacket = 1;
+		outputFormat.mChannelsPerFrame = 1;
+		outputFormat.mBitsPerChannel = 16;
+		outputFormat.mBytesPerFrame = sizeof( short );
+		outputFormat.mBytesPerPacket = sizeof( short );
+
+		status = AudioConverterNew( &captureFormat, &outputFormat, &m_AudioConverter );
+		if ( status != noErr || !m_AudioConverter )
+		{
+			m_AudioConverter = NULL;
+			DevWarning( "VoiceRecord_AudioQueue: AudioConverterNew failed (%d) for %.0f Hz (%u ch) -> %d Hz mono\n",
+				(int)status, m_flRecorderRate, (unsigned)m_nRecorderChannels, m_nSampleRate );
+			return false;
+		}
+	}
+
+	// Pre-allocate render and converter buffers to avoid allocations on the realtime audio thread.
+	UInt32 maxFramesPerSlice = 4096;
+	UInt32 maxFramesSize = sizeof( maxFramesPerSlice );
+	if ( AudioUnitGetProperty( m_AudioUnit, kAudioUnitProperty_MaximumFramesPerSlice,
+			kAudioUnitScope_Global, 0, &maxFramesPerSlice, &maxFramesSize ) != noErr || maxFramesPerSlice < 4096 )
+	{
+		maxFramesPerSlice = 4096;
+	}
+
+	m_nRenderBufferBytes = maxFramesPerSlice * m_nBytesPerFrame;
+	m_pRenderBuffer = static_cast<uint8 *>( malloc( m_nRenderBufferBytes ) );
+	if ( !m_pRenderBuffer )
 		return false;
-	
-	// Set input callback
+
+	m_nConvertBufferFrames = 4096;
+	m_pConvertBuffer = static_cast<short *>( malloc( static_cast<size_t>( m_nConvertBufferFrames ) * sizeof( short ) ) );
+	if ( !m_pConvertBuffer )
+		return false;
+
+	m_nSampleBufferCapacity = static_cast<int>( ceil( kNumSecAudioBuffer * m_nSampleRate ) );
+	if ( m_nSampleBufferCapacity < 1024 )
+		m_nSampleBufferCapacity = 1024;
+
+	m_pSampleBuffer = static_cast<short *>( calloc( static_cast<size_t>( m_nSampleBufferCapacity ), sizeof( short ) ) );
+	if ( !m_pSampleBuffer )
+		return false;
+
+	ResetSampleBuffer();
+
+	// Set input callback last so buffers and converter are ready before any callback can fire.
 	AURenderCallbackStruct callbackStruct;
 	callbackStruct.inputProc = recordingCallback;
 	callbackStruct.inputProcRefCon = this;
-	status = AudioUnitSetProperty( m_AudioUnit, kAudioOutputUnitProperty_SetInputCallback, kAudioUnitScope_Global, 
-								  0,  &callbackStruct, sizeof(callbackStruct) );
+	status = AudioUnitSetProperty(
+		m_AudioUnit,
+		kAudioOutputUnitProperty_SetInputCallback,
+		kAudioUnitScope_Global,
+		0,
+		&callbackStruct,
+		sizeof( callbackStruct ) );
 	if ( status != noErr )
 		return false;
-	
-	UInt32 propertySize = sizeof (audioFormat);
-	AudioUnitGetProperty( m_AudioUnit,kAudioUnitProperty_StreamFormat, kAudioUnitScope_Output,
-						  1, &audioFormat, &propertySize);
-	m_nRecorderRate = audioFormat.mSampleRate;
 
-	if (m_nSampleRate != 11025 && m_nRecorderRate != 44100 )
-	{
-		DevWarning( "Voice record only supports 11025hz output and 44100khz input from Mic data\n" );
-		return false;
-	}
-
-	m_SampleBufferReadPos = m_SampleBufferWritePos = 0;
-	m_SampleBufferSize = ceil( kNumSecAudioBuffer * m_nSampleRate * audioFormat.mBytesPerPacket );
-	m_SampleBuffer = (char *)malloc( m_SampleBufferSize ); 
-	memset( m_SampleBuffer, 0x0, m_SampleBufferSize );
-
-	DevMsg( "Initialized AudioQueue record interface\n" );
+	DevMsg( "Initialized macOS voice capture: %.0f Hz (%u ch) -> %d Hz mono\n",
+		m_flRecorderRate, (unsigned)m_nRecorderChannels, m_nSampleRate );
 	return true;
 }
 
-bool VoiceRecord_AudioQueue::Init()
+
+bool VoiceRecord_AudioQueue::Init( int sampleRate )
 {
-	// Re-initialize the capture buffer if neccesary (shouldn't be)
-	if ( !m_AudioUnit )
+	ReleaseInterfaces();
+
+	m_nSampleRate = ( sampleRate > 0 ) ? sampleRate : Voice_SamplesPerSec();
+	if ( m_nSampleRate <= 0 )
+		return false;
+
+	if ( !InitializeInterfaces() )
 	{
-		InitalizeInterfaces();
+		ReleaseInterfaces();
+		return false;
 	}
 
-	m_SampleBufferReadPos = m_SampleBufferWritePos = 0;
-	
-	//printf( "VoiceRecord_AudioQueue::Init()\n" );
-	// Initialise
 	OSStatus status = AudioUnitInitialize( m_AudioUnit );
 	if ( status != noErr )
-		return false;	
-	
+	{
+		DevWarning( "VoiceRecord_AudioQueue: AudioUnitInitialize failed (%d)\n", (int)status );
+		ReleaseInterfaces();
+		return false;
+	}
+
+	m_bAudioUnitInitialized = true;
 	return true;
 }
 
 
 void VoiceRecord_AudioQueue::ReleaseInterfaces()
 {
-	AudioOutputUnitStop( m_AudioUnit );
-	AudioUnitUninitialize( m_AudioUnit );
+	RecordStop();
+
+	if ( m_AudioUnit )
+	{
+		if ( m_bAudioUnitInitialized )
+		{
+			AudioUnitUninitialize( m_AudioUnit );
+			m_bAudioUnitInitialized = false;
+		}
+		AudioComponentInstanceDispose( m_AudioUnit );
+		m_AudioUnit = NULL;
+	}
+
+	if ( m_AudioConverter )
+	{
+		AudioConverterDispose( m_AudioConverter );
+		m_AudioConverter = NULL;
+	}
+
+	ClearInterfaces();
 }
 
 
 void VoiceRecord_AudioQueue::ClearInterfaces()
 {
-	m_AudioUnit = NULL;
-	m_SampleBufferReadPos = m_SampleBufferWritePos = 0;
-	if ( m_SampleBuffer )
-		free( m_SampleBuffer );
-	m_SampleBuffer = NULL;
+	AUTO_LOCK( m_BufferMutex );
+
+	m_nReadIndex = 0;
+	m_nWriteIndex = 0;
+	m_nAvailableSamples = 0;
+	m_nSampleBufferCapacity = 0;
+
+	if ( m_pSampleBuffer )
+	{
+		free( m_pSampleBuffer );
+		m_pSampleBuffer = NULL;
+	}
+
+	if ( m_pRenderBuffer )
+	{
+		free( m_pRenderBuffer );
+		m_pRenderBuffer = NULL;
+	}
+	m_nRenderBufferBytes = 0;
+
+	if ( m_pConvertBuffer )
+	{
+		free( m_pConvertBuffer );
+		m_pConvertBuffer = NULL;
+	}
+	m_nConvertBufferFrames = 0;
 }
 
 
@@ -335,52 +736,57 @@ void VoiceRecord_AudioQueue::Idle()
 }
 
 
-int VoiceRecord_AudioQueue::GetRecordedData(short *pOut, int nSamples )
+int VoiceRecord_AudioQueue::GetRecordedData( short *pOut, int nSamplesWanted )
 {
-	if ( !m_SampleBuffer )
-		return 0;
-	
-	int cbSamples = nSamples*2; // convert to bytes
-	int writePos = m_SampleBufferWritePos;
-	int readPos = m_SampleBufferReadPos;
-	
-	int nOutstandingSamples = ( writePos - readPos );
-	if ( readPos > writePos ) // writing has wrapped around
-	{
-		nOutstandingSamples = writePos + ( m_SampleBufferSize - readPos );
-	}
-	
-	if ( !nOutstandingSamples ) 
+	if ( !pOut || nSamplesWanted <= 0 || !m_pSampleBuffer || m_nSampleBufferCapacity <= 0 )
 		return 0;
 
-	if ( nOutstandingSamples < cbSamples )
-		cbSamples = nOutstandingSamples; // clamp to the number of samples we have available
-	
-	memcpy( (char *)pOut, m_SampleBuffer + readPos, MIN( cbSamples, m_SampleBufferSize - readPos ) );
-	if ( cbSamples > ( m_SampleBufferSize - readPos ) )
+	AUTO_LOCK( m_BufferMutex );
+
+	if ( m_nAvailableSamples <= 0 )
+		return 0;
+
+	// Honor IVoiceRecord contract: if more samples are available than requested,
+	// discard the oldest ones and return the most recent nSamplesWanted samples.
+	if ( m_nAvailableSamples > nSamplesWanted )
 	{
-		int offset = m_SampleBufferSize - readPos;
-		cbSamples -= offset;
-		readPos = 0;
-		memcpy( (char *)pOut + offset, m_SampleBuffer, cbSamples );
+		int nDiscard = m_nAvailableSamples - nSamplesWanted;
+		m_nReadIndex = ( m_nReadIndex + nDiscard ) % m_nSampleBufferCapacity;
+		m_nAvailableSamples -= nDiscard;
 	}
-	readPos+=cbSamples;
-	m_SampleBufferReadPos = readPos%m_SampleBufferSize;
-	//printf( "Returning %d samples, %d %d (%d)\n", cbSamples/2, (int)m_SampleBufferReadPos, (int)m_SampleBufferWritePos, m_SampleBufferSize );
-	return cbSamples/2;
+
+	int nToCopy = m_nAvailableSamples;
+	int nFirstChunk = m_nSampleBufferCapacity - m_nReadIndex;
+	if ( nFirstChunk > nToCopy )
+		nFirstChunk = nToCopy;
+
+	memcpy( pOut, m_pSampleBuffer + m_nReadIndex, static_cast<size_t>( nFirstChunk ) * sizeof( short ) );
+
+	int nSecondChunk = nToCopy - nFirstChunk;
+	if ( nSecondChunk > 0 )
+	{
+		memcpy( pOut + nFirstChunk, m_pSampleBuffer, static_cast<size_t>( nSecondChunk ) * sizeof( short ) );
+	}
+
+	m_nReadIndex = ( m_nReadIndex + nToCopy ) % m_nSampleBufferCapacity;
+	m_nAvailableSamples -= nToCopy;
+
+	return nToCopy;
 }
 
 
-VoiceRecord_AudioQueue g_AudioQueueVoiceRecord;
-IVoiceRecord* CreateVoiceRecord_AudioQueue(int sampleRate)
+IVoiceRecord *CreateVoiceRecord_AudioQueue( int sampleRate )
 {
-	if( g_AudioQueueVoiceRecord.Init() )
+	VoiceRecord_AudioQueue *pRecord = new VoiceRecord_AudioQueue();
+	if ( pRecord && pRecord->Init( sampleRate ) )
 	{
-		return &g_AudioQueueVoiceRecord;
+		return pRecord;
 	}
-	else
+
+	if ( pRecord )
 	{
-		g_AudioQueueVoiceRecord.Release();
-		return NULL;
+		pRecord->Release();
 	}
+
+	return NULL;
 }

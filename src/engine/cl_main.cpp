@@ -2124,7 +2124,10 @@ void CL_StartMovie( const char *filename, int flags, int nWidth, int nHeight, fl
 			params.m_nFrameScale = 1000;
 		}
 
-		g_hCurrentAVI = avi->StartAVI( params );
+		if ( avi )
+		{
+			g_hCurrentAVI = avi->StartAVI( params );
+		}
 	}
 
 	SND_MovieStart();
@@ -2142,7 +2145,10 @@ void CL_EndMovie()
 	
 	if ( cl_movieinfo.DoAVI() || cl_movieinfo.DoAVISound() )
 	{
-		avi->FinishAVI( g_hCurrentAVI );
+		if ( avi && g_hCurrentAVI != AVIHANDLE_INVALID )
+		{
+			avi->FinishAVI( g_hCurrentAVI );
+		}
 		g_hCurrentAVI = AVIHANDLE_INVALID;
 	}
 

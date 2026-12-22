@@ -1920,7 +1920,7 @@ void CVideoMode_Common::WriteMovieFrame( const MovieInfo_t& info )
             GetModeWidth(), GetModeHeight(), (unsigned char*)hp );
     }
 
-    if ( info.DoAVI() )
+    if ( info.DoAVI() && avi && g_hCurrentAVI != AVIHANDLE_INVALID )
     {
         avi->AppendMovieFrame( g_hCurrentAVI, hp );
     }
