@@ -37,9 +37,9 @@ directories. Build one at a time. When switching, run the build script for
 the desired target before launching or using Xcode. Both installers use the
 same Steam paths, so installing one architecture replaces the other.
 
-The arm64 Release build has passed a startup and map-load check on Apple
-Silicon. The engine reported `FinishedMapLoad` on `sp_a1_intro1` and exited
-with `RUN_OK`. This check used `-nosound` and did not cover a full playthrough.
+The arm64 Release build is playable from start to finish and has completed a
+full single-player campaign playthrough on Apple Silicon. Co-op and broader
+Steam Workshop coverage are still being tested.
 
 ## Build
 

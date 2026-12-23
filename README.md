@@ -12,7 +12,9 @@ You can keep your existing Steam installation, DLC and saves. The port
 uses the original 32-bit VScript save format and supports controllers
 through Apple's Game Controller framework.
 
-The full campaign, co-op and Steam Workshop are still unverified.
+The full single-player campaign is playable from start to finish (completed on
+Apple Silicon `arm64`). Co-op and broader Steam Workshop testing are still in
+progress.
 
 ## Why a native port?
 
