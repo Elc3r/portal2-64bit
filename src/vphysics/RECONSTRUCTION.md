@@ -262,3 +262,29 @@ sum of all three projected axis drag terms by `m_dragCoefficient` and
 parentheses around the three-axis sum, applying the drag coefficient only to
 the local X term and leaving Y/Z drag unscaled (e.g. causing 10x excess drag on
 `prop_paint_bomb` / `futbol.mdl` with `drag = 0.1` in `sp_a3_crazy_box`).
+
+## Phantom trigger teardown and sleeping-core tracking
+
+`IVP_Controller_Phantom` inherits `IVP_Listener_Object` and allocates
+`set_of_sleeping_cores` (`IVP_U_Set<IVP_Core>`) when both
+`manage_intruding_cores` and `manage_sleeping_cores` are set (`0x0006eee0`,
+initializing it to null otherwise).
+
+- `~IVP_Controller_Phantom` (`0x0006e590`) notifies all phantom listeners with
+  `core_left_volume` for every core in `set_of_cores` and
+  `set_of_sleeping_cores` before firing `phantom_is_going_to_be_deleted_event`
+  and detaching itself as an object listener from remaining sleeping cores.
+  Without this, `CPhysicsObject::RemoveTrigger()` (used by
+  `CTrigger_TractorBeam::UpdateBeam()` and `CBaseTrigger::UpdateOnRemove()`)
+  dropped triggers without firing `EndTouch`, leaking player tractor-beam
+  reference counts (`m_nTractorBeamCount`) and zero gravity (`FLT_MIN`).
+- `mindist_left_volume` (`0x0006ec50`) retains cores whose object transitioned
+  to `IVP_MT_NOT_SIM` in `set_of_sleeping_cores` with an object listener instead
+  of firing `core_left_volume`; `mindist_entered_volume` (`0x0006e9b0`) clears
+  re-entering sleeping cores without duplicating `core_entered_volume`.
+- `event_object_revived` (`0x0006e8c0`) and `event_object_deleted`
+  (`0x0006e9a0`, delegating to `event_object_revived`) detach the object
+  listener, remove the core from `set_of_sleeping_cores`, and fire
+  `core_left_volume` if the core is no longer intruding.
+- `wake_all_sleeping_objects` (`0x0006e840`) calls `ensure_in_simulation()` on
+  every core in `set_of_sleeping_cores` and `set_of_cores`.
