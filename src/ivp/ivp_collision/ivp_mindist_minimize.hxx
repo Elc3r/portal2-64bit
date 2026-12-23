@@ -8,12 +8,13 @@ class IVP_Cache_Ball;
 class IVP_Cache_Ledge_Point;
 
   // set IVP_LOOP_LIST_SIZE if you want to use a linear list for loop check instead of a HASH
-// #define IVP_LOOP_LIST_SIZE 256
+// VPHYSICS_RECONSTRUCTED: portal2-osx32-vphysics enables IVP_LOOP_LIST_SIZE 256 (0x00058420).
+#define IVP_LOOP_LIST_SIZE 256
 
 #if defined(IVP_LOOP_LIST_SIZE)
     struct IVP_MM_Loop_Hash_Struct {
-	int a;
-	int b;
+	intp a;
+	intp b;
     };
 #endif
 

@@ -288,3 +288,22 @@ initializing it to null otherwise).
   `core_left_volume` if the core is no longer intruding.
 - `wake_all_sleeping_objects` (`0x0006e840`) calls `ensure_in_simulation()` on
   every core in `set_of_sleeping_cores` and `set_of_cores`.
+
+## Invalid mindist backside piercing and loop-check list
+
+- `IVP_Mindist::recalc_invalid_mindist` (`0x00058600`) tracks `pierce_counter`
+  and retries `recalc_mindist_sub()` after `mms.pierce_mindist()` while
+  `++pierce_counter < IVP_MAX_PIERCINGS` (`2`), matching `recalc_mindist`
+  (`0x00058800`). Without this retry loop, any newly created phantom mindist
+  whose initial synapse triangle faced away from the intruding body returned
+  `IVP_MDRR_INTRUSION` immediately after piercing, causing
+  `insert_and_recalc_phantom_mindist` (`0x0004d3d0`) to fire a spurious
+  `mindist_entered_phantom` / `StartTouch` (followed by `EndTouch` on the next
+  step) hundreds of units away from long thin triggers such as
+  `trigger_tractorbeam` (e.g. killing catapult launch speed in
+  `sp_a4_tb_wall_button`).
+- `IVP_Mindist_Minimize_Solver::check_loop_hash` (`0x00058420`) uses the
+  stack-allocated `IVP_LOOP_LIST_SIZE 256` array instead of heap-allocating an
+  `IVP_Hash`, searching indices `loop_hash_size - 1` down to `0` (avoiding the
+  off-by-one read of `loop_hash[loop_hash_size]` in the older tree) and storing
+  `intp` entries so 64-bit `IVP_Compact_Edge` pointers are not truncated.

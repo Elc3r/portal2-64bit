@@ -87,6 +87,7 @@ void IVP_Mindist_Minimize_Solver::init_loop_hash()
 #else
 void IVP_Mindist_Minimize_Solver::init_loop_hash(){;};
 
+// VPHYSICS_RECONSTRUCTED: IVP_Mindist_Minimize_Solver::check_loop_hash @ 0x00058420.
 IVP_BOOL IVP_Mindist_Minimize_Solver::check_loop_hash(IVP_SYNAPSE_POLYGON_STATUS i_s0,     const IVP_Compact_Edge *i_e0,
 						      IVP_SYNAPSE_POLYGON_STATUS i_s1,     const IVP_Compact_Edge *i_e1){
     IVP_ASSERT( i_s0 < 4);
@@ -96,15 +97,15 @@ IVP_BOOL IVP_Mindist_Minimize_Solver::check_loop_hash(IVP_SYNAPSE_POLYGON_STATUS
     intp x1 = intp(i_e1) | i_s1;
 
     if (x0 < x1) {
-	int h = x0; x0 = x1; x1 = h;
+	intp h = x0; x0 = x1; x1 = h;
     }
 
-    IVP_MM_Loop_Hash_Struct *s = & loop_hash[loop_hash_size];
-    for(int i = loop_hash_size; i>=0; i--){
+    IVP_MM_Loop_Hash_Struct *s = &loop_hash[loop_hash_size];
+    for(int i = loop_hash_size; i > 0; i--){
+	s--;
 	if ( s->a == x0 && s->b == x1){
 	    return IVP_TRUE;
 	}
-	s--;
     }
     if ( loop_hash_size >= IVP_LOOP_LIST_SIZE){
 	return IVP_TRUE;
@@ -169,6 +170,7 @@ void IVP_Mindist_Minimize_Solver::pierce_mindist(){
   requires:	calc_next_PSI_matrix called
   result:	updates synapses
   */
+// VPHYSICS_RECONSTRUCTED: IVP_Mindist::recalc_invalid_mindist @ 0x00058600.
 IVP_MRC_TYPE IVP_Mindist::recalc_invalid_mindist()
 {
     IVP_Time_CODE tc = this->get_environment()->get_current_time_code();
@@ -179,6 +181,7 @@ IVP_MRC_TYPE IVP_Mindist::recalc_invalid_mindist()
 
     IVP_Mindist_Minimize_Solver mms(this);
     mms.P_Finish_Counter = 0;   // create hash instantly
+    int pierce_counter = 0;
     
     while(1){
 	IVP_MRC_TYPE res = mms.recalc_mindist_sub();
@@ -192,6 +195,9 @@ IVP_MRC_TYPE IVP_Mindist::recalc_invalid_mindist()
 	case IVP_MRC_BACKSIDE:{
 	    // find best triangle on opposite of convex object
 	    mms.pierce_mindist();
+	    if (++pierce_counter < IVP_MAX_PIERCINGS){
+	      continue;
+	    }
 	    // case ENDLESS must follow!
 	}
 	case IVP_MRC_ENDLESS_LOOP:{
