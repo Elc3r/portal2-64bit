@@ -30,6 +30,10 @@
 #include "inputsystem/iinputstacksystem.h"
 #include "ienginevgui.h"
 
+#if defined( PORTAL2 )
+#include "radialmenu.h"
+#endif
+
 #if defined( PORTAL2_PUZZLEMAKER )
 #include "puzzlemaker/puzzlemaker.h"
 #endif
@@ -368,7 +372,11 @@ void CInput::SteamControllerMove( int nSlot, float flFrametime, CUserCmd *cmd )
 
 	ControllerAnalogActionData_t action = steamapicontext->SteamController()->GetAnalogActionData( controller, g_ControllerCameraHandle );
 
-	if ( action.bActive )
+	if ( action.bActive
+#if defined( PORTAL2 )
+		&& !IsRadialMenuOpen()
+#endif
+	)
 	{
 		static int s_nLastCameraPollCount[STEAM_CONTROLLER_MAX_COUNT] = {};
 		static SplitScreenConVarRef s_sc_yaw_sensitivity( "sc_yaw_sensitivity" );

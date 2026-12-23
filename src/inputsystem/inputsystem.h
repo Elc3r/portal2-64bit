@@ -230,6 +230,8 @@ public:
 		CInputSystem *m_pParent;
 		int m_nMappedSlot;
 		unsigned int m_nDpadLock;
+		unsigned int m_nWaitReleaseMask;
+		bool m_bSyncButtonsOnNextPoll;
 		bool m_bRemoved;
 		bool m_bPlayStation;
 		bool m_bXboxVendor;
@@ -332,6 +334,12 @@ private:
 #if defined( PLATFORM_OSX ) && defined( PLATFORM_64BITS )
 	COSXControllerGlyphs m_controllerGlyphs;
 	bool m_bSteamInputSlotActive[STEAM_CONTROLLER_MAX_COUNT] = {};
+	bool m_bSteamMenuSyncPending[STEAM_CONTROLLER_MAX_COUNT] = {};
+	uint32 m_nSteamMenuWaitRelease[STEAM_CONTROLLER_MAX_COUNT] = {};
+	GameActionSet_t m_eOSXSteamDefaultActionSet = GAME_ACTION_SET_MENUCONTROLS;
+	GameActionSet_t m_eOSXSteamSlotActionSet[STEAM_CONTROLLER_MAX_COUNT] = {};
+	bool m_bOSXSteamSlotActionSetOverride[STEAM_CONTROLLER_MAX_COUNT] = {};
+	double m_flLastOSXSteamActionSetRetry = 0.0;
 	bool m_bNativeSlotSuppressed[MAX_JOYSTICKS] = {};
 	int m_nActiveSingleSlot = -1;
 	double m_flLastSingleInputTime = 0.0;

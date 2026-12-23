@@ -13,6 +13,7 @@
 #include "filesystem.h"
 #include "vportalleaderboard.h"
 #include "uigamedata.h"
+#include "inputsystem/iinputsystem.h"
 
 // memdbgon must be the last include file in a .cpp file!!!
 #include "tier0/memdbgon.h"
@@ -115,7 +116,7 @@ void CCoopMode::OnKeyCodePressed( vgui::KeyCode code )
 		case STEAMCONTROLLER_X:
 			if ( GetJoystickForCode( code ) == 1 )
 			{
-				engine->ClientCmd( "ss_map mp_coop_lobby_3" );
+				engine->ClientCmd_Unrestricted( "ss_map mp_coop_lobby_3" );
 				return;
 			}
 		}
@@ -145,6 +146,12 @@ void CCoopMode::UpdateFooter()
 
 void BaseModUI::CCoopMode::Activate()
 {
+#ifndef NO_STEAM
+	if ( g_pInputSystem )
+	{
+		g_pInputSystem->ActivateSteamControllerActionSetForSlot( STEAM_CONTROLLER_HANDLE_ALL_CONTROLLERS, GAME_ACTION_SET_MENUCONTROLS );
+	}
+#endif
 	UpdateFooter();
 	BaseClass::Activate();
 }

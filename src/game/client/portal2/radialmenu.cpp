@@ -699,48 +699,61 @@ void CRadialMenu::PaintBackground( void )
 			float fX, fY;
 			if ( g_pInputSystem->IsSteamControllerActive() && g_pInputSystem->GetRadialMenuStickValues( nSlot, fX, fY ) )
 			{
-				Vector2D vecPosition = vec2_origin;
-				nCursorX = fX + fCenterX;
-				nCursorY = -fY + fCenterY;
-			}
-			float fJoyForward, fJoySide, fJoyPitch, fJoyYaw = 0.0f;
-			input->Joystick_Querry( fJoyForward, fJoySide, fJoyPitch, fJoyYaw );
-
-			// Replace if the other stick was pushed further
-			// We need to use both sticks because they might have southpaw or legacy set
-			if ( fabsf( fJoyForward ) > fabsf( fJoyPitch ) )
-			{
-				fJoyPitch = fJoyForward;
-			}
-			else
-			{
-				// Reflip it if the y was inverted because this shouldn't be inverted
-				static SplitScreenConVarRef s_joy_inverty( "joy_inverty" );
-				if ( s_joy_inverty.IsValid() && s_joy_inverty.GetBool( nSlot ) )
+				if ( fabsf( fX ) > 0.1f || fabsf( fY ) > 0.1f )
 				{
-					fJoyPitch *= -1.0f;
+					nCursorX = fCenterX + fX * 100.0f;
+					nCursorY = fCenterY - fY * 100.0f;
+				}
+				else
+				{
+					int buttonX, buttonY;
+					m_buttons[ m_armedButtonDir ]->GetIcon()->GetPos( nCursorX, nCursorY );
+					m_buttons[ m_armedButtonDir ]->GetPos( buttonX, buttonY );
+					nCursorX += buttonX + m_buttons[ m_armedButtonDir ]->GetIcon()->GetWide() / 2;
+					nCursorY += buttonY + m_buttons[ m_armedButtonDir ]->GetIcon()->GetTall() / 2;
 				}
 			}
-
-			// Replace if the other stick was pushed further
-			// We need to use both sticks because they might have southpaw or legacy set
-			if ( fabsf( fJoySide ) > fabsf( fJoyYaw ) )
-			{
-				fJoyYaw = fJoySide;
-			}
-
-			if ( fJoyPitch > 0.1f || fJoyYaw > 0.1f )
-			{
-				nCursorX = fCenterX + fJoyYaw * 100.0f;
-				nCursorY = fCenterY + fJoyPitch * 100.0f;
-			}
 			else
 			{
-				int buttonX, buttonY;
-				m_buttons[ m_armedButtonDir ]->GetIcon()->GetPos( nCursorX, nCursorY );
-				m_buttons[ m_armedButtonDir ]->GetPos( buttonX, buttonY );
-				nCursorX += buttonX + m_buttons[ m_armedButtonDir ]->GetIcon()->GetWide() / 2;
-				nCursorY += buttonY + m_buttons[ m_armedButtonDir ]->GetIcon()->GetTall() / 2;
+				float fJoyForward, fJoySide, fJoyPitch, fJoyYaw = 0.0f;
+				input->Joystick_Querry( fJoyForward, fJoySide, fJoyPitch, fJoyYaw );
+
+				// Replace if the other stick was pushed further
+				// We need to use both sticks because they might have southpaw or legacy set
+				if ( fabsf( fJoyForward ) > fabsf( fJoyPitch ) )
+				{
+					fJoyPitch = fJoyForward;
+				}
+				else
+				{
+					// Reflip it if the y was inverted because this shouldn't be inverted
+					static SplitScreenConVarRef s_joy_inverty( "joy_inverty" );
+					if ( s_joy_inverty.IsValid() && s_joy_inverty.GetBool( nSlot ) )
+					{
+						fJoyPitch *= -1.0f;
+					}
+				}
+
+				// Replace if the other stick was pushed further
+				// We need to use both sticks because they might have southpaw or legacy set
+				if ( fabsf( fJoySide ) > fabsf( fJoyYaw ) )
+				{
+					fJoyYaw = fJoySide;
+				}
+
+				if ( fabsf( fJoyPitch ) > 0.1f || fabsf( fJoyYaw ) > 0.1f )
+				{
+					nCursorX = fCenterX + fJoyYaw * 100.0f;
+					nCursorY = fCenterY + fJoyPitch * 100.0f;
+				}
+				else
+				{
+					int buttonX, buttonY;
+					m_buttons[ m_armedButtonDir ]->GetIcon()->GetPos( nCursorX, nCursorY );
+					m_buttons[ m_armedButtonDir ]->GetPos( buttonX, buttonY );
+					nCursorX += buttonX + m_buttons[ m_armedButtonDir ]->GetIcon()->GetWide() / 2;
+					nCursorY += buttonY + m_buttons[ m_armedButtonDir ]->GetIcon()->GetTall() / 2;
+				}
 			}
 		}
 
@@ -1293,36 +1306,36 @@ void CRadialMenu::OnThink( void )
 			float fX, fY;
 			if ( g_pInputSystem->IsSteamControllerActive() && g_pInputSystem->GetRadialMenuStickValues( nSlot, fX, fY ) )
 			{
-				fJoyYaw = (float)fX / (float)MAX_BUTTONSAMPLE;
-				fJoyPitch = -(float)fY / (float)MAX_BUTTONSAMPLE;
+				fJoyYaw = fX;
+				fJoyPitch = -fY;
 				fJoySide = 0.0f;
 				fJoyForward = 0.0f;
 			}
 			else
 			{
 				input->Joystick_Querry( fJoyForward, fJoySide, fJoyPitch, fJoyYaw );
-			}
-			// Replace if the other stick was pushed further
-			// We need to use both sticks because they might have southpaw or legacy set
-			if ( fabsf( fJoyForward ) > fabsf( fJoyPitch ) )
-			{
-				fJoyPitch = fJoyForward;
-			}
-			else
-			{
-				// Reflip it if the y was inverted because this shouldn't be inverted
-				static SplitScreenConVarRef s_joy_inverty( "joy_inverty" );
-				if ( s_joy_inverty.IsValid() && s_joy_inverty.GetBool( nSlot ) )
+				// Replace if the other stick was pushed further
+				// We need to use both sticks because they might have southpaw or legacy set
+				if ( fabsf( fJoyForward ) > fabsf( fJoyPitch ) )
 				{
-					fJoyPitch *= -1.0f;
+					fJoyPitch = fJoyForward;
 				}
-			}
+				else
+				{
+					// Reflip it if the y was inverted because this shouldn't be inverted
+					static SplitScreenConVarRef s_joy_inverty( "joy_inverty" );
+					if ( s_joy_inverty.IsValid() && s_joy_inverty.GetBool( nSlot ) )
+					{
+						fJoyPitch *= -1.0f;
+					}
+				}
 
-			// Replace if the other stick was pushed further
-			// We need to use both sticks because they might have southpaw or legacy set
-			if ( fabsf( fJoySide ) > fabsf( fJoyYaw ) )
-			{
-				fJoyYaw = fJoySide;
+				// Replace if the other stick was pushed further
+				// We need to use both sticks because they might have southpaw or legacy set
+				if ( fabsf( fJoySide ) > fabsf( fJoyYaw ) )
+				{
+					fJoyYaw = fJoySide;
+				}
 			}
 		}
 		else

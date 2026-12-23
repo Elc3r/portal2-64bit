@@ -1696,7 +1696,7 @@ void CBaseModPanel::RunFrame()
 	static ConVarRef s_osx_joy_splitscreen( "osx_joy_splitscreen" );
 	if ( s_osx_joy_splitscreen.IsValid() )
 	{
-		bool bSplitScreen = engine->IsSplitScreenActive();
+		bool bSplitScreen = engine->IsSplitScreenActive() || GetActiveWindowType() == WT_COOPMODESELECT;
 		if ( s_osx_joy_splitscreen.GetBool() != bSplitScreen )
 			s_osx_joy_splitscreen.SetValue( bSplitScreen ? 1 : 0 );
 	}

@@ -379,6 +379,16 @@ static SGameActionSet g_GameActionSets[] = {
 	{ "RadialMenu", GAME_ACTION_SET_RADIALMENU, 0 },
 };
 
+static ControllerActionSetHandle_t FindActionSetHandle( GameActionSet_t eActionSet )
+{
+	for ( int i = 0; i != ARRAYSIZE( g_GameActionSets ); ++i )
+	{
+		if ( g_GameActionSets[i].eGameActionSet == eActionSet )
+			return g_GameActionSets[i].handle;
+	}
+	return 0;
+}
+
 static void InitDigitalMenuActions()
 {
 	// Make sure we've got the appropriate connections to Steam
@@ -504,8 +514,38 @@ void CInputSystem::PollSteamControllers( void )
 			g_bInitialized = true;
 		}
 #if defined( PLATFORM_OSX ) && defined( PLATFORM_64BITS )
+		if ( !FindActionSetHandle( GAME_ACTION_SET_MENUCONTROLS ) || !g_DigitalMenuActions[0].handle )
+		{
+			InitDigitalMenuActions();
+		}
+
 		const uint32 steamCount = MIN( m_unNumConnected, (uint32)STEAM_CONTROLLER_MAX_COUNT );
 		const bool splitScreen = IsOSXSplitScreenMode();
+		const double now = Plat_FloatTime();
+		bool retriedZeroActionSet = false;
+		for ( uint32 j = 0; j < steamCount; ++j )
+		{
+			int msgSlot = splitScreen ? (int)j : 0;
+			GameActionSet_t desired = ( msgSlot >= 0 && msgSlot < STEAM_CONTROLLER_MAX_COUNT && m_bOSXSteamSlotActionSetOverride[msgSlot] )
+				? m_eOSXSteamSlotActionSet[msgSlot]
+				: m_eOSXSteamDefaultActionSet;
+			ControllerActionSetHandle_t desiredHandle = FindActionSetHandle( desired );
+			if ( !desiredHandle )
+				continue;
+			ControllerActionSetHandle_t curSet = steamapicontext->SteamController()->GetCurrentActionSet( nControllerHandles[j] );
+			if ( curSet != desiredHandle )
+			{
+				if ( curSet != 0 || now - m_flLastOSXSteamActionSetRetry >= 0.25 )
+				{
+					steamapicontext->SteamController()->ActivateActionSet( nControllerHandles[j], desiredHandle );
+					if ( curSet == 0 )
+						retriedZeroActionSet = true;
+				}
+			}
+		}
+		if ( retriedZeroActionSet )
+			m_flLastOSXSteamActionSetRetry = now;
+
 		bool steamHasInput[STEAM_CONTROLLER_MAX_COUNT] = {};
 		ControllerDigitalActionData_t menuData[ARRAYSIZE( g_DigitalMenuActions )][STEAM_CONTROLLER_MAX_COUNT] = {};
 
@@ -595,18 +635,46 @@ void CInputSystem::PollSteamControllers( void )
 				if ( prevActive >= 0 )
 					TriggerSteamInputVibrationForIndex( prevActive, 0.0f, 0.0f );
 				ClearOSXSteamMenuButtons( 0 );
+				if ( m_nActiveSingleSteamSlot >= 0 && m_nActiveSingleSteamSlot < STEAM_CONTROLLER_MAX_COUNT )
+				{
+					m_bSteamMenuSyncPending[m_nActiveSingleSteamSlot] = false;
+					m_nSteamMenuWaitRelease[m_nActiveSingleSteamSlot] = 0;
+				}
+			}
+		}
+
+		for ( uint32 j = 0; j < steamCount; ++j )
+		{
+			if ( !splitScreen && (int)j != m_nActiveSingleSteamSlot )
+				continue;
+			if ( m_bSteamMenuSyncPending[j] )
+			{
+				m_bSteamMenuSyncPending[j] = false;
+				m_nSteamMenuWaitRelease[j] = 0;
+				for ( int i = 0; i != ARRAYSIZE( g_DigitalMenuActions ); ++i )
+				{
+					if ( menuData[i][j].bActive && menuData[i][j].bState )
+						m_nSteamMenuWaitRelease[j] |= ( 1u << i );
+				}
 			}
 		}
 
 		for ( int i = 0; i != ARRAYSIZE( g_DigitalMenuActions ); ++i )
 		{
 			SDigitalMenuAction &action = g_DigitalMenuActions[i];
+			const uint32 actionBit = 1u << i;
 			for ( uint32 j = 0; j < steamCount; ++j )
 			{
 				if ( !splitScreen && (int)j != m_nActiveSingleSteamSlot )
 					continue;
 				int msgSlot = splitScreen ? (int)j : 0;
 				const ControllerDigitalActionData_t &data = menuData[i][j];
+				if ( m_nSteamMenuWaitRelease[j] & actionBit )
+				{
+					if ( !data.bActive || !data.bState )
+						m_nSteamMenuWaitRelease[j] &= ~actionBit;
+					continue;
+				}
 				if ( data.bActive && data.bState != action.bState[msgSlot] )
 				{
 					action.bState[msgSlot] = data.bState;
@@ -688,6 +756,8 @@ void CInputSystem::PollSteamControllers( void )
 			ClearOSXSteamMenuButtons( 0 );
 			m_nActiveSingleSteamSlot = -1;
 		}
+		Q_memset( m_bSteamMenuSyncPending, 0, sizeof( m_bSteamMenuSyncPending ) );
+		Q_memset( m_nSteamMenuWaitRelease, 0, sizeof( m_nSteamMenuWaitRelease ) );
 	}
 	SyncOSXControllerTypes();
 #endif
@@ -803,26 +873,62 @@ bool CInputSystem::InitializeSteamControllers()
 
 ControllerActionSetHandle_t CInputSystem::GetActionSetHandle( GameActionSet_t eActionSet )
 {
-	return g_GameActionSets[eActionSet].handle;
+	return FindActionSetHandle( eActionSet );
 }
 
 void CInputSystem::ActivateSteamControllerActionSetForSlot( uint64 nSlot, GameActionSet_t eActionSet )
 {
+#if defined( PLATFORM_OSX ) && defined( PLATFORM_64BITS )
+	if ( nSlot == STEAM_CONTROLLER_HANDLE_ALL_CONTROLLERS )
+	{
+		m_eOSXSteamDefaultActionSet = eActionSet;
+		Q_memset( m_bOSXSteamSlotActionSetOverride, 0, sizeof( m_bOSXSteamSlotActionSetOverride ) );
+	}
+	else if ( nSlot < STEAM_CONTROLLER_MAX_COUNT )
+	{
+		if ( eActionSet == m_eOSXSteamDefaultActionSet )
+		{
+			m_bOSXSteamSlotActionSetOverride[nSlot] = false;
+		}
+		else
+		{
+			m_eOSXSteamSlotActionSet[nSlot] = eActionSet;
+			m_bOSXSteamSlotActionSetOverride[nSlot] = true;
+		}
+	}
+#endif
 	if ( steamapicontext && steamapicontext->SteamController() )
 	{
+		ControllerActionSetHandle_t actionSetHandle = FindActionSetHandle( eActionSet );
+#if defined( PLATFORM_OSX ) && defined( PLATFORM_64BITS )
+		if ( !actionSetHandle )
+		{
+			InitDigitalMenuActions();
+			actionSetHandle = FindActionSetHandle( eActionSet );
+		}
+#endif
+		if ( !actionSetHandle )
+			return;
 		if ( nSlot == STEAM_CONTROLLER_HANDLE_ALL_CONTROLLERS )
 		{
-			steamapicontext->SteamController()->ActivateActionSet( STEAM_CONTROLLER_HANDLE_ALL_CONTROLLERS, g_GameActionSets[eActionSet].handle );
+			steamapicontext->SteamController()->ActivateActionSet( STEAM_CONTROLLER_HANDLE_ALL_CONTROLLERS, actionSetHandle );
 		}
 		else
 		{
 			uint64 nControllerHandles[STEAM_CONTROLLER_MAX_COUNT];
 			int unNumConnected = steamapicontext->SteamController()->GetConnectedControllers( nControllerHandles );
-
+#if defined( PLATFORM_OSX ) && defined( PLATFORM_64BITS )
+			int nResolved = ResolveOSXSteamSlot( (int)nSlot );
+			if ( nResolved >= 0 && nResolved < unNumConnected )
+			{
+				steamapicontext->SteamController()->ActivateActionSet( nControllerHandles[nResolved], actionSetHandle );
+			}
+#else
 			if( nSlot < unNumConnected )
 			{
-				steamapicontext->SteamController()->ActivateActionSet( nControllerHandles[nSlot], g_GameActionSets[eActionSet].handle );
+				steamapicontext->SteamController()->ActivateActionSet( nControllerHandles[nSlot], actionSetHandle );
 			}
+#endif
 		}
 	}
 }

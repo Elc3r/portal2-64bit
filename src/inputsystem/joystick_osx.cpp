@@ -157,6 +157,8 @@ void CInputSystem::OnOSXGamepadMappingChanged()
 			ClearJoystickSlotState( info.m_nMappedSlot );
 			StopOSXGamepadRumble( info.m_GamepadHaptics );
 			info.m_nMappedSlot = targetSlot;
+			info.m_bSyncButtonsOnNextPoll = true;
+			info.m_nWaitReleaseMask = 0;
 		}
 		else if ( !splitScreen && i != m_nActiveSingleSlot )
 		{
@@ -164,8 +166,35 @@ void CInputSystem::OnOSXGamepadMappingChanged()
 			StopOSXGamepadRumble( info.m_GamepadHaptics );
 		}
 	}
-	for ( int i = 0; i < STEAM_CONTROLLER_MAX_COUNT; ++i )
-		ClearOSXSteamMenuButtons( i );
+	if ( splitScreen )
+	{
+		if ( m_nActiveSingleSteamSlot != 0 )
+			ClearOSXSteamMenuButtons( 0 );
+		for ( int i = 1; i < STEAM_CONTROLLER_MAX_COUNT; ++i )
+			ClearOSXSteamMenuButtons( i );
+		for ( int i = 0; i < STEAM_CONTROLLER_MAX_COUNT; ++i )
+		{
+			if ( i != 0 || m_nActiveSingleSteamSlot != 0 )
+			{
+				m_bSteamMenuSyncPending[i] = true;
+				m_nSteamMenuWaitRelease[i] = 0;
+			}
+		}
+	}
+	else
+	{
+		for ( int i = 1; i < STEAM_CONTROLLER_MAX_COUNT; ++i )
+			ClearOSXSteamMenuButtons( i );
+		if ( m_nActiveSingleSteamSlot != 0 )
+		{
+			ClearOSXSteamMenuButtons( 0 );
+			if ( m_nActiveSingleSteamSlot >= 0 && m_nActiveSingleSteamSlot < STEAM_CONTROLLER_MAX_COUNT )
+			{
+				m_bSteamMenuSyncPending[m_nActiveSingleSteamSlot] = true;
+				m_nSteamMenuWaitRelease[m_nActiveSingleSteamSlot] = 0;
+			}
+		}
+	}
 	for ( uint32 i = 0; i < m_unNumConnected && i < STEAM_CONTROLLER_MAX_COUNT; ++i )
 		TriggerSteamInputVibrationForIndex( i, 0.0f, 0.0f );
 	SyncOSXControllerTypes();
@@ -1021,6 +1050,8 @@ void CInputSystem::PollOSXGamepad( int slot, int msgSlot, const OSXGamepadState 
 	{
 		ClearJoystickSlotState( info.m_nMappedSlot );
 		info.m_nMappedSlot = msgSlot;
+		info.m_bSyncButtonsOnNextPoll = true;
+		info.m_nWaitReleaseMask = 0;
 		SyncOSXControllerTypes();
 	}
 
@@ -1030,8 +1061,26 @@ void CInputSystem::PollOSXGamepad( int slot, int msgSlot, const OSXGamepadState 
 	else
 		ReadOSXGamepad( info.m_Gamepad, pad );
 	InputState_t &state = m_InputState[m_bIsPolling];
+	const bool syncButtons = info.m_bSyncButtonsOnNextPoll;
+	info.m_bSyncButtonsOnNextPoll = false;
+	int buttonBit = 0;
 	auto button = [&]( ButtonCode_t code, bool down )
 	{
+		const unsigned int bit = 1u << buttonBit++;
+		if ( syncButtons )
+		{
+			if ( down )
+				info.m_nWaitReleaseMask |= bit;
+			else
+				info.m_nWaitReleaseMask &= ~bit;
+			return;
+		}
+		if ( info.m_nWaitReleaseMask & bit )
+		{
+			if ( !down )
+				info.m_nWaitReleaseMask &= ~bit;
+			return;
+		}
 		if ( down != state.m_ButtonState.IsBitSet( code ) )
 			JoystickButtonEvent( code, down ? MAX_BUTTONSAMPLE : 0 );
 	};
@@ -1132,7 +1181,11 @@ void CInputSystem::PollJoystick( void )
 				StopOSXGamepadRumble( m_pJoystickInfo[prevActive].m_GamepadHaptics );
 			ClearJoystickSlotState( 0 );
 			if ( m_nActiveSingleSlot >= 0 && m_nActiveSingleSlot < MAX_JOYSTICKS )
+			{
 				m_pJoystickInfo[m_nActiveSingleSlot].m_nMappedSlot = 0;
+				m_pJoystickInfo[m_nActiveSingleSlot].m_bSyncButtonsOnNextPoll = false;
+				m_pJoystickInfo[m_nActiveSingleSlot].m_nWaitReleaseMask = 0;
+			}
 			SyncOSXControllerTypes();
 		}
 	}
