@@ -835,9 +835,16 @@ int CrawlStack_StackWalk64( CONTEXT *pExceptionContext, void **pReturnAddressesO
 	memcpy( &currentContext, pExceptionContext, sizeof( CONTEXT ) );
 
 	STACKFRAME64 sfFrame = { 0 }; //memset(&sfFrame, 0x0, sizeof(sfFrame));
-	sfFrame.AddrPC.Mode = sfFrame.AddrFrame.Mode = AddrModeFlat;
-	sfFrame.AddrPC.Offset = currentContext.Eip;	
+	sfFrame.AddrPC.Mode = sfFrame.AddrFrame.Mode = sfFrame.AddrStack.Mode = AddrModeFlat;
+#if defined( _WIN64 )
+	sfFrame.AddrPC.Offset = currentContext.Rip;
+	sfFrame.AddrFrame.Offset = currentContext.Rbp;
+	sfFrame.AddrStack.Offset = currentContext.Rsp;
+#else
+	sfFrame.AddrPC.Offset = currentContext.Eip;
 	sfFrame.AddrFrame.Offset = currentContext.Ebp;
+	sfFrame.AddrStack.Offset = currentContext.Esp;
+#endif
 
 	HANDLE hThread = GetCurrentThread();
 

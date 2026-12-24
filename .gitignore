@@ -38,3 +38,15 @@
 
 # Python build helpers
 /src/devtools/__pycache__/
+
+# Generated Windows x64 projects and build intermediates.
+*_win64*.vcxproj
+*_win64*.vcxproj.filters
+/src/portal2_win64.sln
+/src/**/Release/x64/
+/src/**/Debug/x64/
+*.vpc.sentinel
+/src/tier0/ValveETWProviderEvents.h
+/src/tier0/ValveETWProviderEvents.rc
+/src/tier0/ValveETWProviderEventsTEMP.BIN
+/src/tier0/ValveETWProviderEvents_MSG*.bin

@@ -50,6 +50,9 @@
 
 #ifndef _PS3
 #include <memory.h>
+#if defined( _WIN32 ) && !defined( _X360 )
+#include <memory>
+#endif
 #endif
 #include "tier0/threadtools.h"
 #include "tier0/dynfunction.h"

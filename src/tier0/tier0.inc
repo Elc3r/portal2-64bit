@@ -47,7 +47,7 @@ $Project
 		}
 		$File	"tier0_strtools.cpp"			
 		$File	"miniprofiler.cpp"			
-		$File	"platform.cpp" [$WIN32||$X360||$PS3]
+		$File	"platform.cpp" [$WIN32||$WIN64||$X360||$PS3]
 		$File   "platform_posix.cpp" [$POSIX]
 		$File   "platform_independent.cpp"
 		$File	"platwindow.cpp"
@@ -79,7 +79,7 @@ $Project
 
 		$Folder	"dlmalloc"
 		{
-			$File	"dlmalloc\malloc.cpp"	[$WIN32||$X360||$PS3]
+			$File	"dlmalloc\malloc.cpp"	[$WIN32||$WIN64||$X360||$PS3]
 			{
 				$Configuration
 				{

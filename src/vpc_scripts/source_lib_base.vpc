@@ -8,10 +8,10 @@ $Macro LIBPUBLIC	"$SRCDIR\lib\public$PLATSUBDIR"
 $Macro LIBCOMMON	"$SRCDIR\lib\common$PLATSUBDIR"
 
 
-$MacroRequired		"OUTLIBDIR" "$SRCDIR\lib\public" [$WIN32||$X360]
+$MacroRequired		"OUTLIBDIR" "$SRCDIR\lib\public" [$WIN32||$WIN64||$X360]
 $MacroRequired		"OUTLIBDIR" "$SRCDIR\lib\public\$PLATFORM" [$POSIX]
 
-$MacroRequired		"OUTLIBCOMMONDIR" "$SRCDIR\lib\common" [$WIN32||$X360]
+$MacroRequired		"OUTLIBCOMMONDIR" "$SRCDIR\lib\common" [$WIN32||$WIN64||$X360]
 $MacroRequired		"OUTLIBCOMMONDIR" "$SRCDIR\lib\common\$PLATFORM" [$POSIX]
 
 $include "$SRCDIR\vpc_scripts\source_lib_posix_base.vpc"	[$POSIX]

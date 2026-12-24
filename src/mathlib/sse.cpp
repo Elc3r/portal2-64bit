@@ -95,7 +95,7 @@ float FASTCALL _SSE_VectorNormalize (Vector& vec)
 #endif
 
 	float *v = &vec[0];
-#ifdef _WIN32
+#if defined( _WIN32 ) && !defined( _WIN64 )
 	float *r = &result[0];
 #endif
 
@@ -104,7 +104,7 @@ float FASTCALL _SSE_VectorNormalize (Vector& vec)
 	// be much of a performance win, considering you will very likely miss 3 branch predicts in a row.
 	if ( v[0] || v[1] || v[2] )
 	{
-#ifdef _WIN32
+#if defined( _WIN32 ) && !defined( _WIN64 )
 	_asm
 		{
 			mov			eax, v
@@ -129,7 +129,7 @@ float FASTCALL _SSE_VectorNormalize (Vector& vec)
 			mulps		xmm4, xmm1			// r4 = vx * 1/radius, vy * 1/radius, vz * 1/radius, X
 			movaps		[edx], xmm4			// v = vx * 1/radius, vy * 1/radius, vz * 1/radius, X
 		}
-#elif POSIX
+#elif defined( POSIX ) || defined( _WIN64 )
 		// Vector has only three floats. Build the register without reading a
 		// fourth element, and let the compiler track every SIMD register.
 		__m128 vector = _mm_set_ps( 0.0f, v[2], v[1], v[0] );
@@ -154,7 +154,7 @@ float FASTCALL _SSE_VectorNormalize (Vector& vec)
 }
 
 
-#ifdef _WIN32
+#if defined( _WIN32 ) && !defined( _WIN64 )
 void FastSinCos( float x, float* s, float* c )  // any x
 {
 	float t4, t8, t12;
@@ -328,6 +328,14 @@ void FastSinCos( float x, float* s, float* c )  // any x
 #endif
 
 
+#ifdef _WIN64
+void FastSinCos( float x, float *s, float *c )
+{
+	*s = sinf( x );
+	*c = cosf( x );
+}
+#endif
+
 #ifdef POSIX
 void FastSinCos( float x, float *s, float *c )
 {
@@ -377,7 +385,7 @@ typedef __m64 v2si;   // vector of 2 int (mmx)
 
 float FastCos( float x )  
 {
-#if defined( __aarch64__ )
+#if defined( __aarch64__ ) || defined( _WIN64 )
 	// The POSIX approximation below requires MMX integer operations.
 	return cosf( x );
 #elif defined( _WIN32 )
@@ -536,7 +544,7 @@ void VectorTransformSSE(const float *in1, const matrix3x4_t& in2, float *out1)
 	Assert( s_bMathlibInitialized );
 	Assert( in1 != out1 );
 
-#ifdef _WIN32
+#if defined( _WIN32 ) && !defined( _WIN64 )
 	__asm
 	{
 		mov eax, in1;
@@ -590,7 +598,7 @@ void VectorRotateSSE( const float *in1, const matrix3x4_t& in2, float *out1 )
 	Assert( s_bMathlibInitialized );
 	Assert( in1 != out1 );
 
-#ifdef _WIN32
+#if defined( _WIN32 ) && !defined( _WIN64 )
 	__asm
 	{
 		mov eax, in1;
@@ -636,7 +644,7 @@ void VectorRotateSSE( const float *in1, const matrix3x4_t& in2, float *out1 )
 #endif
 }
 
-#ifdef _WIN32
+#if defined( _WIN32 ) && !defined( _WIN64 )
 void _declspec(naked) _SSE_VectorMA( const float *start, float scale, const float *direction, float *dest )
 {
 	// FIXME: This don't work!! It will overwrite memory in the write to dest
@@ -667,7 +675,7 @@ void _declspec(naked) _SSE_VectorMA( const float *start, float scale, const floa
 }
 #endif
 
-#ifdef _WIN32
+#if defined( _WIN32 ) && !defined( _WIN64 )
 #ifdef PFN_VECTORMA
 void _declspec(naked) __cdecl _SSE_VectorMA( const Vector &start, float scale, const Vector &direction, Vector &dest )
 {

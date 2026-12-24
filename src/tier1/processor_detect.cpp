@@ -9,6 +9,10 @@
 #if defined( POSIX )
 #else // POSIX
 
+#if defined( _M_X64 )
+#include <intrin.h>
+#endif
+
 // NOTE: This has to be the last file included!
 #include "tier0/memdbgon.h"
 
@@ -19,6 +23,28 @@ bool CheckMMXTechnology(void) { return false; }
 bool CheckSSETechnology(void) { return false; }
 bool CheckSSE2Technology(void) { return false; }
 bool Check3DNowTechnology(void) { return false; }
+
+#elif defined( _M_X64 )
+
+// Windows x64 preserves SSE state and requires SSE2. CPUID intrinsics avoid
+// the x86 inline assembly used by the legacy detection path below.
+static bool CheckCpuFeatureEDX( int leaf, unsigned int mask )
+{
+    int registers[4];
+    __cpuid( registers, leaf );
+    return ( static_cast<unsigned int>( registers[3] ) & mask ) != 0;
+}
+
+bool CheckMMXTechnology(void) { return CheckCpuFeatureEDX( 1, 1u << 23 ); }
+bool CheckSSETechnology(void) { return CheckCpuFeatureEDX( 1, 1u << 25 ); }
+bool CheckSSE2Technology(void) { return CheckCpuFeatureEDX( 1, 1u << 26 ); }
+bool Check3DNowTechnology(void)
+{
+    int registers[4];
+    __cpuid( registers, static_cast<int>( 0x80000000u ) );
+    return static_cast<unsigned int>( registers[0] ) >= 0x80000001u &&
+        CheckCpuFeatureEDX( static_cast<int>( 0x80000001u ), 1u << 31 );
+}
 
 #elif defined( _WIN32 ) && !defined( _X360 )
 
