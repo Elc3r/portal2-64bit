@@ -369,7 +369,11 @@ extern "C" void __cxa_pure_virtual() { VPurecallHandler(); }
 #include <stdio.h>
 #include "memdbgoff.h"
 
-#ifdef _WIN32
+#if defined( _WIN64 ) && _MSC_VER >= 1900
+#define MEMOVERRIDE_UCRT_X64
+#include <errno.h>
+#include <malloc.h>
+#elif defined( _WIN32 )
 // ARG: crtdbg is necessary for certain definitions below,
 // but it also redefines malloc as a macro in release.
 // To disable this, we gotta define _DEBUG before including it.. BLEAH!
@@ -418,6 +422,77 @@ inline void *ReallocUnattributed( void *pMem, size_t nSize )
 // Standard functions in the CRT that we're going to override to call our allocator
 //-----------------------------------------------------------------------------
 #if defined(_WIN32) && !defined(_STATIC_LINKED)
+#ifdef MEMOVERRIDE_UCRT_X64
+// Static UCRT malloc/free/realloc/calloc wrappers call these entry points.
+// Its aligned and recalloc helpers also use _msize_base and _expand.
+// Never pass tier0 blocks to HeapSize or HeapReAlloc.
+static void *AllocationTooLarge()
+{
+	errno = ENOMEM;
+	return NULL;
+}
+
+extern "C" void *__cdecl _malloc_base( size_t size )
+{
+	if ( size > _HEAP_MAXREQ )
+		return AllocationTooLarge();
+	return AllocUnattributed( size ? size : 1 );
+}
+
+extern "C" void __cdecl _free_base( void *block )
+{
+	if ( block )
+		g_pMemAlloc->Free( block );
+}
+
+extern "C" void *__cdecl _realloc_base( void *block, size_t size )
+{
+	if ( !block )
+		return _malloc_base( size );
+	if ( !size )
+	{
+		_free_base( block );
+		return NULL;
+	}
+	if ( size > _HEAP_MAXREQ )
+		return AllocationTooLarge();
+	return ReallocUnattributed( block, size );
+}
+
+extern "C" void *__cdecl _calloc_base( size_t count, size_t size )
+{
+	if ( count && size > _HEAP_MAXREQ / count )
+		return AllocationTooLarge();
+	void *block = _malloc_base( count * size );
+	if ( block )
+		memset( block, 0, count * size );
+	return block;
+}
+
+// _msize shares a UCRT object file with _msize_base.
+extern "C" size_t __cdecl _msize_base( void *block ) noexcept
+{
+	if ( block )
+		return g_pMemAlloc->GetSize( block );
+	errno = EINVAL;
+	return (size_t)-1;
+}
+
+extern "C" size_t __cdecl _msize( void *block )
+{
+	return _msize_base( block );
+}
+
+extern "C" void *__cdecl _expand( void *block, size_t size )
+{
+	// IMemAlloc cannot grow in place. UCRT aligned realloc falls back
+	// to allocating and copying when this fails.
+	if ( block && size <= _msize_base( block ) )
+		return block;
+	errno = block ? ENOMEM : EINVAL;
+	return NULL;
+}
+#else
 // this magic only works under win32
 // under linux this malloc() overrides the libc malloc() and so we
 // end up in a recursion (as MemAlloc_Alloc() calls malloc)
@@ -669,6 +744,7 @@ extern "C"
 #endif
 
 }
+#endif // MEMOVERRIDE_UCRT_X64
 #endif
 
 
@@ -722,6 +798,7 @@ void __cdecl operator delete[] ( void *pMem )
 // NOTE: These have to be here for release + debug builds in case we
 // link to a debug static lib!!!
 //-----------------------------------------------------------------------------
+#ifndef MEMOVERRIDE_UCRT_X64
 #ifndef _STATIC_LINKED
 #ifdef _WIN32
 
@@ -1725,6 +1802,8 @@ namespace _NATIVE_STARTUP_NAMESPACE
 #pragma warning(pop)
 
 #endif // _MSC_VER >= 1400
+
+#endif // !MEMOVERRIDE_UCRT_X64
 
 #endif // !STEAM && !NO_MALLOC_OVERRIDE
 

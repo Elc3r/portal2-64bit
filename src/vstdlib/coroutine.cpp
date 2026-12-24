@@ -75,7 +75,13 @@ static const int k_cubMaxCoroutineStackSize = (32 * 1024);
 
 
 #ifdef _WIN64
-extern "C" byte *GetStackPtr64();
+#include <intrin.h>
+// The call pushes one return address below the caller's RSP. Inlining
+// would instead locate the return address of the enclosing function.
+static __declspec(noinline) byte *GetStackPtr64()
+{
+	return (byte *)_AddressOfReturnAddress() + sizeof( void * );
+}
 #define GetStackPtr( pStackPtr)		byte *pStackPtr = GetStackPtr64();
 #else
 #ifdef WIN32
