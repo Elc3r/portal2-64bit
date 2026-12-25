@@ -423,6 +423,10 @@ inline void *ReallocUnattributed( void *pMem, size_t nSize )
 //-----------------------------------------------------------------------------
 #if defined(_WIN32) && !defined(_STATIC_LINKED)
 #ifdef MEMOVERRIDE_UCRT_X64
+// Debug UCRT allocates its debug headers directly with HeapAlloc, then frees
+// them through _free_base. Redirecting only the base functions mixes heaps.
+// Keep its C heap intact; the C++ operators below still use tier0.
+#ifndef _DEBUG
 // Static UCRT malloc/free/realloc/calloc wrappers call these entry points.
 // Its aligned and recalloc helpers also use _msize_base and _expand.
 // Never pass tier0 blocks to HeapSize or HeapReAlloc.
@@ -483,7 +487,7 @@ extern "C" size_t __cdecl _msize( void *block )
 	return _msize_base( block );
 }
 
-extern "C" void *__cdecl _expand( void *block, size_t size )
+extern "C" void *__cdecl _expand_base( void *block, size_t size )
 {
 	// IMemAlloc cannot grow in place. UCRT aligned realloc falls back
 	// to allocating and copying when this fails.
@@ -492,6 +496,11 @@ extern "C" void *__cdecl _expand( void *block, size_t size )
 	errno = block ? ENOMEM : EINVAL;
 	return NULL;
 }
+extern "C" void *__cdecl _expand( void *block, size_t size )
+{
+	return _expand_base( block, size );
+}
+#endif // !_DEBUG
 #else
 // this magic only works under win32
 // under linux this malloc() overrides the libc malloc() and so we

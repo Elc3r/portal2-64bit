@@ -243,10 +243,23 @@ char * StackDescribe( void * const *ppAddresses, int nMaxAddresses )
 // eventually when we write our own allocator, we can kill this
 struct CrtDbgMemHeader_t
 {
+#if defined( _WIN64 ) && _MSC_VER >= 1900
+	// UCRT's x64 debug header (two pointers, file/line, block type,
+	// size, request number, and four guard bytes).
+	void *m_pNext;
+	void *m_pPrevious;
+	const char *m_pFileName;
+	int m_nLineNumber;
+	int m_nBlockUse;
+	size_t m_nDataSize;
+	long m_nRequestNumber;
+	unsigned char m_Gap[4];
+#else
 	unsigned char m_Reserved[8];
 	const char *m_pFileName;
 	int			m_nLineNumber;
 	unsigned char m_Reserved2[16];
+#endif
 };
 
 struct Sentinal_t
@@ -294,9 +307,9 @@ struct DbgMemHeader_t
 	size_t nLogicalSize;
 #if defined( USE_STACK_TRACES )
 	unsigned int nStatIndex;
-	byte reserved[16 - (sizeof(unsigned int) * 2)];	// MS allocator always returns mem aligned on 16 bytes, which some of our code depends on
+	byte reserved[16 - sizeof(size_t) - sizeof(unsigned int)];	// Keep the header aligned on 16 bytes.
 #else
-	byte reserved[16 - sizeof(unsigned int)]; // MS allocator always returns mem aligned on 16 bytes, which some of our code depends on
+	byte reserved[16 - sizeof(size_t)]; // Keep the header aligned on 16 bytes.
 #endif
 	Sentinal_t sentinal;
 };
@@ -1449,6 +1462,9 @@ const char *CDbgMemAlloc::FindOrCreateFilename( const char *pFileName )
 //-----------------------------------------------------------------------------
 CDbgMemAlloc::MemInfo_t &CDbgMemAlloc::FindOrCreateEntry( const char *pFileName, int line )
 {
+	// External trackers may pass module-owned or temporary labels. The map
+	// compares their contents, so retain an allocator-owned copy for its lifetime.
+	pFileName = FindOrCreateFilename( pFileName );
 	// Oh how I love crazy STL. retval.first == the StatMapIter_t in the std::pair
 	// retval.first->second == the MemInfo_t that's part of the StatMapIter_t 
 	std::pair<StatMapIter_FileLine_t, bool> retval;

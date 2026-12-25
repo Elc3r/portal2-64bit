@@ -47,7 +47,7 @@ Tools Command Prompt for VS 2019.
 src\devtools\test_vstdlib_win64.cmd
 ```
 
-The test loads the published `vstdlib.dll` and checks its `CreateInterface`
+The test loads the selected configuration's `vstdlib.dll` and checks its `CreateInterface`
 export. The executable links the same `memoverride.obj` as the DLL and
 exchanges allocations with `tier0.dll` in both directions. It checks size
 queries, zeroing, overflow rejection, reallocations, 64-byte alignment,
@@ -61,5 +61,48 @@ The legacy CRT debug hooks are excluded on modern MSVC x64.
 
 The build also uses pointer-sized process affinity masks and a non-inlined
 return-address intrinsic to capture the caller's stack pointer. Coroutine
-switching, thread scheduling, Debug builds, other engine targets, external
+switching, thread scheduling, other engine targets, external
 x64 dependencies, game startup, and gameplay remain unverified.
+
+## Debug x64 checkpoint
+
+All five core targets compile and link with `-Configuration Debug`.
+Debug compatibility changes include the standard `<typeinfo>` header,
+Windows stack capture using unwind metadata rather than x86 EBP assembly,
+the UCRT x64 debug header layout, and size-dependent allocator header padding.
+
+```powershell
+& ./src/devtools/build_portal2_win64.ps1 -Configuration Debug -Rebuild
+```
+
+The smoke runner accepts `Debug` or `Release` (default). Run it from an x64
+Native Tools Command Prompt. It copies the matching configuration's DLLs
+beside the test executable to avoid loading stale DLLs from earlier tests.
+
+```bat
+src\devtools\test_vstdlib_win64.cmd Debug
+```
+
+The Debug smoke test passes, including allocation, stack capture,
+parent-stack copying/referencing, DLL loading, and `FreeLibrary(vstdlib)`.
+The previous statistics underflow during DLL unload came from borrowed
+external-tracking labels: `CMemoryStack` freed an owner string still used as
+a key in the allocator's ordered statistics map. `FindOrCreateEntry` now
+interns labels in allocator-owned storage. A regression check mutates a
+caller's tracking label before deallocation and confirms that statistics
+remain valid. Assertions remain enabled.
+
+Use `-Rebuild` when changing configurations because static libraries share
+their output directory. The test runner accepts `--build-only` as its second
+argument for running the executable under a debugger.
+
+Debug UCRT allocates debug blocks directly with `HeapAlloc` and frees them
+through `_free_base`; redirecting only its base functions to tier0 mixes
+heaps. Accordingly Debug keeps its C allocator intact, while overridden C++
+new/delete use tier0. Debug C allocations must be freed by their owning CRT;
+the Debug smoke test checks this separately from C++/tier0 block exchange.
+This differs from the Release allocator contract and still needs an engine
+cross-module ownership audit before a Debug game can be considered usable.
+
+The complete Release core build and its expanded allocator/stack smoke test
+were rerun successfully after these changes.

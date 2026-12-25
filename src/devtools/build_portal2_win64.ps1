@@ -1,6 +1,7 @@
 param(
     [string[]]$Targets = @('tier0', 'interfaces', 'tier1', 'mathlib', 'vstdlib'),
-    [ValidateSet('Debug', 'Release')][string]$Configuration = 'Release'
+    [ValidateSet('Debug', 'Release')][string]$Configuration = 'Release',
+    [switch]$Rebuild
 )
 
 $ErrorActionPreference = 'Stop'
@@ -27,7 +28,8 @@ try {
         if ($projects.Count -ne 1) { throw "Expected one generated project for $target; found $($projects.Count)." }
         $log = Join-Path $logRoot "$target.log"
         Write-Host "Building $target ($Configuration x64); log: $log"
-        & $msbuild $projects[0].FullName /t:Build "/p:Configuration=$Configuration" /p:Platform=x64 "/p:PlatformToolset=$toolset" "/p:WindowsTargetPlatformVersion=$($sdk.Name)" /p:TreatWarningAsError=false /m:4 /nologo /v:minimal *> $log
+        $buildTarget = if ($Rebuild) { '/t:Rebuild' } else { '/t:Build' }
+        & $msbuild $projects[0].FullName $buildTarget "/p:Configuration=$Configuration" /p:Platform=x64 "/p:PlatformToolset=$toolset" "/p:WindowsTargetPlatformVersion=$($sdk.Name)" /p:TreatWarningAsError=false /m:4 /nologo /v:minimal *> $log
         if ($LASTEXITCODE) {
             Get-Content $log | Select-String 'error [A-Z]+[0-9]+|fatal error' | Select-Object -First 20 | ForEach-Object { Write-Host $_ }
             throw "Build failed for $target. See $log"

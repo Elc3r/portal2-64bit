@@ -17,6 +17,9 @@
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
 #include <dbghelp.h>
+#if defined( _WIN64 )
+#include <intrin.h>
+#endif
 #endif
 
 #if defined( PLATFORM_X360 )
@@ -153,9 +156,18 @@ inline bool ValidStackAddress( void *pAddress, const void *pNoLessThan, const vo
 #pragma auto_inline( off )
 int GetCallStack_Fast( void **pReturnAddressesOut, int iArrayCount, int iSkipCount )
 {
+#if defined( _WIN64 )
+	if ( !pReturnAddressesOut || iArrayCount <= 0 || iSkipCount < 0 )
+		return 0;
+	// x64 unwind metadata replaces the x86 EBP chain (RBP is not a frame chain).
+	int count = CaptureStackBackTrace( static_cast<DWORD>( iSkipCount ) + 1,
+		static_cast<DWORD>( iArrayCount ), pReturnAddressesOut, NULL );
+	return AppendParentStackTrace( pReturnAddressesOut, iArrayCount, count );
+#endif
+
 	//Only tested in windows. This function won't work with frame pointer omission enabled. "vpc /nofpo" all projects
 #if (defined( TIER0_FPO_DISABLED ) || defined( _DEBUG )) &&\
-	(defined( WIN32 ) && !defined( _X360 ))
+	(defined( WIN32 ) && !defined( _WIN64 ) && !defined( _X360 ))
 	void *pStackCrawlEBP;
 	__asm
 	{
@@ -1449,7 +1461,7 @@ CStackTop_CopyParentStack::CStackTop_CopyParentStack( void * const *pParentStack
 #if defined( ENABLE_RUNTIME_STACK_TRANSLATION )
 	//miniature version of GetCallStack_Fast()
 #if (defined( TIER0_FPO_DISABLED ) || defined( _DEBUG )) &&\
-	(defined( WIN32 ) && !defined( _X360 ))
+	(defined( WIN32 ) && !defined( _WIN64 ) && !defined( _X360 ))
 	void *pStackCrawlEBP;
 	__asm
 	{
@@ -1458,6 +1470,9 @@ CStackTop_CopyParentStack::CStackTop_CopyParentStack( void * const *pParentStack
 	pStackCrawlEBP = *(void **)pStackCrawlEBP;
 	m_pReplaceAddress = *((void **)pStackCrawlEBP + 1);
 	m_pStackBase = (void *)((void **)pStackCrawlEBP + 1);
+#elif defined( _WIN64 )
+	m_pReplaceAddress = _ReturnAddress();
+	m_pStackBase = this;
 #else
 	m_pReplaceAddress = NULL;
 	m_pStackBase = this;
@@ -1507,7 +1522,7 @@ CStackTop_ReferenceParentStack::CStackTop_ReferenceParentStack( void * const *pP
 #if defined( ENABLE_RUNTIME_STACK_TRANSLATION )
 	//miniature version of GetCallStack_Fast()
 #if (defined( TIER0_FPO_DISABLED ) || defined( _DEBUG )) &&\
-	(defined( WIN32 ) && !defined( _X360 ))
+	(defined( WIN32 ) && !defined( _WIN64 ) && !defined( _X360 ))
 	void *pStackCrawlEBP;
 	__asm
 	{
@@ -1516,6 +1531,9 @@ CStackTop_ReferenceParentStack::CStackTop_ReferenceParentStack( void * const *pP
 	pStackCrawlEBP = *(void **)pStackCrawlEBP;
 	m_pReplaceAddress = *((void **)pStackCrawlEBP + 1);
 	m_pStackBase = (void *)((void **)pStackCrawlEBP + 1);
+#elif defined( _WIN64 )
+	m_pReplaceAddress = _ReturnAddress();
+	m_pStackBase = this;
 #else
 	m_pReplaceAddress = NULL;
 	m_pStackBase = this;
