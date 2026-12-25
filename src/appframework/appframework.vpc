@@ -33,9 +33,9 @@ $Project "appframework"
 	{
 		$File	"appsystemgroup.cpp"
 		$File	"$SRCDIR\public\filesystem_init.cpp"
-		$File	"vguimatsysapp.cpp"	[$WIN32]
-		$File	"matsysapp.cpp"		[$WIN32]
-		$File	"winapp.cpp"		[$WIN32]
+		$File	"vguimatsysapp.cpp"	[$WIN32||$WIN64]
+		$File	"matsysapp.cpp"		[$WIN32||$WIN64]
+		$File	"winapp.cpp"		[$WIN32||$WIN64]
 		$File	"posixapp.cpp"		[$POSIX]
 		$File	"sdlmgr.cpp"		[($WIN32 && $GL) || $LINUXALL]
 		$File	"cocoamgr.mm"		[$OSXALL]

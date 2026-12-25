@@ -18,7 +18,7 @@ $Configuration
 	}
 	$Linker [!$PS3]
 	{
-		$AdditionalDependencies			"$BASE Winmm.lib" [$WIN32]
+		$AdditionalDependencies			"$BASE Winmm.lib" [$WIN32||$WIN64]
 		$SystemLibraries                "iconv" [$OSXALL]
 		$SystemFrameworks 				"Carbon;ForceFeedback;IOKit;Cocoa;GameController;CoreHaptics"
 		$GCC_ExtraLinkerFlags           "-L$SRCDIR/thirdparty/sdl/build/.libs" [$LINUXALL]

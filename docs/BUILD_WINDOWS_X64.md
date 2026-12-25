@@ -2,13 +2,17 @@
 
 This branch does not yet produce a playable Windows build. The current
 checkpoint builds `tier0`, `interfaces`, `tier1`, `mathlib`, `vstdlib`, `tier2`,
-`vpklib`, `filesystem_stdio`, `tier3`, and `appframework` as AMD64 Release.
+`vpklib`, `filesystem_stdio`, `tier3`, `appframework`, `inputsystem`, `launcher`,
+and the bootstrap `launcher_main` executable as AMD64 Release.
 The original five core targets have also been tested in Debug.
 
 ## Reproduce
 
 From the repository root, with Visual Studio 2019 C++ Build Tools, a Windows
 SDK, and the `src/lib` submodule populated:
+
+Input and launcher also require a compatible local Steam API dependency;
+see the setup command in the input/launcher checkpoint below.
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File src/devtools/build_portal2_win64.ps1
@@ -132,3 +136,37 @@ DLL, connects and initializes it, writes and reads 1-, 3-, and 32769-byte
 files, checks unbuffered EOF and seeking, and shuts down and unloads the DLL.
 It uses and removes a uniquely named file in the Windows temporary directory.
 VPK/archive mounting, async I/O, and game startup remain unverified.
+
+## Input and launcher checkpoint
+
+`inputsystem.dll`, `launcher.dll`, and `game/portal2_win64.exe` now build in
+Release x64. Appframework includes the existing Windows application/window
+sources. The bootstrap loads `bin/x64/launcher.dll` rather than the x86 DLL.
+
+Prepare an import library from an existing, licensed local AMD64 Steam DLL:
+
+```powershell
+& ./src/devtools/setup_steam_api_win64.ps1 -SteamApi 'C:\path\to\steam_api64.dll'
+```
+
+This inspects the PE architecture and required legacy exports, generates
+`src/lib/public/x64/steam_api.lib`, and copies the DLL to `game/bin/x64/`.
+It does not download the DLL. The tested local source was SteamVR's media
+player installation, `steamvr_media_player_Data/Plugins/steam_api64.dll`.
+Other DLL versions may not provide the legacy API. Export matching alone
+does not validate Steam interface or controller compatibility.
+
+After the default Release build, run in an x64 Native Tools Command Prompt:
+
+```bat
+src\devtools\test_inputsystem_win64.cmd
+src\devtools\test_launcher_win64.cmd
+```
+
+The first test loads the real input and launcher DLLs, checks `LauncherMain`,
+initializes/shuts down input without attaching to a window, and checks button
+name conversion. The second runs the actual bootstrap in an isolated test
+directory against a test-only launcher entry point, verifying the x64 DLL
+path and argument forwarding. It does not start the engine or game. Keyboard
+and mouse events, controller hardware, Steam integration, full launcher
+startup, and Debug builds of these new targets remain unverified.

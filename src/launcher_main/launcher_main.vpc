@@ -11,6 +11,7 @@ $Macro OUTBINDIR	"$SRCDIR\..\game"
 // Renames will not work.
 $Macro OUTBINNAME	"default"
 $Macro OUTBINNAME	"portal2"		[$WIN32]
+$Macro OUTBINNAME "portal2_win64" [$WIN64]
 $Macro OUTBINNAME	"portal2_osx"	[$OSXALL]
 $Macro OUTBINNAME	"portal2_linux" [$LINUXALL]
 
@@ -93,6 +94,14 @@ $Configuration
 		// inherit and add
 		$CommandLine				"$BASE" \
 									"call $SRCDIR\vpc_scripts\valve_xbcp_wrapper.cmd $(TargetDir)$(TargetName).xex xE:\$VPCGAME$DEMOSUFFIX\default.xex" "\n"
+	}
+
+	// The x64 bootstrap executable belongs beside the game, not inside bin/x64.
+	$PostBuildEvent [$WIN64]
+	{
+		$CommandLine "copy /y $QUOTE$(TargetPath)$QUOTE $QUOTE$SRCDIR\..\game\$OUTBINNAME.exe$QUOTE" "\n" \
+		             "if ERRORLEVEL 1 exit /b 1" "\n" \
+		             "copy /y $QUOTE$(TargetDir)$(TargetName).pdb$QUOTE $QUOTE$SRCDIR\..\game\$OUTBINNAME.pdb$QUOTE"
 	}
 
 	$PostBuildEvent	[$WIN32]

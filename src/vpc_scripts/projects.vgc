@@ -542,7 +542,7 @@ $Project "ihvtest1"
 
 $Project "inputsystem"
 {
-	"inputsystem/inputsystem.vpc" [$WIN32 || $X360 || $POSIX || $PS3]
+	"inputsystem/inputsystem.vpc" [$WIN32||$WIN64 || $X360 || $POSIX || $PS3]
 }
 
 $Project "inputtest"
@@ -662,12 +662,12 @@ $Project "kvc"
 
 $Project "launcher"
 {
-	"launcher/launcher.vpc" [$WIN32||$X360||$PS3||$POSIX]
+	"launcher/launcher.vpc" [$WIN32||$WIN64||$X360||$PS3||$POSIX]
 }
 
 $Project "launcher_main"
 {
-	"launcher_main/launcher_main.vpc" [$WIN32||$X360||$PS3||$POSIX]
+	"launcher_main/launcher_main.vpc" [$WIN32||$WIN64||$X360||$PS3||$POSIX]
 }
 
 $Project "libmad"

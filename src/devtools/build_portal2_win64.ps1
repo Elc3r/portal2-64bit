@@ -1,11 +1,15 @@
 param(
-    [string[]]$Targets = @('tier0', 'interfaces', 'tier1', 'mathlib', 'vstdlib', 'tier2', 'vpklib', 'filesystem_stdio', 'tier3', 'appframework'),
+    [string[]]$Targets = @('tier0', 'interfaces', 'tier1', 'mathlib', 'vstdlib', 'tier2', 'vpklib', 'filesystem_stdio', 'tier3', 'appframework', 'inputsystem', 'launcher', 'launcher_main'),
     [ValidateSet('Debug', 'Release')][string]$Configuration = 'Release',
     [switch]$Rebuild
 )
 
 $ErrorActionPreference = 'Stop'
 $sourceRoot = Split-Path $PSScriptRoot -Parent
+if (@($Targets | Where-Object { $_ -in @('inputsystem', 'launcher') }).Count -and
+    !(Test-Path (Join-Path $sourceRoot 'lib\public\x64\steam_api.lib'))) {
+    throw 'Prepare the local Steam API dependency first with devtools/setup_steam_api_win64.ps1 -SteamApi <path to steam_api64.dll>.'
+}
 $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
 $vsRoot = & $vswhere -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
 if (!$vsRoot) { throw 'Visual Studio C++ Build Tools were not found.' }
