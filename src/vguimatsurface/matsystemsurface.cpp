@@ -4443,7 +4443,7 @@ IHTML *CMatSystemSurface::CreateHTMLWindow(vgui::IHTMLEvents *events,VPANEL cont
 	IE->Show(false);
 	_htmlWindows.AddToTail(IE);
 	return dynamic_cast<IHTML *>(IE);
-#elif defined(OSX) && defined(PLATFORM_64BITS)
+#elif (defined(OSX) || defined(WIN64)) && defined(PLATFORM_64BITS)
 	Warning("VGUIMATSURFACE: HTML unavailable; no compatible CEF runtime in this build\n");
 	return NULL;
 #else

@@ -28,6 +28,7 @@ $Configuration
 		$SystemLibraries                        "fontconfig;freetype;SDL2" [$LINUXALL]
 		$AdditionalDependencies			"$BASE vgui_surfacelib_360.lib"			[$X360]
 		$AdditionalDependencies			"$BASE vgui_surfacelib.lib nvtc.lib"	[$WIN32]
+		$AdditionalDependencies			"$BASE rpcrt4.lib"						[$WIN64]
 	}
 }
 
@@ -41,7 +42,7 @@ $Project "vguimatsurface"
 		$File	"$SRCDIR\public\filesystem_helpers.cpp"
 		$File	"input.cpp"
 		$File	"matsystemsurface.cpp"
-		$File	"memorybitmap.cpp"						[$WIN32]
+		$File	"memorybitmap.cpp"						[$WIN32||$WIN64]
 		$File	"$SRCDIR\vgui2\src\htmlwindow.cpp"		[$WIN32]
 		$File	"$SRCDIR\vgui2\src\chromehtmlwindow.cpp"	[!$PS3 && !$X360]
 		$File	"$SRCDIR\vgui2\src\vgui_key_translation.cpp"
@@ -53,7 +54,7 @@ $Project "vguimatsurface"
 		$File	"clip2d.h"
 		$File	"cursor.h"
 		$File	"input.h"
-		$File	"memorybitmap.h"						[$WIN32]
+		$File	"memorybitmap.h"						[$WIN32||$WIN64]
 		$File	"vguimatsurface.h"
 		$File	"matsystemsurface.h"
 		$File	"$SRCDIR\vgui2\src\vgui_key_translation.h"

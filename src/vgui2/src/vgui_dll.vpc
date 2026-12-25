@@ -21,7 +21,7 @@ $Configuration
 
 	$Linker [!$PS3]
 	{
-		$AdditionalDependencies			"$BASE Imm32.lib Shlwapi.lib odbc32.lib odbccp32.lib winmm.lib" [$WIN32]
+		$AdditionalDependencies			"$BASE Imm32.lib Shlwapi.lib odbc32.lib odbccp32.lib winmm.lib" [$WIN32||$WIN64]
 		$SystemLibraries				"iconv" [$OSXALL]
 		$SystemFrameworks				"Carbon;CoreGraphics" [$OSX64]
 		$SystemFrameworks				"Carbon" [!$OSX64]
@@ -42,14 +42,14 @@ $Project "vgui2"
 		$File	"$SRCDIR\public\filesystem_helpers.cpp"
 		$File	"$SRCDIR\public\filesystem_init.cpp"
 		$File	"htmlwindow.cpp"				[$WIN32]
-		$File	"inputwin32.cpp"				[$WIN32||$X360||$PS3||$LINUXALL]
+		$File	"inputwin32.cpp"				[$WIN32||$WIN64||$X360||$PS3||$LINUXALL]
 		$File	"inputosx.cpp" 					[$OSXALL]
 		$File	"memorybitmap.cpp"
 		$File	"memorybitmap.h"
 		$File	"messagelistener.cpp"
 		$File	"scheme.cpp"
-		$File	"Surface.cpp"					[$WIN32]
-		$File	"System.cpp"					[$WIN32||$X360||$PS3]
+		$File	"Surface.cpp"					[$WIN32||$WIN64]
+		$File	"System.cpp"					[$WIN32||$WIN64||$X360||$PS3]
 		$File	"system_posix.cpp" 				[$POSIX]
 		$File	"$SRCDIR\public\unicodefilehelpers.cpp"
 		$File	"vgui.cpp"
@@ -93,7 +93,7 @@ $Project "vgui2"
 		$File	"$SRCDIR\public\mathlib\vector2d.h"
 		$File	"$SRCDIR\public\vgui\vgui.h"
 		$File	"$SRCDIR\public\vstdlib\vstdlib.h"
-		$File	"$SRCDIR\common\vgui_surfacelib\win32font.h"	[$WIN32||$X360||$PS3||$LINUX]
+		$File	"$SRCDIR\common\vgui_surfacelib\win32font.h"	[$WIN32||$WIN64||$X360||$PS3||$LINUX]
 		$File	"$SRCDIR\common\vgui_surfacelib\OSXFont.h"		[$OSXALL]		
 		$File	"$SRCDIR\public\vgui\keyrepeat.h"
 	}

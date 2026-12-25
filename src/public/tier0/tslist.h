@@ -14,7 +14,7 @@
 #pragma once
 #endif
 
-#if ( defined( PLATFORM_X360 ) || defined( PLATFORM_WINDOWS_PC64 ) )
+#if defined( PLATFORM_X360 )
 #define USE_NATIVE_SLIST
 #endif
 
@@ -64,9 +64,10 @@ PLATFORM_INTERFACE bool RunTSListTests( int nListSize = 10000, int nTests = 1 );
 //#define USE_NATIVE_SLIST
 
 // A native pointer plus the depth/ABA sequence no longer fits in 64 bits.
-// Keep the complete head in one atomic publication on POSIX 64-bit hosts.
+// Keep the complete head in one atomic publication on 64-bit hosts without pulling in windows.h.
 #if defined(POSIX) && defined(PLATFORM_64BITS)
 typedef __int128 TSLHeadValue_t;
+inline void TSListZeroHead( TSLHeadValue_t &head ) { head = 0; }
 inline TSLHeadValue_t TSListReadHead( const volatile TSLHeadValue_t *head )
 {
     return __atomic_load_n( head, __ATOMIC_ACQUIRE );
@@ -75,8 +76,32 @@ inline bool TSListAssignHead( volatile TSLHeadValue_t *head, TSLHeadValue_t valu
 {
     return __atomic_compare_exchange_n( head, &expected, value, false, __ATOMIC_ACQ_REL, __ATOMIC_ACQUIRE );
 }
+#elif defined(PLATFORM_WINDOWS_PC64)
+struct TSLHeadValue_t
+{
+    int64 low;
+    int64 high;
+};
+inline void TSListZeroHead( TSLHeadValue_t &head )
+{
+    head.low = 0;
+    head.high = 0;
+}
+inline TSLHeadValue_t TSListReadHead( const volatile TSLHeadValue_t *head )
+{
+    int64 comparand[2] = { 0, 0 };
+    _InterlockedCompareExchange128( const_cast<volatile int64 *>( &head->low ), 0, 0, comparand );
+    TSLHeadValue_t result = { comparand[0], comparand[1] };
+    return result;
+}
+inline bool TSListAssignHead( volatile TSLHeadValue_t *head, TSLHeadValue_t value, TSLHeadValue_t expected )
+{
+    int64 comparand[2] = { expected.low, expected.high };
+    return _InterlockedCompareExchange128( &head->low, value.high, value.low, comparand ) != 0;
+}
 #else
 typedef int64 TSLHeadValue_t;
+inline void TSListZeroHead( TSLHeadValue_t &head ) { head = 0; }
 inline TSLHeadValue_t TSListReadHead( const volatile TSLHeadValue_t *head ) { return *head; }
 inline bool TSListAssignHead( volatile TSLHeadValue_t *head, TSLHeadValue_t value, TSLHeadValue_t expected )
 {
@@ -94,7 +119,7 @@ struct TSLIST_NODE_ALIGN TSLNodeBase_t
 }
 TSLIST_NODE_ALIGN_POST;
 
-union TSLHead_t
+union TSLIST_HEAD_ALIGN TSLHead_t
 {
 	struct Value_t
 	{
@@ -120,7 +145,7 @@ union TSLHead_t
 	} value32;
 
 	TSLHeadValue_t value64; // Legacy name; includes the whole native head.
-};
+} TSLIST_HEAD_ALIGN_POST;
 #endif
 
 //-------------------------------------
@@ -139,7 +164,7 @@ public:
 #ifdef USE_NATIVE_SLIST
 		InitializeSListHead( &m_Head );
 #else
-		m_Head.value64 = (int64)0;
+		TSListZeroHead( m_Head.value64 );
 #endif
 	}
 
@@ -168,7 +193,7 @@ public:
 #else
 		TSLHead_t oldHead;
 		TSLHead_t newHead;
-		newHead.value64 = 0;
+		TSListZeroHead( newHead.value64 );
 
 		#if defined( PLATFORM_PS3 ) || defined( PLATFORM_X360 )
 		__lwsync(); // write-release barrier
@@ -207,7 +232,7 @@ public:
 #else
 		TSLHead_t oldHead;
 		TSLHead_t newHead;
-		newHead.value64 = 0;
+		TSListZeroHead( newHead.value64 );
 
 		for (;;)
 		{
@@ -244,7 +269,7 @@ public:
 #else
 		TSLHead_t oldHead;
 		TSLHead_t newHead;
-		newHead.value64 = 0;
+		TSListZeroHead( newHead.value64 );
 
 		do
 		{
@@ -276,7 +301,7 @@ public:
 #ifdef USE_NATIVE_SLIST
 		return QueryDepthSList( const_cast<TSLHead_t*>( &m_Head ) );
 #else
-#if defined(POSIX) && defined(PLATFORM_64BITS)
+#if defined(PLATFORM_64BITS)
 		TSLHead_t snapshot;
 		snapshot.value64 = TSListReadHead( &m_Head.value64 );
 		return snapshot.value.Depth;

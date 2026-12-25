@@ -7,7 +7,10 @@ and the bootstrap `launcher_main` executable as AMD64 Release.
 It also builds `bitmap`, `vtf`, `dmxloader`, `datacache`, `shaderlib`,
 `materialsystem`, and `studiorender` in Release x64.
 The DirectX checkpoint adds `bzip2`, `videocfg`, `shaderapidx9`,
-`stdshader_dbg`, and `stdshader_dx9` (25 targets total).
+`stdshader_dbg`, and `stdshader_dx9`.
+The VGUI and localization checkpoint adds `localize`, `vgui_controls`,
+`vgui_surfacelib`, `vgui_dll` (`vgui2.dll`), `vguimatsurface`, and
+`matsys_controls` (31 targets total).
 The original five core targets have also been tested in Debug.
 
 ## Reproduce
@@ -254,3 +257,43 @@ shader definitions. A successful clear/readback does not establish that
 shader programs, materials, meshes, models, or game scenes render correctly.
 Connecting the shader assets and exercising actual drawing are next steps.
 Debug GPU integration remains untested.
+
+## VGUI and localization checkpoint
+
+`localize.dll`, `vgui_controls.lib`, `vgui_surfacelib.lib`, `vgui2.dll`
+(`vgui_dll`), `vguimatsurface.dll`, and `matsys_controls.lib` now build in
+Release x64 and are part of the default build order.
+
+Three cross-cutting Windows x64 fixes were needed during build and integration:
+
+- `tslist.h` previously enabled Windows `USE_NATIVE_SLIST` on Win64 and pulled
+  `<windows.h>` into core headers, causing widespread Win32 macro collisions
+  (`SendMessage`, `PostMessage`, `GetClassName`) in `vgui_controls`. Win64
+  `CTSListBase` now uses inline 128-bit `_InterlockedCompareExchange128`
+  without including `<windows.h>`.
+- `memoverride.cpp` on modern UCRT x64 did not override `_heapmin()` (or
+  `_heapchk()`), so `VGui_InitInterfacesList()` failed its `_heapmin() == 1`
+  allocator check when `vguimatsurface.dll` connected. Both overrides are now
+  present.
+- `vgui2`'s `Surface.cpp` was updated from 32-bit `GWL_USERDATA`/`_asm int 3`
+  to `GWLP_USERDATA`/`DebuggerBreak()`, and `vguimatsurface` links `rpcrt4.lib`
+  on Win64 and logs/returns `NULL` from `CreateHTMLWindow()` because no x64 CEF
+  runtime is linked.
+
+Run after the Release build from an x64 Native Tools Command Prompt:
+
+```bat
+src\devtools\test_vgui_win64.cmd
+```
+
+The test runs `tier0`'s multi-threaded `RunTSListTests` and `RunTSQueueTests`,
+connects and initializes `localize.dll`, `vgui2.dll`, and `vguimatsurface.dll`
+alongside `vstdlib`, `filesystem_stdio`, `inputsystem`, `materialsystem`, and
+`shaderapidx9`, verifies UTF-16 localization lookup and formatting, checks
+64-bit `VPANEL`/`HPanel` handle round-trips and panel geometry, creates a
+Win32 GDI `Arial` 16px font (`tall=16`, `width('A')=9`), confirms the missing
+HTML fallback returns `NULL`, and shuts down cleanly.
+
+Actual VGUI rendering, scheme/resource loading, keyboard/mouse UI event
+dispatch, embedded browser support, and Debug builds of these targets remain
+unverified.

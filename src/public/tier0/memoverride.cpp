@@ -500,7 +500,18 @@ extern "C" void *__cdecl _expand( void *block, size_t size )
 {
 	return _expand_base( block, size );
 }
+
+extern "C" int __cdecl _heapchk()
+{
+	return g_pMemAlloc->heapchk();
+}
 #endif // !_DEBUG
+
+// VGui_InitInterfacesList checks _heapmin() == 1 to confirm memoverride.cpp is linked.
+extern "C" int __cdecl _heapmin()
+{
+	return 1;
+}
 #else
 // this magic only works under win32
 // under linux this malloc() overrides the libc malloc() and so we

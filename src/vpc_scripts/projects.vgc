@@ -792,7 +792,7 @@ $Project "mathlib"
 
 $Project "matsys_controls"
 {
-	"vgui2/matsys_controls/matsys_controls.vpc" [$WIN32||$X360||$PS3||$POSIX]
+	"vgui2/matsys_controls/matsys_controls.vpc" [$WIN32||$WIN64||$X360||$PS3||$POSIX]
 }
 
 $Project "matsys_regressiontest"
@@ -1744,17 +1744,17 @@ $Project "vfont_decompiler"
 
 $Project "vguimatsurface"
 {
-	"vguimatsurface/vguimatsurface.vpc" [$WIN32 || $X360 || $PS3 || $POSIX]
+	"vguimatsurface/vguimatsurface.vpc" [$WIN32 || $WIN64 || $X360 || $PS3 || $POSIX]
 }
 
 $Project "vgui_controls"
 {
-	"vgui2/vgui_controls/vgui_controls.vpc" [$WIN32||$X360||$POSIX||$PS3]
+	"vgui2/vgui_controls/vgui_controls.vpc" [$WIN32||$WIN64||$X360||$POSIX||$PS3]
 }
 
 $Project "vgui_dll"
 {
-	"vgui2/src/vgui_dll.vpc" [$WIN32||$X360||$PS3||$POSIX]
+	"vgui2/src/vgui_dll.vpc" [$WIN32||$WIN64||$X360||$PS3||$POSIX]
 }
 
 //$Project "vguiIntro"
@@ -1769,7 +1769,7 @@ $Project "vguieditor"
 
 $Project "vgui_surfacelib"
 {
-	"vgui2/vgui_surfacelib/vgui_surfacelib.vpc" [$WIN32||$X360||$PS3||$POSIX]
+	"vgui2/vgui_surfacelib/vgui_surfacelib.vpc" [$WIN32||$WIN64||$X360||$PS3||$POSIX]
 }
 
 $Project "vgui_perftest"

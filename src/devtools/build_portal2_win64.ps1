@@ -1,5 +1,5 @@
 param(
-    [string[]]$Targets = @('tier0', 'interfaces', 'tier1', 'mathlib', 'vstdlib', 'tier2', 'vpklib', 'filesystem_stdio', 'tier3', 'appframework', 'inputsystem', 'launcher', 'launcher_main', 'bitmap', 'vtf', 'dmxloader', 'datacache', 'shaderlib', 'materialsystem', 'studiorender', 'bzip2', 'videocfg', 'shaderapidx9', 'stdshader_dbg', 'stdshader_dx9'),
+    [string[]]$Targets = @('tier0', 'interfaces', 'tier1', 'mathlib', 'vstdlib', 'tier2', 'vpklib', 'filesystem_stdio', 'tier3', 'appframework', 'inputsystem', 'launcher', 'launcher_main', 'bitmap', 'vtf', 'dmxloader', 'datacache', 'shaderlib', 'materialsystem', 'studiorender', 'bzip2', 'videocfg', 'shaderapidx9', 'stdshader_dbg', 'stdshader_dx9', 'localize', 'vgui_controls', 'vgui_surfacelib', 'vgui_dll', 'vguimatsurface', 'matsys_controls'),
     [ValidateSet('Debug', 'Release')][string]$Configuration = 'Release',
     [switch]$Rebuild
 )
