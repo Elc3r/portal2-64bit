@@ -28,6 +28,11 @@ typedef int32 *DWORD_PTR;
 #include "ati_compress.h"
 #include "bitmap/floatbitmap.h"
 
+// These vendor encoders are only supplied as legacy 32-bit Windows libraries.
+#if defined( _WIN32 ) && !defined( _WIN64 ) && !defined( _X360 )
+#define BITMAP_USE_LEGACY_TEXTURE_ENCODERS
+#endif
+
 // Should be last include
 #include "tier0/memdbgon.h"
 
@@ -874,7 +879,7 @@ bool ConvertToATIxN(  const uint8 *src, ImageFormat srcImageFormat,
 					  uint8 *dst, ImageFormat dstImageFormat,
 					  int width, int height, int srcStride, int dstStride, bool bDXT5GA = false )
 {
-#if !defined( _X360 ) && !defined( POSIX )
+#if defined( BITMAP_USE_LEGACY_TEXTURE_ENCODERS )
 
 	// from rgb(a) to ATIxN
 	if( srcStride != 0 || dstStride != 0 )
@@ -948,7 +953,7 @@ bool ConvertToDXT(  const uint8 *src, ImageFormat srcImageFormat,
  					uint8 *dst, ImageFormat dstImageFormat, 
 					int width, int height, int srcStride, int dstStride )
 {
-#if !defined( _X360 ) && !defined( POSIX )
+#if defined( BITMAP_USE_LEGACY_TEXTURE_ENCODERS )
 	// from rgb(a) to dxtN
 	if( srcStride != 0 || dstStride != 0 )
 		return false;

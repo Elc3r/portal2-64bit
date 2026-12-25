@@ -26,6 +26,10 @@
 #include "tier0/vprof.h"
 #include "tier1/tier1_logging.h"
 
+#if defined( _WIN32 ) && !defined( _X360 )
+#include <windows.h>
+#endif
+
 // NOTE: This must be the last file included!
 #include "tier0/memdbgon.h"
 
@@ -415,15 +419,6 @@ bool CShaderSystem::LoadShaderDLL( const char *pFullPath )
 	return LoadShaderDLL( pFullPath, NULL, false );
 }
 
-// HACKHACK: remove me when VAC2 is online.
-#if defined( _WIN32 ) && !defined( _X360 )
-// Instead of including windows.h
-extern "C"
-{
-	extern void * __stdcall GetProcAddress( void *hModule, const char *pszProcName );
-};
-#endif
-
 void CShaderSystem::VerifyBaseShaderDLL( CSysModule *pModule )
 {
 #if defined( _WIN32 ) && !defined( _X360 )
@@ -431,7 +426,7 @@ void CShaderSystem::VerifyBaseShaderDLL( CSysModule *pModule )
 
 	unsigned char *testData1 = new unsigned char[SHADER_DLL_VERIFY_DATA_LEN1];
 
-	ShaderDLLVerifyFn fn = (ShaderDLLVerifyFn)GetProcAddress( (void *)pModule, SHADER_DLL_FNNAME_1 );
+	ShaderDLLVerifyFn fn = (ShaderDLLVerifyFn)GetProcAddress( reinterpret_cast<HMODULE>(pModule), SHADER_DLL_FNNAME_1 );
 	if ( !fn )
 		Error( pErrorStr );
 

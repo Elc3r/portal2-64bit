@@ -4,6 +4,8 @@ This branch does not yet produce a playable Windows build. The current
 checkpoint builds `tier0`, `interfaces`, `tier1`, `mathlib`, `vstdlib`, `tier2`,
 `vpklib`, `filesystem_stdio`, `tier3`, `appframework`, `inputsystem`, `launcher`,
 and the bootstrap `launcher_main` executable as AMD64 Release.
+It also builds `bitmap`, `vtf`, `dmxloader`, `datacache`, `shaderlib`,
+`materialsystem`, and `studiorender` in Release x64.
 The original five core targets have also been tested in Debug.
 
 ## Reproduce
@@ -170,3 +172,29 @@ directory against a test-only launcher entry point, verifying the x64 DLL
 path and argument forwarding. It does not start the engine or game. Keyboard
 and mouse events, controller hardware, Steam integration, full launcher
 startup, and Debug builds of these new targets remain unverified.
+
+## Material and model-rendering libraries
+
+The seven bitmap/texture/cache/material/studio targets are now part of the
+default Release build. Skinning and queued mesh copies reuse the portable
+macOS paths rather than creating new x64 implementations. A Windows SDK
+macro collision with the cache's `UnlockResource` method is handled locally.
+
+After the build, run in an x64 Native Tools Command Prompt:
+
+```bat
+src\devtools\test_materials_win64.cmd
+```
+
+This verifies RGBA/BGRA conversion, an uncompressed VTF serialize/unserialize
+round trip, and factory lookup and unloading of the datacache, material,
+and studio-render DLLs. It does not initialize GPU rendering or load a model.
+
+**Texture compression limitation:** the legacy NV/ATI encoder libraries in
+this checkout are 32-bit Windows binaries. The Windows x64 build uses the
+same unsupported-encoding fallback as macOS for DXT/ATI texture compression;
+those conversion requests assert in Debug and return false. This does not
+provide a replacement compressor and must not be interpreted as validated
+support for every texture operation. Uncompressed RGBA conversion/VTF storage
+is tested. The actual `shaderapidx9` backend and shader DLLs still need x64
+build work; the current tests do not establish that the game renders.

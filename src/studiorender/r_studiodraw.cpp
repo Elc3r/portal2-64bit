@@ -732,7 +732,7 @@ static void ComputeSkinMatrixToMemory( mstudioboneweight_t &boneweights, matrix3
 void ComputeSkinMatrixToMemorySSE( mstudioboneweight_t &boneweights, matrix3x4_t *pPoseToWorld, matrix3x4_t &result )
 {
 	// NOTE: pPoseToWorld, being cache aligned, doesn't need explicit initialization
-#if defined( _WIN32 ) && !defined( _X360 )
+#if defined( _WIN32 ) && !defined( _WIN64 ) && !defined( _X360 )
 	switch( boneweights.numbones )
 	{
 	default:
@@ -935,7 +935,7 @@ void ComputeSkinMatrixToMemorySSE( mstudioboneweight_t &boneweights, matrix3x4_t
 			}
 		}
 	}
-#elif POSIX
+#elif defined( POSIX ) || defined( _WIN64 )
 	ComputeSkinMatrixToMemory( boneweights, pPoseToWorld, result );
 #elif defined( _X360 )
 	ComputeSkinMatrixToMemory( boneweights, pPoseToWorld, result );
@@ -945,7 +945,7 @@ void ComputeSkinMatrixToMemorySSE( mstudioboneweight_t &boneweights, matrix3x4_t
 matrix3x4_t *ComputeSkinMatrixSSE( mstudioboneweight_t &boneweights, matrix3x4_t *pPoseToWorld, matrix3x4_t &scratchMatrix )
 {
 	// NOTE: pPoseToWorld, being cache aligned, doesn't need explicit initialization
-#if defined( _WIN32 ) && !defined( _X360 )
+#if defined( _WIN32 ) && !defined( _WIN64 ) && !defined( _X360 )
 	switch( boneweights.numbones )
 	{
 	default:
@@ -1191,7 +1191,7 @@ inline void CStudioRender::R_ComputeLightAtPoint3( const Vector &pos, const Vect
 
 // define SPECIAL_SSE_MESH_PROCESSOR to enable code which contains a special optimized SSE lighting loop, significantly
 // improving software vertex processing performace.
-#if defined( _WIN32 ) && !defined( _X360 )
+#if defined( _WIN32 ) && !defined( _WIN64 ) && !defined( _X360 )
 #define SPECIAL_SSE_MESH_PROCESSOR
 #endif
 
@@ -1378,14 +1378,14 @@ public:
 		}
 #endif
 
-#if defined( _WIN32 ) && !defined( _X360 )
+#if defined( _WIN32 ) && !defined( _WIN64 ) && !defined( _X360 )
 		// Precaches the data
 		_mm_prefetch( (char*)((int)pGroupToMesh & (~0x1F)), _MM_HINT_NTA );
 #endif
 		for ( int i = 0; i < PREFETCH_VERT_COUNT; ++i )
 		{
 			ntemp[i] = pGroupToMesh[i];
-#if defined( _WIN32 ) && !defined( _X360 )
+#if defined( _WIN32 ) && !defined( _WIN64 ) && !defined( _X360 )
 			char *pMem = (char*)&pVertices[ntemp[i]];
 			_mm_prefetch( pMem, _MM_HINT_NTA );
 			_mm_prefetch( pMem + 32, _MM_HINT_NTA );
@@ -1399,7 +1399,7 @@ public:
 		int n, idx;
 		for ( int j=0; j < numVertices; ++j )
 		{
-#if defined( _WIN32 ) && !defined( _X360 )
+#if defined( _WIN32 ) && !defined( _WIN64 ) && !defined( _X360 )
 			char *pMem = (char*)&pGroupToMesh[j + PREFETCH_VERT_COUNT + 1];
 			_mm_prefetch( (char*)((int)pMem & (~0x1F)), _MM_HINT_NTA );
 #endif
@@ -1442,7 +1442,7 @@ public:
 			R_TransformVert( pSrcPos, pSrcNorm, pSrcTangentS, pSkinMat, 
 				*(VectorAligned*)&dstVertex.m_vecPosition, dstVertex.m_vecNormal, *(Vector4DAligned*)&dstVertex.m_vecUserData );
 
-#if defined( _WIN32 ) && !defined( _X360 )
+#if defined( _WIN32 ) && !defined( _WIN64 ) && !defined( _X360 )
 			_mm_prefetch( (char*)&pVertices[ntemp[idx]], _MM_HINT_NTA);
 			_mm_prefetch( (char*)&pVertices[ntemp[idx]] + 32, _MM_HINT_NTA );
 			if ( nHasTangentSpace )

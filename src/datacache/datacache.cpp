@@ -27,6 +27,11 @@
 #include "xbox/xbox_console.h"
 #endif
 
+// Windows defines this obsolete API name as a macro. Keep the LRU method name.
+#ifdef UnlockResource
+#undef UnlockResource
+#endif
+
 // memdbgon must be the last include file in a .cpp file!!!
 #include "tier0/memdbgon.h"
 #ifdef _PS3

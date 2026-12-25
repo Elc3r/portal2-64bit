@@ -200,7 +200,7 @@ $Project "cubelight"
 
 $Project "datacache"
 {
-	"datacache/datacache.vpc" [$WIN32 || $X360 || $DEDICATED || $PS3 || $POSIX]
+	"datacache/datacache.vpc" [$WIN32||$WIN64 || $X360 || $DEDICATED || $PS3 || $POSIX]
 }
 
 $Project "datamodel"
@@ -290,7 +290,7 @@ $Project "dmxeditlib"
 
 $Project "dmxloader"
 {
-	"dmxloader/dmxloader.vpc" [$WIN32 || $X360 || $DEDICATED || $PS3 || $POSIX]
+	"dmxloader/dmxloader.vpc" [$WIN32||$WIN64 || $X360 || $DEDICATED || $PS3 || $POSIX]
 }
 
 $Project "dmxtest"
@@ -757,7 +757,7 @@ $Project "materialobjects"
 
 $Project "materialsystem"
 {
-	"materialsystem/materialsystem.vpc" [$WIN32 || $X360 || $DEDICATED || $PS3 || $POSIX]
+	"materialsystem/materialsystem.vpc" [$WIN32||$WIN64 || $X360 || $DEDICATED || $PS3 || $POSIX]
 }
 
 $Project "matchmaking"
@@ -1234,7 +1234,7 @@ $Project "shaderinfo"
 
 $Project "shaderlib"
 {
-	"materialsystem/shaderlib/shaderlib.vpc" [$WIN32 || $X360 || $DEDICATED||$POSIX]
+	"materialsystem/shaderlib/shaderlib.vpc" [$WIN32||$WIN64 || $X360 || $DEDICATED||$POSIX]
 }
 
 $Project "shader_test"
@@ -1364,7 +1364,7 @@ $Project "subdbaker"
 
 $Project "studiorender"
 {
-	"studiorender/studiorender.vpc" [$WIN32 || $X360 || $DEDICATED || $PS3 || $POSIX]
+	"studiorender/studiorender.vpc" [$WIN32||$WIN64 || $X360 || $DEDICATED || $PS3 || $POSIX]
 }
 
 $Project "swig_datamodel_lib_python2.5"
@@ -2226,7 +2226,7 @@ $Project "vtex_launcher"
 
 $Project "vtf"
 {
-	"vtf/vtf.vpc" [$WIN32 || $X360 || $DEDICATED || $PS3 || $POSIX]
+	"vtf/vtf.vpc" [$WIN32||$WIN64 || $X360 || $DEDICATED || $PS3 || $POSIX]
 }
 
 $Project "vtf2tga"
