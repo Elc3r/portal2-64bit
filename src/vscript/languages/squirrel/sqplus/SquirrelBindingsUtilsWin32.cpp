@@ -7,7 +7,7 @@
 #include "memdbgon.h"
 #endif
 
-int refcounted_release_hook(SQUserPointer p, int size)
+SQInteger refcounted_release_hook(SQUserPointer p, SQInteger size)
 {
 	IUnknown *pRC = (IUnknown*)p;
 	pRC->Release();

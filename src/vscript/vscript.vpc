@@ -14,7 +14,7 @@ $Configuration
 	$Compiler [!$PS3]
 	{
 		$PreprocessorDefinitions		"$BASE;VSCRIPT_DLL_EXPORT;LUA_MOD_CASE_INSENSITIVE" 
-		$PreprocessorDefinitions		"$BASE;MSVC" [$WIN32||$X360]
+		$PreprocessorDefinitions		"$BASE;MSVC" [$WIN32||$WIN64||$X360]
 		$AdditionalIncludeDirectories	"$BASE;.\languages\squirrel\include;.\languages\squirrel\sqplus;.\languages\lua\lua-5.1.4\src" [$OSXALL||$POSIX]
 
 	}
@@ -86,7 +86,8 @@ $Project "vscript"
 				{
 					$CustomBuildStep
 					{
-						$CommandLine	"perl $SRCDIR\devtools\bin\texttoarray.pl $(InputPath) g_Script_$(InputName)> $(InputDir)$(InputName)_nut.h"
+						$CommandLine	"perl $SRCDIR\devtools\bin\texttoarray.pl $(InputPath) g_Script_$(InputName)> $(InputDir)$(InputName)_nut.h" [!$WIN64]
+						$CommandLine	"powershell -NoProfile -ExecutionPolicy Bypass -File $SRCDIR\devtools\bin\texttoarray.ps1 $(InputPath) g_Script_$(InputName) $(InputDir)$(InputName)_nut.h" [$WIN64]
 						$Description	"$(InputFileName) produces $(InputName)_nut.h"
 						$Outputs		"$(InputDir)$(InputName)_nut.h"
 					}

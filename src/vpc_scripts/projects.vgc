@@ -1134,7 +1134,7 @@ $Project "sampletool"
 
 $Project "scenefilecache"
 {
-	"scenefilecache/scenefilecache.vpc" [$WIN32 || $X360 || $DEDICATED || $PS3 || $POSIX]
+	"scenefilecache/scenefilecache.vpc" [$WIN32 || $WIN64 || $X360 || $DEDICATED || $PS3 || $POSIX]
 }
 
 $Project "scenemanager"
@@ -1289,7 +1289,7 @@ $Project "soundedit"
 
 $Project "soundemittersystem"
 {
-	"soundemittersystem/soundemittersystem.vpc" [ $WIN32 || $X360 || $DEDICATED || $PS3 || $POSIX]
+	"soundemittersystem/soundemittersystem.vpc" [ $WIN32 || $WIN64 || $X360 || $DEDICATED || $PS3 || $POSIX]
 }
 
 $Project "soundsystem"
@@ -1304,7 +1304,7 @@ $Project "soundtest"
 
 $Project "vaudio_speex"
 {
-	"engine/voice_codecs/speex/vaudio_speex.vpc" [$WIN32||$POSIX]
+	"engine/voice_codecs/speex/vaudio_speex.vpc" [$WIN32||$WIN64||$POSIX]
 }
 
 $Project "sqldb_mysql"
@@ -1664,7 +1664,7 @@ $Project "valvepython_python2.6"
 
 $Project "vaudio_minimp3"
 {
-	"engine/voice_codecs/minimp3/vaudio_minimp3.vpc" [$OSX64]
+	"engine/voice_codecs/minimp3/vaudio_minimp3.vpc" [$OSX64||$WIN64]
 }
 
 $Project "vaudio_miles"
@@ -1939,7 +1939,7 @@ $Project "vsblendeditor_maya2011"
 
 $Project "vscript"
 {
-	"vscript/vscript.vpc"		[($WIN32 || $X360 || $PS3 || $POSIX) && !$SOB]
+	"vscript/vscript.vpc"		[($WIN32 || $WIN64 || $X360 || $PS3 || $POSIX) && !$SOB]
 	"vscript/vscript_sob.vpc"	[($WIN32) && $SOB]
 }
 

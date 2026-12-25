@@ -75,6 +75,9 @@ public:
 	void Release(){
 		sq_delete(this,SQGenerator);
 	}
+#ifdef Yield
+#undef Yield
+#endif
 	bool Yield(SQVM *v);
 	bool Resume(SQVM *v,SQInteger target);
 #ifndef NO_GARBAGE_COLLECTOR

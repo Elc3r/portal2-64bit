@@ -36,7 +36,7 @@ public:
     {
         if (!buffer || m_ReadError) return 0;
         const unsigned int frameBytes = sizeof(mp3d_sample_t) * m_Decoder.info.channels;
-        bytes = std::min(bytes, static_cast<unsigned int>(INT_MAX));
+        bytes = (std::min)(bytes, static_cast<unsigned int>(INT_MAX));
         bytes -= bytes % frameBytes;
         return static_cast<int>(mp3dec_ex_read(&m_Decoder, static_cast<mp3d_sample_t *>(buffer),
                                               bytes / sizeof(mp3d_sample_t)) * sizeof(mp3d_sample_t));
@@ -63,7 +63,7 @@ private:
         size_t done = 0;
         while (done < bytes && !stream->m_ReadError)
         {
-            const int request = static_cast<int>(std::min(bytes - done,
+            const int request = static_cast<int>((std::min)(bytes - done,
                 static_cast<size_t>(INT_MAX - stream->m_ReadOffset)));
             if (!request) break;
             const int received = stream->m_Handler->StreamRequestData(

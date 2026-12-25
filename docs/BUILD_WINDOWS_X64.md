@@ -10,7 +10,10 @@ The DirectX checkpoint adds `bzip2`, `videocfg`, `shaderapidx9`,
 `stdshader_dbg`, and `stdshader_dx9`.
 The VGUI and localization checkpoint adds `localize`, `vgui_controls`,
 `vgui_surfacelib`, `vgui_dll` (`vgui2.dll`), `vguimatsurface`, and
-`matsys_controls` (31 targets total).
+`matsys_controls`.
+The audio, scripting, and scene cache checkpoint adds `soundemittersystem`,
+`vaudio_minimp3`, `vaudio_speex`, `vscript`, and `scenefilecache`
+(36 targets total).
 The original five core targets have also been tested in Debug.
 
 ## Reproduce
@@ -296,4 +299,37 @@ HTML fallback returns `NULL`, and shuts down cleanly.
 
 Actual VGUI rendering, scheme/resource loading, keyboard/mouse UI event
 dispatch, embedded browser support, and Debug builds of these targets remain
+unverified.
+
+## Audio, scripting, and scene cache checkpoint
+
+`soundemittersystem.dll`, `vaudio_minimp3.dll`, `vaudio_speex.dll`,
+`vscript.dll`, and `scenefilecache.dll` now build in Release x64 and are part
+of the default build order.
+
+Instead of the 32-bit `vaudio_miles` / `libspeex.lib` binaries, Windows x64
+builds the portable `vaudio_minimp3` MP3 stream decoder and compiles the
+bundled Speex 1.0.1 sources directly into `vaudio_speex.dll`. `vscript`
+generates `init_nut.h` on Win64 via `src/devtools/bin/texttoarray.ps1` (no
+Perl required), undefines Windows' `Yield` macro in `sqclosure.h`, and fixes
+the 64-bit `SQRELEASEHOOK` signature (`SQInteger`) in
+`SquirrelBindingsUtilsWin32`. `mp3codecs.cpp` guards `std::min` against the
+Windows `min` macro.
+
+Run after the Release build from an x64 Native Tools Command Prompt:
+
+```bat
+src\devtools\test_audio_vscript_win64.cmd
+```
+
+The test mounts a temporary isolated game directory with a minimal
+`game_sounds_manifest.txt` and soundscript, verifies `soundemittersystem`
+manifest parsing and lookup, exercises `scenefilecache` lifecycle, decodes and
+seeks an in-memory 44.1 kHz MP3 frame with `vaudio_minimp3` (`2304` PCM
+bytes), runs a Speex encode/decode round trip (`152` compressed bytes ->
+`480` samples), and compiles/calls functions in both the Squirrel (`42`) and
+Lua (`334`) VMs via `vscript.dll`.
+
+Engine audio playback/mixing, VCD scene playback, game-side VScript bindings,
+`valve_avi`/Bink video playback, and Debug builds of these targets remain
 unverified.
