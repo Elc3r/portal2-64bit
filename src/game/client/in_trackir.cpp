@@ -6,7 +6,7 @@
 // $Date:         $
 // $NoKeywords: $
 //=============================================================================//
-#ifdef IS_WINDOWS_PC
+#if defined( IS_WINDOWS_PC ) && !defined( _WIN64 )
 #include <windows.h>
 #endif
 
@@ -44,7 +44,7 @@
 // memdbgon must be the last include file in a .cpp file!!!
 #include "tier0/memdbgon.h"
 
-#ifdef IS_WINDOWS_PC
+#if defined( IS_WINDOWS_PC ) && !defined( _WIN64 )
 #include "npsclient.h"
 
 #define TIR_MAX_VALUE   	    16383
@@ -107,7 +107,7 @@ HWND CreateHiddenWindow()
 //-----------------------------------------------------------------------------
 void CInput::Init_TrackIR( void ) 
 { 
-#ifdef IS_WINDOWS_PC
+#if defined( IS_WINDOWS_PC ) && !defined( _WIN64 )
 	if ( !IsHeadTrackingEnabled() )
 		return;
 
@@ -129,7 +129,7 @@ void CInput::Init_TrackIR( void )
 //-----------------------------------------------------------------------------
 void CInput::Shutdown_TrackIR( void ) 
 {
-#ifdef IS_WINDOWS_PC
+#if defined( IS_WINDOWS_PC ) && !defined( _WIN64 )
 	if ( !IsHeadTrackingEnabled() )
 		return;
 
@@ -146,7 +146,7 @@ void CInput::Shutdown_TrackIR( void )
 //-----------------------------------------------------------------------------
 void CInput::TrackIRMove( float frametime, CUserCmd *cmd )
 {
-#ifdef IS_WINDOWS_PC
+#if defined( IS_WINDOWS_PC ) && !defined( _WIN64 )
 	if ( !IsHeadTrackingEnabled() )
 		return;
 

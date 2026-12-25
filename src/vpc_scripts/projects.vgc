@@ -170,7 +170,7 @@ $Project "classcheck"
 
 $Project "client"
 {
-	"game/client/client_portal2.vpc"	[($WIN32 || $X360 || $PS3 || $POSIX) && $PORTAL2]
+	"game/client/client_portal2.vpc"	[($WIN32 || $WIN64 || $X360 || $PS3 || $POSIX) && $PORTAL2]
 }
 
 $Project "client_sdk"

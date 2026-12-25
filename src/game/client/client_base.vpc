@@ -15,7 +15,8 @@ $include "$SRCDIR\vpc_scripts\source_dll_base.vpc"
 
 $CustomBuildStep "nut"
 {
-	$CommandLine	"perl $SRCDIR\devtools\bin\texttoarray.pl $(InputPath) g_Script_$(InputName)> $(IntDir)\$(InputName)_nut.h"
+	$CommandLine	"perl $SRCDIR\devtools\bin\texttoarray.pl $(InputPath) g_Script_$(InputName)> $(IntDir)\$(InputName)_nut.h" [!$WIN64]
+	$CommandLine	"powershell -NoProfile -ExecutionPolicy Bypass -File $SRCDIR\devtools\bin\texttoarray.ps1 $(InputPath) g_Script_$(InputName) $(IntDir)\$(InputName)_nut.h" [$WIN64]
 	$Description	"$(InputFileName) produces $(InputName)_nut.h"
 	$Outputs		"$(IntDir)\$(InputName)_nut.h"
 }
@@ -27,6 +28,8 @@ $Configuration	"Debug"
 	{
 		$OutputDirectory			".\Debug_$GAMENAME"			[$WIN32]
 		$IntermediateDirectory		".\Debug_$GAMENAME"			[$WIN32]
+		$OutputDirectory			".\Debug_$GAMENAME_x64"		[$WIN64]
+		$IntermediateDirectory		".\Debug_$GAMENAME_x64"		[$WIN64]
 
 		$OutputDirectory			".\Debug_$GAMENAME_360"		[$X360]
 		$IntermediateDirectory		".\Debug_$GAMENAME_360"		[$X360]
@@ -39,6 +42,8 @@ $Configuration	"Release"
 	{
 		$OutputDirectory			".\Release_$GAMENAME"		[$WIN32]
 		$IntermediateDirectory		".\Release_$GAMENAME"		[$WIN32]
+		$OutputDirectory			".\Release_$GAMENAME_x64"	[$WIN64]
+		$IntermediateDirectory		".\Release_$GAMENAME_x64"	[$WIN64]
 
 		$OutputDirectory			".\Release_$GAMENAME_360"	[$X360]
 		$IntermediateDirectory		".\Release_$GAMENAME_360"	[$X360]
@@ -53,6 +58,7 @@ $Configuration
 		$PreprocessorDefinitions		"$BASE;NO_STRING_T;CLIENT_DLL;VECTOR;VERSION_SAFE_STEAM_API_INTERFACES;PROTECTED_THINGS_ENABLE" 
 		$PreprocessorDefinitions		"$BASE;sprintf=use_Q_snprintf_instead_of_sprintf;strncpy=use_Q_strncpy_instead;_snprintf=use_Q_snprintf_instead" [!$POSIX && !$PS3]
 		$PreprocessorDefinitions		"$BASE;ENABLE_HTMLWINDOW;fopen=dont_use_fopen" [$WIN32]
+		$PreprocessorDefinitions		"$BASE;fopen=dont_use_fopen" [$WIN64]
 		$Create/UsePrecompiledHeader	"Use Precompiled Header (/Yu)"		[!$PS3]
 		$Create/UsePCHThroughFile		"cbase.h"						 	[!$PS3]
 		$PrecompiledHeaderFile			"$(IntDir)/client.pch"				[!$PS3]
@@ -64,6 +70,7 @@ $Configuration
 		$SystemFrameworks				"Carbon"
 		$IgnoreImportLibrary			"TRUE"
 		$AdditionalDependencies			"$BASE winmm.lib"	[$WIN32]
+		$AdditionalDependencies			"$BASE winmm.lib rpcrt4.lib ws2_32.lib"	[$WIN64]
 	}
 }
 
@@ -603,7 +610,7 @@ $Project
 		}
 	}
 
-	$Folder	"MP3" [$WIN32||$POSIX]
+	$Folder	"MP3" [$WIN32||$WIN64||$POSIX]
 	{
 		$File	"mp3player.cpp"
 		$File	"mp3player.h"
@@ -1202,7 +1209,7 @@ $Project
 		$Lib	"$LIBPUBLIC\dmxloader"
 		$Lib	"$LIBPUBLIC\mathlib"
 		$Lib	"$LIBPUBLIC\matsys_controls"
-		$Lib	"$LIBPUBLIC\npsclient"			[$WIN32||$WIN64]
+		$Lib	"$LIBPUBLIC\npsclient"			[$WIN32]
 		$Lib	"$LIBPUBLIC\particles"
 		$Lib	"$LIBPUBLIC\raytrace"
 		$Implib	"steam_api"						[($WIN32||$WIN64||$POSIX||$PS3)&&!$NO_STEAM]

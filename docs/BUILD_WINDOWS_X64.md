@@ -20,8 +20,9 @@ The game support checkpoint adds `blobulator`, `particles`, `bonesetup`,
 `choreoobjects`, `raytrace`, `meshutils`, and `responserules_runtime`.
 The matchmaking checkpoint adds `libprotobuf`, `gcsdk`, `matchmakingbase`, and
 `matchmaking`.
-The server checkpoint adds `server` (`game/portal2/bin/x64/server.dll`,
-57 targets total).
+The server checkpoint adds `server` (`game/portal2/bin/x64/server.dll`).
+The client checkpoint adds `client` (`game/portal2/bin/x64/client.dll`,
+58 targets total).
 The original five core targets have also been tested in Debug.
 
 ## Reproduce
@@ -515,4 +516,49 @@ checks `GetTickInterval()` (`0.016667`), walks all `236` registered
 `CWeaponPortalgun`), and unloads cleanly.
 
 `IServerGameDLL::DLLInit()` against `engine.dll`, map loading, entity
-simulation, save/restore, `client.dll`, and Debug builds remain unverified.
+simulation, save/restore, and Debug builds remain unverified.
+
+## Client DLL checkpoint
+
+`game/portal2/bin/x64/client.dll` (11,905,536 bytes, PE AMD64 `0x8664`) now
+builds in Release x64 and is part of the default build order (58 targets total).
+
+Key changes for Windows x64:
+
+- `src/vpc_scripts/projects.vgc`, `src/game/client/client_base.vpc`, and
+  `src/game/client/client_portal2.vpc`: enabled `$WIN64` for `client`, added
+  dedicated x64 output/intermediate directories, `texttoarray.ps1` for `.nut`
+  script headers on Win64, `tier0\platform.h` force-include, `PORTAL2_WORKSHOP`
+  (keeping `PORTAL2_PUZZLEMAKER` disabled on Win64 like OSX64), `winmm.lib`,
+  `rpcrt4.lib`, `ws2_32.lib`, `Imm32.lib`, `jpeglib`, `vpklib`, and Economy /
+  Win32 / MP3 / Protobuf source folders while keeping 32-bit `npsclient.lib`
+  and `ENABLE_HTMLWINDOW` restricted to `$WIN32`.
+- `src/game/client/particlemgr.h`, `src/game/client/c_baseentity.cpp`,
+  `src/game/client/physics_main_client.cpp`,
+  `src/game/shared/predictioncopy.cpp`,
+  `src/game/shared/predictioncopy_helpers.cpp`, and
+  `src/game/shared/predictioncopy_test.cpp`: replaced removed legacy
+  `typeinfo.h` includes with standard `<typeinfo>`.
+- `src/game/client/portal2/gameui/portal2/uigamedata_storage.cpp`: updated
+  `UIGameDataJobWrapperFn` return type from `unsigned` to `uintp` to match
+  `CreateSimpleThread` on 64-bit platforms.
+- `src/game/client/in_trackir.cpp`: guarded 32-bit TrackIR (`npsclient.lib`)
+  calls out on `_WIN64`.
+- `src/common/imageutils.cpp`: guarded `libpng` read/write paths out on
+  `_WIN64` (matching `_X360`, returning `CE_SOURCE_FILE_FORMAT_NOT_SUPPORTED`)
+  because no x64 `zlib` sources are present in the repository.
+
+Run after the Release build from an x64 Native Tools Command Prompt:
+
+```bat
+src\devtools\test_client_win64.cmd
+```
+
+The test loads `client.dll`, verifies `IBaseClientDLL`, `IClientEntityList`,
+`IClientDLLSharedAppSystems` (`2` shared app systems), and `GameUI011`, walks
+all `270` registered `ClientClass` RecvTables (confirming `CPortal_Player`,
+`CProp_Portal`, and `CWeaponPortalgun`), and unloads cleanly.
+
+End-to-end game launch via `portal2_win64.exe` against mounted Portal 2 assets
+and VPKs, shader bytecode / map rendering, gameplay, PuzzleMaker, TrackIR,
+Bink/FFmpeg video, PNG/DXT encoding, and Debug builds remain unverified.

@@ -54,8 +54,10 @@
 #undef JPEGLIB_USE_STDIO
 
 
+#if !defined( _X360 ) && !defined( _WIN64 )
 #include "libpng/png.h"
 #include "../thirdparty/libpng-1.5.2/pngstruct.h"
+#endif
 
 #include <setjmp.h>
 
@@ -765,6 +767,7 @@ ConversionErrorType ImgUtl_ReadJPEGAsRGBA( CUtlBuffer &srcBuf, CUtlBuffer &dstBu
 #endif
 }
 
+#if !defined( _X360 ) && !defined( _WIN64 )
 static void ReadPNGData( png_structp png_ptr, png_bytep outBytes, png_size_t byteCountToRead )
 {
 
@@ -783,11 +786,12 @@ static void ReadPNGData( png_structp png_ptr, png_bytep outBytes, png_size_t byt
 	// Read the bytes
 	pBuf->Get( outBytes, byteCountToRead );
 }
+#endif
 
 
 unsigned char *ImgUtl_ReadPNGAsRGBA( const char *pngPath, int &width, int &height, ConversionErrorType &errcode )
 {
-#if !defined( _X360 )
+#if !defined( _X360 ) && !defined( _WIN64 )
 
 	// Just load the whole file into a memory buffer
 	CUtlBuffer bufFileContents;
@@ -808,7 +812,7 @@ unsigned char *ImgUtl_ReadPNGAsRGBA( const char *pngPath, int &width, int &heigh
 
 unsigned char		*ImgUtl_ReadPNGAsRGBAFromBuffer( CUtlBuffer &buffer, int &width, int &height, ConversionErrorType &errcode )
 {
-#if !defined( _X360 )
+#if !defined( _X360 ) && !defined( _WIN64 )
 
 	png_const_bytep pngData = (png_const_bytep)buffer.Base();
 	if (png_sig_cmp( pngData, 0, 8))
@@ -1904,6 +1908,7 @@ ConversionErrorType ImgUtl_WriteGenericVMT( const char *vtfPath, const char *pMa
 	return CE_SUCCESS;
 }
 
+#if !defined( _X360 ) && !defined( _WIN64 )
 static void WritePNGData( png_structp png_ptr, png_bytep inBytes, png_size_t byteCountToWrite )
 {
 
@@ -1921,10 +1926,11 @@ static void FlushPNGData( png_structp png_ptr )
 {
 	// We're writing to a memory buffer, it's a NOP
 }
+#endif
 
 ConversionErrorType ImgUtl_WriteRGBAAsPNGToBuffer( const unsigned char *pRGBAData, int nWidth, int nHeight, CUtlBuffer &bufOutData, int nStride )
 {
-#if !defined( _X360 )
+#if !defined( _X360 ) && !defined( _WIN64 )
 	// Auto detect image stride
 	if ( nStride <= 0 )
 	{
