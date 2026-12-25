@@ -6,6 +6,7 @@
 
 #include "stdafx.h"
 #include <time.h>
+#include <typeinfo>
 #include "gcsdk/gcclient_sharedobjectcache.h"
 #include "gcsdk_gcmessages.pb.h"
 
@@ -377,10 +378,6 @@ bool CGCClientSharedObjectCache::BUpdateFromMsg( int nTypeID, const void *pvData
 	}	
 }
 
-// DEBUG!!!
-#ifdef _WIN32
-#include <typeinfo.h>
-#endif
 //----------------------------------------------------------------------------
 // Purpose: Adds a listener object to be notified of object changes in this 
 //			cache. The shared object cache does not own this object and will

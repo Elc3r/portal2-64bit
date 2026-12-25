@@ -22,7 +22,7 @@ $Configuration
 
 $Configuration
 {
-	$Linker [$WIN32]
+	$Linker [$WIN32||$WIN64]
 	{
 		$AdditionalDependencies		"$BASE wsock32.lib ws2_32.lib wininet.lib"
 	}
@@ -57,8 +57,8 @@ $Project
 		$Lib	mathlib
 		$Lib	tier2
 		$Lib	tier3
-		$ImpLib steam_api [ ( $WIN32 || $POSIX || $PS3 ) && !$NO_STEAM ]
+		$ImpLib steam_api [ ( $WIN32 || $WIN64 || $POSIX || $PS3 ) && !$NO_STEAM ]
 		$Lib	gcsdk  [!$X360 && !$PS3]
-		$Lib	libprotobuf [$OSX64]
+		$Lib	libprotobuf [$OSX64||$WIN64]
 	}
 }

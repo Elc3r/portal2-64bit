@@ -417,7 +417,7 @@ $Project "gc"
 
 $Project "gcsdk"
 {
-	"gcsdk\gcsdk_game.vpc"		[$WIN32||$POSIX]
+	"gcsdk\gcsdk_game.vpc"		[$WIN32||$WIN64||$POSIX]
 }
 
 $Project "gcsdk_gc"
@@ -760,14 +760,19 @@ $Project "materialsystem"
 	"materialsystem/materialsystem.vpc" [$WIN32||$WIN64 || $X360 || $DEDICATED || $PS3 || $POSIX]
 }
 
+$Project "libprotobuf"
+{
+	"thirdparty/protobuf-2.3.0/libprotobuf.vpc" [$WIN64]
+}
+
 $Project "matchmaking"
 {
-	"matchmaking/matchmaking_portal2.vpc" [($WIN32 || $X360 || $PS3 || $POSIX) && $PORTAL2 && !$SOB]
+	"matchmaking/matchmaking_portal2.vpc" [($WIN32 || $WIN64 || $X360 || $PS3 || $POSIX) && $PORTAL2 && !$SOB]
 }
 
 $Project "matchmakingbase"
 {
-	"matchmaking/matchmaking_base.vpc" [($WIN32 || $X360 || $PS3 ||$POSIX)]
+	"matchmaking/matchmaking_base.vpc" [($WIN32 || $WIN64 || $X360 || $PS3 ||$POSIX)]
 }
 
 $Project "matchmaking_ds"

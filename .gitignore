@@ -46,6 +46,7 @@
 /src/**/Release/x64/
 /src/**/Debug/x64/
 /src/ivp/obj/
+/src/matchmaking/*_x64/
 *.vpc.sentinel
 /src/tier0/ValveETWProviderEvents.h
 /src/tier0/ValveETWProviderEvents.rc

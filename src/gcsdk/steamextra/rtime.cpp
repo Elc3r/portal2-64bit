@@ -646,10 +646,21 @@ RTime32 CRTime::RTime32FromFmtString( const char *pchFmt, const char* pchValue )
 		// SO, instead we will MANUALLY convert this tm back to local time
 
 		// subtract timezone, which is in SECONDS. timezone is (UTC - local), so local = UTC - timezone
+#if defined(_MSC_VER) && _MSC_VER >= 1900
+		long nTimezone = 0;
+		int nDaylight = 0;
+		_get_timezone( &nTimezone );
+		_get_daylight( &nDaylight );
+		tm.tm_sec -= nTimezone;
+		// timezone does NOT account for DST, so if we are in DST, we need to ADD an hour.
+		// This is because the value of timezone we subtracted was one hour TOO LARGE
+		tm.tm_hour += nDaylight ? 1 : 0;
+#else
 		tm.tm_sec -= timezone;
 		// timezone does NOT account for DST, so if we are in DST, we need to ADD an hour. 
 		// This is because the value of timezone we subtracted was one hour TOO LARGE
 		tm.tm_hour += daylight ? 1 : 0;
+#endif
 
 	}
 

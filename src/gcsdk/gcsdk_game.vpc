@@ -77,6 +77,16 @@ $Project "gcsdk"
 		$File "steamextra\tier1\hashglobals.cpp"
 		$File "steamextra\tier1\tsmempool.cpp"
 		$File "steamextra\tier1\tsmultimempool.cpp"
+		$DynamicFile "$GENERATED_PROTO_DIR\steammessages.pb.cc" [$WIN64]
+		{
+			$Configuration
+			{
+				$Compiler
+				{
+					$Create/UsePrecompiledHeader	"Not Using Precompiled Headers"
+				}
+			}
+		}
 	}
 	$Folder "Header Files"
 	{

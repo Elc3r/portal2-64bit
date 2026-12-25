@@ -17,8 +17,9 @@ The physics checkpoint adds `hk_base`, `hk_math`, `ivp_compactbuilder`,
 `ivp_physics`, `havana_constraints`, and `vphysics`.
 The engine checkpoint adds `jpeglib`, `valve_avi`, and `engine`.
 The game support checkpoint adds `blobulator`, `particles`, `bonesetup`,
-`choreoobjects`, `raytrace`, `meshutils`, and `responserules_runtime`
-(52 targets total).
+`choreoobjects`, `raytrace`, `meshutils`, and `responserules_runtime`.
+The matchmaking checkpoint adds `libprotobuf`, `gcsdk`, `matchmakingbase`, and
+`matchmaking` (56 targets total).
 The original five core targets have also been tested in Debug.
 
 ## Reproduce
@@ -439,3 +440,40 @@ storage and lookup.
 Full particle simulation/rendering, skeletal bone setup/IK, `libpng`/`zlib`
 for economy UI thumbnails, protobuf/`gcsdk`/`matchmaking`, `client.dll`,
 `server.dll`, and Debug builds of these libraries remain unverified.
+
+## Protobuf, GCSDK, and matchmaking checkpoint
+
+`libprotobuf.lib`, `gcsdk.lib`, `matchmakingbase.lib`, and
+`game/portal2/bin/x64/matchmaking.dll` (684,032 bytes, PE AMD64 `0x8664`) now
+build in Release x64 and are part of the default build order.
+
+Key changes for Windows x64:
+
+- `src/thirdparty/protobuf-2.3.0/libprotobuf.vpc` builds the bundled Protobuf
+  2.3.0 sources as a native `/MT` x64 static library (`lib/public/x64/libprotobuf.lib`);
+  `vsprojects/config.h` disables the deprecated `<hash_map>`/`<hash_set>`
+  headers on `_MSC_VER >= 1900` so Protobuf uses its standard `std::map`/`std::set`
+  fallback cleanly.
+- `gcsdk_game.vpc` compiles generated `steammessages.pb.cc` on Win64 without
+  PCH (matching `gcsdk_gcmessages.pb.cc`), replaces legacy `typeinfo.h` with
+  standard `<typeinfo>` in `job.cpp` and `gcclient_sharedobjectcache.cpp`
+  (moving the include outside `namespace GCSDK`), and uses `_get_timezone()` /
+  `_get_daylight()` on modern UCRT in `rtime.cpp`.
+- `matchmaking_base.vpc`, `matchmaking_portal2.vpc`, and `matchmaking_inc.vpc`
+  add dedicated x64 intermediate/output directories, Win64 socket libraries,
+  `steam_api`, and `libprotobuf`.
+
+Run after the Release build from an x64 Native Tools Command Prompt:
+
+```bat
+src\devtools\test_matchmaking_win64.cmd
+```
+
+The test verifies a Protobuf 2.3.0 wire serialize/parse round-trip of
+`CMsgProtoBufHeader` (`14` bytes, `source_app_id=620`), loads and initializes
+`matchmaking.dll` with `vstdlib` and `filesystem_stdio`, verifies
+`IMatchTitle::GetTotalNumPlayersSupported() == 2`, checks `mm_tu_string == "20110805"`,
+confirms all matchmaking sub-interfaces resolve, and shuts down cleanly.
+
+Live Steam lobby/networking sessions, GC messaging, `server.dll`, `client.dll`,
+and Debug builds of these targets remain unverified.
