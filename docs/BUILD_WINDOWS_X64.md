@@ -6,6 +6,8 @@ checkpoint builds `tier0`, `interfaces`, `tier1`, `mathlib`, `vstdlib`, `tier2`,
 and the bootstrap `launcher_main` executable as AMD64 Release.
 It also builds `bitmap`, `vtf`, `dmxloader`, `datacache`, `shaderlib`,
 `materialsystem`, and `studiorender` in Release x64.
+The DirectX checkpoint adds `bzip2`, `videocfg`, `shaderapidx9`,
+`stdshader_dbg`, and `stdshader_dx9` (25 targets total).
 The original five core targets have also been tested in Debug.
 
 ## Reproduce
@@ -196,5 +198,30 @@ same unsupported-encoding fallback as macOS for DXT/ATI texture compression;
 those conversion requests assert in Debug and return false. This does not
 provide a replacement compressor and must not be interpreted as validated
 support for every texture operation. Uncompressed RGBA conversion/VTF storage
-is tested. The actual `shaderapidx9` backend and shader DLLs still need x64
-build work; the current tests do not establish that the game renders.
+is tested. The current tests do not establish that the game renders.
+
+## DirectX backend and shader DLL checkpoint
+
+The DirectX 9 backend and both standard shader DLLs build as AMD64 Release,
+with source-built `bzip2` and `videocfg` dependencies. They use the existing
+AMD64 imports from `src/lib/common/x64/dx11sdk/` and shader include files in
+`fxctmp9`/`vshtmp9`, shared with the existing desktop builds. The two shader
+projects have separate x64 intermediate/output directories.
+
+The unused ATL time-header include in WMI detection was removed. Actual
+DirectX runtime dependencies include the AMD64 `d3dx9_41.dll`, which was
+already installed on the test machine; a clean Windows installation may
+need the corresponding legacy DirectX runtime.
+
+After the default Release build, run in an x64 Native Tools Command Prompt:
+
+```bat
+src\devtools\test_shaderapi_win64.cmd
+```
+
+The test loads and unloads the real backend and shader DLLs, queries the
+shader-device-manager factory, and checks all registered shader pointers.
+It found 6 debug shaders and 120 standard DX9 shaders. It does not create
+a GPU device, initialize the material/shader system, compile or activate
+shader bytecode, or render anything. Those runtime integration checks,
+along with Debug builds of these targets, remain outstanding.

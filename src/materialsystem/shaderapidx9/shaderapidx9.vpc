@@ -17,11 +17,11 @@ $Configuration
 {
 	$Compiler
 	{
-		$AdditionalIncludeDirectories	"$BASE;$SRCDIR\dx9sdk\include;..\" [$WIN32 && !$GL]
+		$AdditionalIncludeDirectories	"$BASE;$SRCDIR\dx9sdk\include;..\" [($WIN32 || $WIN64) && !$GL]
 		$AdditionalIncludeDirectories	"$BASE;$(XEDK)\include\xbox;..\" [$X360]
 		$AdditionalIncludeDirectories	"$BASE;..\" [$PS3||$POSIX||$GL]
 		$PreprocessorDefinitions		"$BASE;SHADERAPIDX9;SHADER_DLL_EXPORT;PROTECTED_THINGS_ENABLE;strncpy=use_Q_strncpy_instead;_snprintf=use_Q_snprintf_instead"
-		$PreprocessorDefinitions		"$BASE;USE_ACTUAL_DX" [( $WIN32 || $X360 ) && !$GL]
+		$PreprocessorDefinitions		"$BASE;USE_ACTUAL_DX" [( $WIN32 || $WIN64 || $X360 ) && !$GL]
 		$PreprocessorDefinitions		"$BASE;GL_GLEXT_PROTOTYPES;DX_TO_GL_ABSTRACTION" [$GL]
 //		$AdditionalOptions				"/FC"
 	}
@@ -30,7 +30,7 @@ $Configuration
 	{
 		$SystemFrameworks				"Carbon;OpenGL;Quartz;Cocoa;IOKit" 
 		$SystemLibraries				"iconv" [$OSXALL]
-		$AdditionalDependencies			"$BASE ws2_32.lib" [$WIN32]
+		$AdditionalDependencies			"$BASE ws2_32.lib" [$WIN32||$WIN64]
 		$AdditionalDependencies			"$BASE libgcm_sys_stub.a libsysutil_stub.a libresc_stub.a libspurs_stub.a" [$PS3]
 	}
 }
@@ -74,14 +74,16 @@ $Project "shaderapidx9"
 		$Lib	mathlib
 		$Lib	tier2
 		$Lib	vtf
-		$Lib	videocfg [$WIN32||$POSIX]
+		$Lib	videocfg [$WIN32||$WIN64||$POSIX]
 		$ImpLib togl [!$IS_LIB_PROJECT && $GL]
 
 
 		$Lib	"$LIBCOMMON\bzip2"
 
 		$File	"$SRCDIR\dx9sdk\lib\d3d9.lib" [$WIN32 && !$GL]
+		$File "$LIBCOMMON\dx11sdk\d3d9.lib" [$WIN64 && !$GL]
 		$File	"$SRCDIR\dx9sdk\lib\d3dx9.lib" [$WIN32 && !$GL]
+		$File "$LIBCOMMON\dx11sdk\d3dx9.lib" [$WIN64 && !$GL]
 
 		$File	"$SRCDIR\lib\common\nvapi\nvapi.lib" [$WIN32]
 	}	

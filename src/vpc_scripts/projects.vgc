@@ -135,7 +135,7 @@ $Project "bugreporter_remote"
 
 $Project "bzip2"
 {
-	"utils/bzip2/bzip2.vpc" [$WIN32||$X360||$PS3||$POSIX]
+	"utils/bzip2/bzip2.vpc" [$WIN32||$WIN64||$X360||$PS3||$POSIX]
 }
 
 $Project "callstackflow"
@@ -1209,7 +1209,7 @@ $Project "remoteshadercompile"
 
 $Project "shaderapidx9"
 {
-	"materialsystem/shaderapidx9/shaderapidx9.vpc" [$WIN32||$X360||$POSIX]
+	"materialsystem/shaderapidx9/shaderapidx9.vpc" [$WIN32||$WIN64||$X360||$POSIX]
 }
 
 $Project "togl"
@@ -1329,12 +1329,12 @@ $Project "Status"
 
 $Project "stdshader_dbg"
 {
-	"materialsystem/stdshaders/stdshader_dbg.vpc" [$WIN32||$POSIX]
+	"materialsystem/stdshaders/stdshader_dbg.vpc" [$WIN32||$WIN64||$POSIX]
 }
 
 $Project "stdshader_dx9"
 {
-	"materialsystem/stdshaders/stdshader_dx9.vpc" [$WIN32||$X360||$POSIX]
+	"materialsystem/stdshaders/stdshader_dx9.vpc" [$WIN32||$WIN64||$X360||$POSIX]
 }
 
 $Project "SteamBackup"
@@ -1784,7 +1784,7 @@ $Project "vice"
 
 $Project "videocfg"
 {
-	"videocfg/videocfg.vpc" 	[$WIN32||$X360||$LINUX||$OSX32||$OSX64||$PS3]
+	"videocfg/videocfg.vpc" 	[$WIN32||$WIN64||$X360||$LINUX||$OSX32||$OSX64||$PS3]
 }
 
 //$Project "viewphys"

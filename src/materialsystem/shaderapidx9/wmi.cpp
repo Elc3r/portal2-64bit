@@ -12,9 +12,6 @@
 
 #define _WIN32_DCOM
 #include <comdef.h>
-#pragma warning( disable : 4127 )
-#include <atlcomtime.h>
-#pragma warning( default : 4127 )
 #include <Wbemidl.h>
 
 // NOTE: This has to be the last file included!

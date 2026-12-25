@@ -12,7 +12,7 @@ $Project
 			$File	"$SHADERAPIDX9DIR\hardwareconfig.cpp"
 			$File	"$SHADERAPIDX9DIR\meshbase.cpp"
 			$File	"$SHADERAPIDX9DIR\meshdx8.cpp"
-			$File	"$SHADERAPIDX9DIR\recording.cpp"							[$WIN32 && !$GL]
+			$File	"$SHADERAPIDX9DIR\recording.cpp"							[($WIN32 || $WIN64) && !$GL]
 			$File	"$SHADERAPIDX9DIR\shaderapidx8.cpp"
 			$File	"$SHADERAPIDX9DIR\shaderdevicebase.cpp"
 			$File	"$SHADERAPIDX9DIR\shaderapibase.cpp"
@@ -23,7 +23,7 @@ $Project
 			$File	"$SHADERAPIDX9DIR\cvballoctracker.cpp"
 			$File	"$SHADERAPIDX9DIR\vertexdecl.cpp"
 			$File	"$SHADERAPIDX9DIR\vertexshaderdx8.cpp"
-			$File	"$SHADERAPIDX9DIR\wmi.cpp"									[$WIN32 && !$GL]
+			$File	"$SHADERAPIDX9DIR\wmi.cpp"									[($WIN32 || $WIN64) && !$GL]
 			$File	"$SHADERAPIDX9DIR\textureheap.cpp"							[$X360]
 			$File	"$SRCDIR\common\ps3\vjobchain.cpp"							[$PS3]
 			$File	"$SRCDIR\common\ps3\vjobchain4.cpp"							[$PS3]
@@ -32,15 +32,15 @@ $Project
 			$File	"$SRCDIR\common\ps3\spugcm_lsring.cpp"						[$PS3]
 			$File	"$SRCDIR\common\ps3\spugcm_shared.cpp"						[$PS3]
 			$File	"$SRCDIR\common\ps3\dxabstract_gcm_shared.cpp"				[$PS3]
-			$File	"$SHADERAPIDX9DIR\winutils.cpp"								[!$WIN32]
+			$File	"$SHADERAPIDX9DIR\winutils.cpp"								[!$WIN32 && !$WIN64]
 		}
 
-		$Folder	"Nvidia Stereo Header Files" [$WIN32 && !$GL]
+		$Folder	"Nvidia Stereo Header Files" [($WIN32 || $WIN64) && !$GL]
 		{
 			$File   "$SHADERAPIDX9DIR\hl2stereo.h"
 		}
 
-		$Folder	"DirectX Header Files" [$WIN32 && !$GL]
+		$Folder	"DirectX Header Files" [($WIN32 || $WIN64) && !$GL]
 		{
 			$File	"$SRCDIR\dx9sdk\include\d3dx9.h"
 			$File	"$SRCDIR\dx9sdk\include\d3dx9anim.h"
@@ -77,7 +77,7 @@ $Project
 			$File	"$SHADERAPIDX9DIR\vertexdecl.h"
 			$File	"$SHADERAPIDX9DIR\cmatrixstack.h"
 			$File	"$SHADERAPIDX9DIR\colorformatdx8.h"
-			$File	"$SHADERAPIDX9DIR\d3d_async.h"					[$WIN32]
+			$File	"$SHADERAPIDX9DIR\d3d_async.h"					[$WIN32||$WIN64]
 			$File	"$SHADERAPIDX9DIR\dynamicib.h"
 			$File	"$SHADERAPIDX9DIR\dynamicvb.h"
 			$File	"$SHADERAPIDX9DIR\hardwareconfig.h"
@@ -95,7 +95,7 @@ $Project
 			$File	"$SHADERAPIDX9DIR\stubd3ddevice.h"
 			$File	"$SHADERAPIDX9DIR\texturedx8.h"
 			$File	"$SHADERAPIDX9DIR\vertexshaderdx8.h"
-			$File	"$SHADERAPIDX9DIR\wmi.h"							[$WIN32 && !$GL]
+			$File	"$SHADERAPIDX9DIR\wmi.h"							[($WIN32 || $WIN64) && !$GL]
 			$File	"$SHADERAPIDX9DIR\textureheap.h"					[$X360]
 			$File	"$SRCDIR\common\ps3\ps3_gcm_shared.h"				[$PS3]
 			$File	"$SRCDIR\common\ps3\ps3_gcm_config.h"				[$PS3]
