@@ -1169,7 +1169,7 @@ $Project "SDKLauncher"
 
 $Project "server"
 {
-	"game/server/server_portal2.vpc"	[($WIN32 || $X360 || $PS3|| $POSIX) && $PORTAL2]
+	"game/server/server_portal2.vpc"	[($WIN32 || $WIN64 || $X360 || $PS3|| $POSIX) && $PORTAL2]
 }
 
 $Project "serverbrowser"

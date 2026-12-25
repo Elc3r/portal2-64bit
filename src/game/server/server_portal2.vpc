@@ -8,7 +8,7 @@ $Macro GAMENAME 	"portal2"
 $Macro GENERATED_PROTO_DIR	"$SRCDIR\game\server\portal2\generated_proto"
 
 $Include "server_portal_base.vpc"
-$Include "server_econ_base.vpc"		[($WIN32 || $OSXALL || $LINUX) && !$NO_STEAM]
+$Include "server_econ_base.vpc"		[($WIN32 || $WIN64 || $OSXALL || $LINUX) && !$NO_STEAM]
 
 $Configuration
 {
@@ -16,7 +16,7 @@ $Configuration
 	{
 		$AdditionalIncludeDirectories	"$BASE;$SRCDIR\game\shared\hl2;$SRCDIR\game\shared\episodic;.\hl2;.\episodic;$SRCDIR\game\shared\portal;.\portal;$SRCDIR\game\shared\multiplayer;$SRCDIR\game\shared\portal2;.\portal2;$SRCDIR\public\meshutils;"
 		$PreprocessorDefinitions		"$BASE;USES_SAVERESTORE;PORTAL2;PORTAL"
-		$PreprocessorDefinitions		"$BASE;PORTAL2_PUZZLEMAKER"					[ $WIN32 ||  $OSXALL || $LINUX ]
+		$PreprocessorDefinitions		"$BASE;PORTAL2_PUZZLEMAKER"					[ $WIN32 || $WIN64 || $OSXALL || $LINUX ]
 		$PreprocessorDefinitions		"$BASE;USE_CEG"								[ $WIN32 && !$NO_CEG ]
 	}
 
@@ -140,7 +140,7 @@ $Project "Server (Portal 2)"
 			$File	"$SRCDIR\game\shared\portal\portal_mp_gamerules.cpp"
 			$File	"$SRCDIR\game\shared\portal\portal_mp_gamerules.h"
 			
-			$Folder "Economy"	[ ( $WIN32 || $OSXALL || $LINUX ) && !$NO_STEAM ]
+			$Folder "Economy"	[ ( $WIN32 || $WIN64 || $OSXALL || $LINUX ) && !$NO_STEAM ]
 			{
 				$File	"$SRCDIR\game\shared\portal2\portal2_item_inventory.cpp"
 				$File	"$SRCDIR\game\shared\portal2\portal2_item_inventory.h"
@@ -328,13 +328,13 @@ $Project "Server (Portal 2)"
 				$Folder	"Additional Link Libraries"
 				{
 					$Lib	"$LIBPUBLIC\meshutils"
-					$Lib	"$LIBCOMMON\blobulator" [$WIN32||$POSIX]
+					$Lib	"$LIBCOMMON\blobulator" [$WIN32||$WIN64||$POSIX]
 					$Lib	"$LIBCOMMON\fileextd"	[$WIN32 && !$NO_CEG]
 				}
 			}
 		}
 
-		$Folder "Protobuf Files"	[ ( $WIN32 || $OSXALL || $LINUX ) && !$NO_STEAM ]
+		$Folder "Protobuf Files"	[ ( $WIN32 || $WIN64 || $OSXALL || $LINUX ) && !$NO_STEAM ]
 		{
 			$DynamicFile "$GENERATED_PROTO_DIR\steammessages.pb.cc"
 			{

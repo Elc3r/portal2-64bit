@@ -15,7 +15,8 @@ $include "$SRCDIR\vpc_scripts\source_dll_base.vpc"
 
 $CustomBuildStep "nut"
 {
-	$CommandLine	"perl $SRCDIR\devtools\bin\texttoarray.pl $(InputPath) g_Script_$(InputName)> $(IntDir)\$(InputName)_nut.h"
+	$CommandLine	"perl $SRCDIR\devtools\bin\texttoarray.pl $(InputPath) g_Script_$(InputName)> $(IntDir)\$(InputName)_nut.h" [!$WIN64]
+	$CommandLine	"powershell -NoProfile -ExecutionPolicy Bypass -File $SRCDIR\devtools\bin\texttoarray.ps1 $(InputPath) g_Script_$(InputName) $(IntDir)\$(InputName)_nut.h" [$WIN64]
 	$Description	"$(InputFileName) produces $(InputName)_nut.h"
 	$Outputs		"$(IntDir)\$(InputName)_nut.h"
 }
@@ -26,6 +27,8 @@ $Configuration	"Debug"
 	{
 		$OutputDirectory		".\Debug_$GAMENAME"			[$WIN32]
 		$IntermediateDirectory	".\Debug_$GAMENAME"			[$WIN32]
+		$OutputDirectory		".\Debug_$GAMENAME_x64"		[$WIN64]
+		$IntermediateDirectory	".\Debug_$GAMENAME_x64"		[$WIN64]
 
 		$OutputDirectory		".\Debug_$GAMENAME_360"		[$X360]
 		$IntermediateDirectory	".\Debug_$GAMENAME_360"		[$X360]
@@ -38,6 +41,8 @@ $Configuration	"Release"
 	{
 		$OutputDirectory		".\Release_$GAMENAME"		[$WIN32]
 		$IntermediateDirectory	".\Release_$GAMENAME"		[$WIN32]
+		$OutputDirectory		".\Release_$GAMENAME_x64"	[$WIN64]
+		$IntermediateDirectory	".\Release_$GAMENAME_x64"	[$WIN64]
 
 		$OutputDirectory		".\Release_$GAMENAME_360"	[$X360]
 		$IntermediateDirectory	".\Release_$GAMENAME_360"	[$X360]
@@ -58,6 +63,7 @@ $Configuration
 	$Linker
 	{
 		$AdditionalDependencies			"$BASE winmm.lib" [$WIN32]
+		$AdditionalDependencies			"$BASE winmm.lib rpcrt4.lib" [$WIN64]
 		$SystemLibraries                                                        "iconv" [$OSXALL]
 	}
 }
@@ -1112,6 +1118,6 @@ $Project
 		$Lib	tier3
 		$Lib	vgui_controls
 		$Lib    responserules_runtime
-		$ImpLib steam_api [( $WIN32 || $POSIX || $PS3 ) && !$NO_STEAM]
+		$ImpLib steam_api [( $WIN32 || $WIN64 || $POSIX || $PS3 ) && !$NO_STEAM]
 	}
 }

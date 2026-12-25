@@ -19,7 +19,9 @@ The engine checkpoint adds `jpeglib`, `valve_avi`, and `engine`.
 The game support checkpoint adds `blobulator`, `particles`, `bonesetup`,
 `choreoobjects`, `raytrace`, `meshutils`, and `responserules_runtime`.
 The matchmaking checkpoint adds `libprotobuf`, `gcsdk`, `matchmakingbase`, and
-`matchmaking` (56 targets total).
+`matchmaking`.
+The server checkpoint adds `server` (`game/portal2/bin/x64/server.dll`,
+57 targets total).
 The original five core targets have also been tested in Debug.
 
 ## Reproduce
@@ -477,3 +479,40 @@ confirms all matchmaking sub-interfaces resolve, and shuts down cleanly.
 
 Live Steam lobby/networking sessions, GC messaging, `server.dll`, `client.dll`,
 and Debug builds of these targets remain unverified.
+
+## Server DLL checkpoint
+
+`game/portal2/bin/x64/server.dll` (11,370,496 bytes, PE AMD64 `0x8664`) now
+builds in Release x64 and is part of the default build order.
+
+Key changes for Windows x64:
+
+- `src/public/vscript/ivscript.h`: `DEFINE_SCRIPTDESC_FUNCTION` now emits the
+  explicit `template <>` specialization on MSVC 2019+ (`_MSC_VER >= 1900`),
+  matching `_IMPLEMENT_ENT_SCRIPTDESC_ACCESSOR` and resolving all
+  `GetScriptDesc<T>` link symbols across entity classes.
+- `src/game/server/h_export.cpp`: `DllMain` previously checked
+  `sizeof(inputfunc_t) != sizeof(int)` and returned `FALSE` on 64-bit Windows
+  (`ERROR_DLL_INIT_FAILED` / 1114); it now checks `sizeof(intp)` (`8` bytes
+  with `SINGLE_INHERITANCE`).
+- `src/game/server/physics_main.cpp`: replaced legacy `typeinfo.h` with
+  standard `<typeinfo>`.
+- `server_base.vpc`, `server_econ_base.vpc`, and `server_portal2.vpc`: added
+  dedicated x64 output/intermediate directories, `texttoarray.ps1` for `.nut`
+  script headers on Win64, `rpcrt4.lib`/`ws2_32.lib`, `steam_api`, `blobulator`,
+  economy sources, and Protobuf files (without 32-bit CEG).
+
+Run after the Release build from an x64 Native Tools Command Prompt:
+
+```bat
+src\devtools\test_server_win64.cmd
+```
+
+The test loads `server.dll`, verifies `IServerGameDLL`, `IServerGameEnts`,
+`IServerGameClients`, and `IServerDLLSharedAppSystems` (`2` shared systems),
+checks `GetTickInterval()` (`0.016667`), walks all `236` registered
+`ServerClass` SendTables (confirming `CPortal_Player`, `CProp_Portal`, and
+`CWeaponPortalgun`), and unloads cleanly.
+
+`IServerGameDLL::DLLInit()` against `engine.dll`, map loading, entity
+simulation, save/restore, `client.dll`, and Debug builds remain unverified.
