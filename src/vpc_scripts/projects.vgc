@@ -462,7 +462,7 @@ $Project "hammer_run_map_launcher"
 
 $Project "havana_constraints"
 {
-	"ivp/havana/havana_constraints.vpc" [$WIN32 || $X360 || $DEDICATED || $PS3 || $POSIX ]
+	"ivp/havana/havana_constraints.vpc" [$WIN32 || $WIN64 || $X360 || $DEDICATED || $PS3 || $POSIX ]
 }
 
 $Project "height2normal"
@@ -482,12 +482,12 @@ $Project "genesearch"
 
 $Project "hk_base"
 {
-	"ivp/havana/havok/hk_base/hk_base.vpc" [$WIN32 || $X360 || $DEDICATED || $PS3 || $POSIX]
+	"ivp/havana/havok/hk_base/hk_base.vpc" [$WIN32 || $WIN64 || $X360 || $DEDICATED || $PS3 || $POSIX]
 }
 
 $Project "hk_math"
 {
-	"ivp/havana/havok/hk_math/hk_math.vpc" [$WIN32 || $X360 || $DEDICATED || $PS3 || $POSIX]
+	"ivp/havana/havok/hk_math/hk_math.vpc" [$WIN32 || $WIN64 || $X360 || $DEDICATED || $PS3 || $POSIX]
 }
 
 $Project liblbfgs
@@ -562,12 +562,12 @@ $Project "ipccomm"
 
 $Project "ivp_compactbuilder"
 {
-	"ivp/ivp_compact_builder/ivp_compactbuilder.vpc" [$WIN32 || $X360 || $DEDICATED || $PS3 || $POSIX]
+	"ivp/ivp_compact_builder/ivp_compactbuilder.vpc" [$WIN32 || $WIN64 || $X360 || $DEDICATED || $PS3 || $POSIX]
 }
 
 $Project "ivp_physics"
 {
-	"ivp/ivp_physics/ivp_physics.vpc" [$WIN32 || $X360 || $DEDICATED || $PS3 || $POSIX]
+	"ivp/ivp_physics/ivp_physics.vpc" [$WIN32 || $WIN64 || $X360 || $DEDICATED || $PS3 || $POSIX]
 }
 
 $Project "jpeglib"
@@ -1899,7 +1899,7 @@ $Project "vpccrccheck"
 
 $Project "vphysics"
 {
-	"vphysics/vphysics.vpc"  [$WIN32 || $X360 || $DEDICATED || $PS3 || $POSIX] 
+	"vphysics/vphysics.vpc"  [$WIN32 || $WIN64 || $X360 || $DEDICATED || $PS3 || $POSIX]
 }
 
 $Project "vprojtomake"

@@ -6,6 +6,7 @@
 
 $macro SRCDIR		"..\.."
 $Macro OUTLIBDIR	"$LIBCOMMON"
+$Macro OUTLIBDIR	"$SRCDIR\lib\common" [$WIN64]
 $include "$SRCDIR\vpc_scripts\source_lib_base.vpc"
 
 $Configuration "Debug"

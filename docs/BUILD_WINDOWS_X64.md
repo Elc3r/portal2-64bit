@@ -12,8 +12,9 @@ The VGUI and localization checkpoint adds `localize`, `vgui_controls`,
 `vgui_surfacelib`, `vgui_dll` (`vgui2.dll`), `vguimatsurface`, and
 `matsys_controls`.
 The audio, scripting, and scene cache checkpoint adds `soundemittersystem`,
-`vaudio_minimp3`, `vaudio_speex`, `vscript`, and `scenefilecache`
-(36 targets total).
+`vaudio_minimp3`, `vaudio_speex`, `vscript`, and `scenefilecache`.
+The physics checkpoint adds `hk_base`, `hk_math`, `ivp_compactbuilder`,
+`ivp_physics`, `havana_constraints`, and `vphysics` (42 targets total).
 The original five core targets have also been tested in Debug.
 
 ## Reproduce
@@ -332,4 +333,34 @@ Lua (`334`) VMs via `vscript.dll`.
 
 Engine audio playback/mixing, VCD scene playback, game-side VScript bindings,
 `valve_avi`/Bink video playback, and Debug builds of these targets remain
+unverified.
+
+## Physics checkpoint
+
+`hk_base.lib`, `hk_math.lib`, `ivp_compactbuilder.lib`, `ivp_physics.lib`,
+`havana_constraints.lib`, and `vphysics.dll` now build in Release x64 and are
+part of the default build order.
+
+All five static physics libraries required `$Macro OUTLIBDIR "$SRCDIR\lib\common" [$WIN64]`
+so VPC writes them to `src/lib/common/x64/` instead of `src/lib/common/x64/x64/`
+(the same `$LIBCOMMON` pattern used by `bzip2`), and `hk_math.vpc` adds
+`ivp_utility` to its Win64 include directories.
+
+Run after the Release build from an x64 Native Tools Command Prompt:
+
+```bat
+src\devtools\test_vphysics_win64.cmd
+```
+
+The test parses a minimal `default` surface property definition, builds box
+collision solids via `IPhysicsCollision::BBoxToCollide`, verifies exact cube
+volume (`32768.0`), `CollideWrite`/`UnserializeCollide` round-trip, and
+`TraceBox` (`fraction=0.410`, normal `z > 0.99`), then runs 120 simulation
+steps (`1/60 s`) in `IPhysicsEnvironment` with gravity `-600`: a falling cube
+lands and settles on a static floor (`finalZ=16.43`, `velZ=-0.00`), while a
+second cube constrained by a Havana ball-socket pendulum maintains its anchor
+distance (`40.01`).
+
+Concave/BSP map collision meshes, vehicles, ragdolls, fluid controllers,
+save/restore serialization, and Debug builds of these targets remain
 unverified.

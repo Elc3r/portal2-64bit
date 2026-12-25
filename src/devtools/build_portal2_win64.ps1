@@ -1,5 +1,5 @@
 param(
-    [string[]]$Targets = @('tier0', 'interfaces', 'tier1', 'mathlib', 'vstdlib', 'tier2', 'vpklib', 'filesystem_stdio', 'tier3', 'appframework', 'inputsystem', 'launcher', 'launcher_main', 'bitmap', 'vtf', 'dmxloader', 'datacache', 'shaderlib', 'materialsystem', 'studiorender', 'bzip2', 'videocfg', 'shaderapidx9', 'stdshader_dbg', 'stdshader_dx9', 'localize', 'vgui_controls', 'vgui_surfacelib', 'vgui_dll', 'vguimatsurface', 'matsys_controls', 'soundemittersystem', 'vaudio_minimp3', 'vaudio_speex', 'vscript', 'scenefilecache'),
+    [string[]]$Targets = @('tier0', 'interfaces', 'tier1', 'mathlib', 'vstdlib', 'tier2', 'vpklib', 'filesystem_stdio', 'tier3', 'appframework', 'inputsystem', 'launcher', 'launcher_main', 'bitmap', 'vtf', 'dmxloader', 'datacache', 'shaderlib', 'materialsystem', 'studiorender', 'bzip2', 'videocfg', 'shaderapidx9', 'stdshader_dbg', 'stdshader_dx9', 'localize', 'vgui_controls', 'vgui_surfacelib', 'vgui_dll', 'vguimatsurface', 'matsys_controls', 'soundemittersystem', 'vaudio_minimp3', 'vaudio_speex', 'vscript', 'scenefilecache', 'hk_base', 'hk_math', 'ivp_compactbuilder', 'ivp_physics', 'havana_constraints', 'vphysics'),
     [ValidateSet('Debug', 'Release')][string]$Configuration = 'Release',
     [switch]$Rebuild
 )
