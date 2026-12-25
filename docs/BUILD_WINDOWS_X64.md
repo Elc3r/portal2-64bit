@@ -15,8 +15,10 @@ The audio, scripting, and scene cache checkpoint adds `soundemittersystem`,
 `vaudio_minimp3`, `vaudio_speex`, `vscript`, and `scenefilecache`.
 The physics checkpoint adds `hk_base`, `hk_math`, `ivp_compactbuilder`,
 `ivp_physics`, `havana_constraints`, and `vphysics`.
-The engine checkpoint adds `jpeglib`, `valve_avi`, and `engine`
-(45 targets total).
+The engine checkpoint adds `jpeglib`, `valve_avi`, and `engine`.
+The game support checkpoint adds `blobulator`, `particles`, `bonesetup`,
+`choreoobjects`, `raytrace`, `meshutils`, and `responserules_runtime`
+(52 targets total).
 The original five core targets have also been tested in Debug.
 
 ## Reproduce
@@ -409,3 +411,31 @@ and shuts down cleanly.
 Full `IEngineAPI::Init()`/`Run()` startup against mounted Portal 2 game data,
 audio playback, video playback, networking, matchmaking, `client.dll`/`server.dll`,
 and Debug builds remain unverified.
+
+## Game support libraries checkpoint
+
+`blobulator.lib`, `particles.lib`, `bonesetup.lib`, `choreoobjects.lib`,
+`raytrace.lib`, `meshutils.lib`, and `responserules_runtime.lib` now build in
+Release x64 and are part of the default build order.
+
+`blobulator`'s `fasttrunc.h` now uses the existing portable C++ rounding and
+truncation helpers on `_WIN64` instead of x86 inline assembly, and
+`blobulator.vpc` sets `$Macro OUTLIBDIR "$SRCDIR\lib\common" [$WIN64]` and
+enables the `tier0\platform.h` force-include on Win64.
+
+Run after the Release build from an x64 Native Tools Command Prompt:
+
+```bat
+src\devtools\test_gamelibs_win64.cmd
+```
+
+The test verifies `blobulator`'s Win64 rounding/truncation helpers, runs a
+SIMD 4-ray `RayTracingEnvironment::Trace4Rays` intersection test (`hitDist=10.00`,
+2 hits / 2 misses), computes a 3D convex hull of a unit cube plus interior
+point via `meshutils::ConvexHull3D` (`8` vertices, `36` indices), exercises
+`CChoreoScene`/`CChoreoActor` lookup, and tests `ResponseRules::CriteriaSet`
+storage and lookup.
+
+Full particle simulation/rendering, skeletal bone setup/IK, `libpng`/`zlib`
+for economy UI thumbnails, protobuf/`gcsdk`/`matchmaking`, `client.dll`,
+`server.dll`, and Debug builds of these libraries remain unverified.

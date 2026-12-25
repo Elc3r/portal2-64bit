@@ -30,6 +30,6 @@ $Project "bonesetup"
 
 	$Folder	"Public Header Files"
 	{
-		$File	"$SRCDIR\public\bone_setup.h"			[$WIN32||$POSIX]		
+		$File	"$SRCDIR\public\bone_setup.h"			[$WIN32||$WIN64||$POSIX]
 	}
 }

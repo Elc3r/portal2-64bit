@@ -80,7 +80,7 @@ $Project "bitmap"
 
 $Project "blobulator"
 {
-	"blobulator/blobulator.vpc" [$WIN32 || $X360 || $PS3 || $POSIX]
+	"blobulator/blobulator.vpc" [$WIN32 || $WIN64 || $X360 || $PS3 || $POSIX]
 }
 
 $Project "blobulator_job"
@@ -90,7 +90,7 @@ $Project "blobulator_job"
 
 $Project "bonesetup"
 {
-	"bonesetup/bonesetup.vpc" [$WIN32||$X360||$PS3||$POSIX]
+	"bonesetup/bonesetup.vpc" [$WIN32||$WIN64||$X360||$PS3||$POSIX]
 }
 
 $Project "Browser"
@@ -155,7 +155,7 @@ $Project "cardstats"
 
 $Project "choreoobjects"
 {
-	"choreoobjects/choreoobjects.vpc" [$WIN32 || $X360 || $DEDICATED || $PS3|| $POSIX]
+	"choreoobjects/choreoobjects.vpc" [$WIN32 || $WIN64 || $X360 || $DEDICATED || $PS3|| $POSIX]
 }
 
 //$Project "choreogen"
@@ -943,7 +943,7 @@ $Project "png"
 
 $Project "particles"
 {
-	"particles/particles.vpc" [$WIN32 || $X360 || $DEDICATED || $OSX32 || $OSX64 || $LINUX || $PS3]
+	"particles/particles.vpc" [$WIN32 || $WIN64 || $X360 || $DEDICATED || $OSX32 || $OSX64 || $LINUX || $PS3]
 }
 
 $Project "vpklib"
@@ -1079,7 +1079,7 @@ $Project "qthello"
 
 $Project "raytrace"
 {
-	"raytrace/raytrace.vpc" [$WIN32||$X360||$POSIX||$PS3]
+	"raytrace/raytrace.vpc" [$WIN32||$WIN64||$X360||$POSIX||$PS3]
 }
 
 $Project "remotebuild"

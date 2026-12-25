@@ -1,9 +1,9 @@
-//==== Blobulator. Copyright © 2005-2006, Rosware LLC, All rights reserved. ====//
+//==== Blobulator. Copyright Â© 2005-2006, Rosware LLC, All rights reserved. ====//
 #pragma once
 
 #include <float.h>
 
-#ifdef IS_WINDOWS_PC
+#if defined( IS_WINDOWS_PC ) && !defined( _WIN64 )
 
 // Truncating a float by casting to an int i = (int)f
 // is extremely slow because it calls a function that does the work
