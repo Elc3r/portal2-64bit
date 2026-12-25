@@ -1,5 +1,5 @@
 param(
-    [string[]]$Targets = @('tier0', 'interfaces', 'tier1', 'mathlib', 'vstdlib'),
+    [string[]]$Targets = @('tier0', 'interfaces', 'tier1', 'mathlib', 'vstdlib', 'tier2', 'vpklib', 'filesystem_stdio', 'tier3', 'appframework'),
     [ValidateSet('Debug', 'Release')][string]$Configuration = 'Release',
     [switch]$Rebuild
 )

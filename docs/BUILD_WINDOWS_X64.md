@@ -1,7 +1,9 @@
 # Windows x64 build experiment
 
 This branch does not yet produce a playable Windows build. The current
-checkpoint builds `tier0`, `interfaces`, `tier1`, `mathlib`, and `vstdlib` as AMD64.
+checkpoint builds `tier0`, `interfaces`, `tier1`, `mathlib`, `vstdlib`, `tier2`,
+`vpklib`, `filesystem_stdio`, `tier3`, and `appframework` as AMD64 Release.
+The original five core targets have also been tested in Debug.
 
 ## Reproduce
 
@@ -66,13 +68,13 @@ x64 dependencies, game startup, and gameplay remain unverified.
 
 ## Debug x64 checkpoint
 
-All five core targets compile and link with `-Configuration Debug`.
+The original five core targets compile and link with `-Configuration Debug`.
 Debug compatibility changes include the standard `<typeinfo>` header,
 Windows stack capture using unwind metadata rather than x86 EBP assembly,
 the UCRT x64 debug header layout, and size-dependent allocator header padding.
 
 ```powershell
-& ./src/devtools/build_portal2_win64.ps1 -Configuration Debug -Rebuild
+& ./src/devtools/build_portal2_win64.ps1 -Targets tier0,interfaces,tier1,mathlib,vstdlib -Configuration Debug -Rebuild
 ```
 
 The smoke runner accepts `Debug` or `Release` (default). Run it from an x64
@@ -106,3 +108,27 @@ cross-module ownership audit before a Debug game can be considered usable.
 
 The complete Release core build and its expanded allocator/stack smoke test
 were rerun successfully after these changes.
+
+## Filesystem checkpoint
+
+Release x64 now also builds `tier2`, `vpklib`, `filesystem_stdio`, `tier3`,
+and `appframework`; these are included in the default build order.
+These additional targets have not yet been validated in Debug.
+
+Windows x64 vertex copying reuses the existing Apple Silicon memcpy path.
+`FastSinCos` shares the POSIX wrapper around `SinCos`. Windows SDK pointer
+types and the filesystem time configuration have been updated for x64.
+Modern UCRT uses public unbuffered I/O instead of the legacy private
+`FILE::_bufsiz` workaround.
+
+From an x64 Native Tools Command Prompt, after the Release build:
+
+```bat
+src\devtools\test_filesystem_win64.cmd
+```
+
+The test checks the corrected `tier0` CPU feature flags, loads the filesystem
+DLL, connects and initializes it, writes and reads 1-, 3-, and 32769-byte
+files, checks unbuffered EOF and seeking, and shuts down and unloads the DLL.
+It uses and removes a uniquely named file in the Windows temporary directory.
+VPK/archive mounting, async I/O, and game startup remain unverified.

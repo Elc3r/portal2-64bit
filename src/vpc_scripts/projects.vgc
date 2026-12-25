@@ -55,7 +55,7 @@ $Project "animEngine_python2.6"
 
 $Project "appframework"
 {
-	"appframework/appframework.vpc" 	[$WIN32 || $X360 || $DEDICATED || $PS3 || $POSIX]
+	"appframework/appframework.vpc" 	[$WIN32||$WIN64 || $X360 || $DEDICATED || $PS3 || $POSIX]
 }
 
 $Project "autorun"
@@ -362,7 +362,7 @@ $Project "FileSystemOpenDialog"
 
 $Project "filesystem_stdio"
 {
-        "filesystem/filesystem_stdio.vpc" [$WIN32||$X360||$POSIX||$PS3]
+        "filesystem/filesystem_stdio.vpc" [$WIN32||$WIN64||$X360||$POSIX||$PS3]
 }
 
 $Project "filesystem_steam"
@@ -948,7 +948,7 @@ $Project "particles"
 
 $Project "vpklib"
 {
-	"vpklib/vpklib.vpc" [$WIN32 || $OSX32 || $OSX64 || $LINUX]
+	"vpklib/vpklib.vpc" [$WIN64 || $WIN32 || $OSX32 || $OSX64 || $LINUX]
 }
 
 $Project "vpk"
@@ -1524,7 +1524,7 @@ $Project "tier2"
 
 $Project "tier3"
 {
-	"tier3/tier3.vpc" 	[$WIN32||$X360 || $POSIX || $PS3]
+	"tier3/tier3.vpc" 	[$WIN32||$WIN64||$X360 || $POSIX || $PS3]
 }
 
 $Project "tier1test"

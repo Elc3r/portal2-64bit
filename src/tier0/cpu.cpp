@@ -50,7 +50,7 @@ static bool cpuid(uint32 function, uint32& out_eax, uint32& out_ebx, uint32& out
 	out_ebx = pCPUInfo[1];
 	out_ecx = pCPUInfo[2];
 	out_edx = pCPUInfo[3];
-	return false;
+	return true;
 #else
 	bool retval = true;
 	uint32 local_eax, local_ebx, local_ecx, local_edx;

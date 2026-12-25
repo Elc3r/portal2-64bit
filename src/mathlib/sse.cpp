@@ -328,20 +328,14 @@ void FastSinCos( float x, float* s, float* c )  // any x
 #endif
 
 
-#ifdef _WIN64
-void FastSinCos( float x, float *s, float *c )
-{
-	*s = sinf( x );
-	*c = cosf( x );
-}
-#endif
-
-#ifdef POSIX
+#if defined( _WIN64 ) || defined( POSIX )
 void FastSinCos( float x, float *s, float *c )
 {
 	SinCos( x, s, c );
 }
+#endif
 
+#ifdef POSIX
 //#define _PS_CONST(Name, Val) static const ALIGN16 float _ps_##Name[4] ALIGN16_POST = { Val, Val, Val, Val }
 #define _PS_CONST_TYPE(Name, Type, Val) static const ALIGN16 Type _ps_##Name[4] ALIGN16_POST = { Val, Val, Val, Val }
 

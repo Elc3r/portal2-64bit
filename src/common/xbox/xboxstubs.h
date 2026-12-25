@@ -357,6 +357,8 @@ enum XUSER_SIGNIN_STATE
 #if defined( _PS3 )
 #elif defined( POSIX )
 typedef size_t ULONG_PTR;
+#elif defined( _WIN64 )
+typedef unsigned __int64 ULONG_PTR;
 #else
 typedef _W64 unsigned long ULONG_PTR;
 #endif
