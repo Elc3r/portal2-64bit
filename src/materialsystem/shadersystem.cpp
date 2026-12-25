@@ -439,8 +439,8 @@ void CShaderSystem::VerifyBaseShaderDLL( CSysModule *pModule )
 	CRC32_t testCRC;
 	CRC32_Init( &testCRC );
 	CRC32_ProcessBuffer( &testCRC, testData1, SHADER_DLL_VERIFY_DATA_LEN1 );
-	CRC32_ProcessBuffer( &testCRC, &pModule, 4 );
-	CRC32_ProcessBuffer( &testCRC, &pVerify, 4 );
+	CRC32_ProcessBuffer( &testCRC, &pModule, sizeof( pModule ) );
+	CRC32_ProcessBuffer( &testCRC, &pVerify, sizeof( pVerify ) );
 	CRC32_Final( &testCRC );
 	if ( testCRC != pVerify->Function1( testData1 - SHADER_DLL_VERIFY_DATA_PTR_OFFSET ) )
 		Error( pErrorStr );

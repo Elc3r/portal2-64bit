@@ -133,7 +133,7 @@ $Project
 		$File	"$STDSHADERSDIR\writez_dx9.cpp"
 		$File	"$STDSHADERSDIR\writestencil_dx9.cpp"
 
-		$Folder	"Remove me when VAC2 is out" [$WIN32]
+		$Folder	"Remove me when VAC2 is out" [$WIN32||$WIN64]
 		{
 			$File	"$SRCDIR\tier1\checksum_crc.cpp"
 			$File	"$SRCDIR\tier1\checksum_md5.cpp"

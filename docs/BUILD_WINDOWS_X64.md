@@ -225,3 +225,32 @@ It found 6 debug shaders and 120 standard DX9 shaders. It does not create
 a GPU device, initialize the material/shader system, compile or activate
 shader bytecode, or render anything. Those runtime integration checks,
 along with Debug builds of these targets, remain outstanding.
+
+## First GPU integration test
+
+Run after the Release build from an x64 Native Tools Command Prompt:
+
+```bat
+src\devtools\test_gpu_win64.cmd
+```
+
+The test uses the real CVar, filesystem, material system, DX9 backend, and
+standard shader DLLs. It connects their interface factories, initializes
+the material system with shader verification enabled, creates a hidden
+320x240 window/device, clears its buffer, reads back one RGBA pixel, and
+shuts down. The tested readback was exactly `23, 67, 113, 255`.
+
+This exposed and fixed three integration problems: the verification
+protocol copied/checked only four bytes of pointers (both endpoints now
+use the actual pointer width); the DX9 shader project's verification
+sources were not enabled for Win64; and a pre-tessellated index-buffer
+builder used an unsigned `0 - 1` index instead of the previous element.
+The test's CVar/factory/configuration lifecycle is explicit, including the
+fullscreen scratch target required for pixel readback.
+
+The test runs from `src/build/win64` and does not mount or modify an installed
+game. It currently reports missing shader bytecode and some missing morph
+shader definitions. A successful clear/readback does not establish that
+shader programs, materials, meshes, models, or game scenes render correctly.
+Connecting the shader assets and exercising actual drawing are next steps.
+Debug GPU integration remains untested.

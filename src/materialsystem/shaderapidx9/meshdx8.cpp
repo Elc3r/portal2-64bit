@@ -5307,7 +5307,6 @@ void CMeshMgr::FillPreTessPatchIB( CIndexBuffer* pIndexBuffer, int iSubdivLevel,
 		return;
 
     unsigned short iVertIndex = 0;
-    UINT iIndex = 0;
     for( int v = 0; v < iSubdivLevel; v++ )
     {
         iVertIndex = ( unsigned short )( ( iSubdivLevel + 1 ) * ( iSubdivLevel - v ) );
@@ -5322,7 +5321,7 @@ void CMeshMgr::FillPreTessPatchIB( CIndexBuffer* pIndexBuffer, int iSubdivLevel,
         if( v != iSubdivLevel - 1 )
         {
             // add a degenerate tri for stripping
-            *pIndices = pIndices[iIndex - 1];
+            *pIndices = pIndices[-1];
             pIndices ++;
             *pIndices = ( unsigned short )( ( iSubdivLevel + 1 ) * ( iSubdivLevel - ( v + 1 ) ) );
             pIndices ++;
