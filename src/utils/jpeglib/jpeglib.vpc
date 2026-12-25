@@ -6,6 +6,7 @@
 
 $Macro SRCDIR		"..\.."
 $Macro OUTLIBDIR	"$SRCDIR\lib\common$PLATSUBDIR"
+$Macro OUTLIBDIR	"$SRCDIR\lib\common" [$WIN64]
 
 $Include "$SRCDIR\vpc_scripts\source_lib_base.vpc"
 

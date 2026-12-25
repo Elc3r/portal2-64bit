@@ -327,7 +327,7 @@ $Project "elementviewer"
 
 $Project "engine"
 {
-	"engine/engine.vpc" [$WIN32 || $X360 || $DEDICATED || $PS3 || $POSIX]
+	"engine/engine.vpc" [$WIN32 || $WIN64 || $X360 || $DEDICATED || $PS3 || $POSIX]
 }
 
 $Project "engine_ds"
@@ -572,7 +572,7 @@ $Project "ivp_physics"
 
 $Project "jpeglib"
 {
-	"utils/jpeglib/jpeglib.vpc" [$WIN32 || $POSIX ]
+	"utils/jpeglib/jpeglib.vpc" [$WIN32 || $WIN64 || $POSIX ]
 }
 
 $Project "job_benchmark"
@@ -1599,7 +1599,7 @@ $Project "valvelib"
 
 $Project "valve_avi"
 {
-	"avi/valve_avi.vpc" [$WIN32||$POSIX]
+	"avi/valve_avi.vpc" [$WIN32||$WIN64||$POSIX]
 }
 
 $Project "valvemaya_maya7"

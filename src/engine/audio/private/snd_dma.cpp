@@ -739,14 +739,13 @@ void VAudioInit()
 {
 	if ( IsPC() && !g_pVAudioModule )
 	{
+#if (defined(OSX) || defined(WIN64)) && defined(PLATFORM_64BITS)
+		g_pVAudioModule = FileSystem_LoadModule( "vaudio_minimp3" );
+#else
 		if ( !IsPosix() )
 		{
 			g_pFileSystem->GetLocalCopy( "mss32.dll" ); // vaudio_miles.dll will load this...
 		}
-		
-#if defined(OSX) && defined(PLATFORM_64BITS)
-		g_pVAudioModule = FileSystem_LoadModule( "vaudio_minimp3" );
-#else
 		g_pVAudioModule = FileSystem_LoadModule( "vaudio_miles" );
 #endif
 		if ( g_pVAudioModule )

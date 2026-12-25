@@ -14,7 +14,9 @@ The VGUI and localization checkpoint adds `localize`, `vgui_controls`,
 The audio, scripting, and scene cache checkpoint adds `soundemittersystem`,
 `vaudio_minimp3`, `vaudio_speex`, `vscript`, and `scenefilecache`.
 The physics checkpoint adds `hk_base`, `hk_math`, `ivp_compactbuilder`,
-`ivp_physics`, `havana_constraints`, and `vphysics` (42 targets total).
+`ivp_physics`, `havana_constraints`, and `vphysics`.
+The engine checkpoint adds `jpeglib`, `valve_avi`, and `engine`
+(45 targets total).
 The original five core targets have also been tested in Debug.
 
 ## Reproduce
@@ -364,3 +366,46 @@ distance (`40.01`).
 Concave/BSP map collision meshes, vehicles, ragdolls, fluid controllers,
 save/restore serialization, and Debug builds of these targets remain
 unverified.
+
+## Engine checkpoint
+
+`jpeglib.lib`, `valve_avi.dll`, and `engine.dll` (6,066,688 bytes, PE AMD64
+`0x8664`) now build in Release x64 and are part of the default build order.
+
+Key changes for Windows x64:
+
+- `engine_inc.vpc` enables Win64 Windows audio sources (`snd_dev_direct`,
+  `snd_dev_wave`, `voice_record_dsound`, `windows_audio`, MP3/voice helpers),
+  links the existing AMD64 `dsound.lib`/`dxguid.lib` from
+  `src/lib/common/x64/dx11sdk/`, links source-built `jpeglib.lib` and
+  `videocfg.lib`, and enables `PORTAL2_WORKSHOP` (leaving `PORTAL2_PUZZLEMAKER`
+  disabled on Win64, matching OSX64).
+- `snd_dma.cpp` loads `vaudio_minimp3` on Win64 instead of 32-bit
+  `vaudio_miles`/`mss32.dll`.
+- `sv_uploadgamestats.cpp` updates `CallbackThreadProc`'s return type from
+  `unsigned` to `uintp` for `CreateSimpleThread`, and `sys_dll2.cpp` skips the
+  x86-only `_asm { fninit }` block on `_WIN64`.
+- `source_video_base.vpc` enables the `BINK_VIDEO;AVI_VIDEO;WMV_VIDEO`
+  interface definitions on Win64, and `valve_avi.dll` builds `avi.cpp` (with
+  `vfw32.lib`) plus `src/avi/bink_stub.cpp`, which provides the required `IBik`
+  interface as an explicit unsupported-playback fallback (logs once and returns
+  `BIKMATERIAL_INVALID` until a 64-bit Bink/FFmpeg decoder is added).
+
+Run after the Release build from an x64 Native Tools Command Prompt:
+
+```bat
+src\devtools\test_engine_win64.cmd
+```
+
+The test loads `engine.dll` together with all 13 prerequisite x64 DLLs
+(`vstdlib`, `filesystem_stdio`, `inputsystem`, `datacache`, `materialsystem`,
+`shaderapidx9`, `studiorender`, `localize`, `vgui2`, `vguimatsurface`,
+`soundemittersystem`, `vphysics`, `valve_avi`), verifies `IEngineAPI`,
+`IVEngineClient`, `IVEngineServer`, `IGameEventManager2`, `IGameUIFuncs`,
+`IEngineSound`, and `IUniformRandomStream` resolution, runs
+`IEngineAPI::Connect()` and `Disconnect()`, checks `IBik`'s fallback return,
+and shuts down cleanly.
+
+Full `IEngineAPI::Init()`/`Run()` startup against mounted Portal 2 game data,
+audio playback, video playback, networking, matchmaking, `client.dll`/`server.dll`,
+and Debug builds remain unverified.

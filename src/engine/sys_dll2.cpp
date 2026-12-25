@@ -759,7 +759,7 @@ InitReturnVal_t CEngineAPI::Init()
 	m_bRunningSimulation = false;
 
 	// Initialize the FPU control word
-#if defined(WIN32) && !defined( DEDICATED ) && !defined( _X360 )
+#if defined(WIN32) && !defined( _WIN64 ) && !defined( DEDICATED ) && !defined( _X360 )
 	_asm
 	{
 		fninit

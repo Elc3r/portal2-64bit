@@ -29,8 +29,8 @@ $Configuration
 	$Linker
 	{
 		$AdditionalLibraryDirectories "$BASE;$SRCDIR\build\$FFMPEGDIR\install\lib" [$OSX64]
-		$IgnoreImportLibrary				"Yes" [$WIN32]
-		$AdditionalDependencies				"$BASE vfw32.lib" [$WIN32]
+		$IgnoreImportLibrary				"Yes" [$WIN32||$WIN64]
+		$AdditionalDependencies				"$BASE vfw32.lib" [$WIN32||$WIN64]
 		$SystemFrameworks                    "Quicktime;Carbon" [!$OSX64]
 		$SystemFrameworks "AudioToolbox;CoreAudio;CoreFoundation" [$OSX64]
 		$SystemLibraries                    "iconv" [$OSXALL]
@@ -44,9 +44,10 @@ $Project "valve_avi"
 {
 	$Folder	"Source Files"
 	{
-		$File	"avi.cpp" [$WIN32]
+		$File	"avi.cpp" [$WIN32||$WIN64]
 		$File	"avi_osx.cpp" [$OSXALL]
-		$File	"bink.cpp" [!$OSX64]
+		$File	"bink.cpp" [!$OSX64 && !$WIN64]
+		$File	"bink_stub.cpp" [$WIN64]
 		$File "bink_ffmpeg.cpp" [$OSX64]
 		$File "ffmpeg_movie.cpp" [$OSX64]
 		$File "ffmpeg_movie.h" [$OSX64]
@@ -62,7 +63,7 @@ $Project "valve_avi"
 	{
 		$File	"avi.h"
 		$file   "quicktime.h"
-		$File	"$SRCDIR\BinkSDK\bink.h" [!$OSX64]
+		$File	"$SRCDIR\BinkSDK\bink.h" [!$OSX64 && !$WIN64]
 		$File	"$SRCDIR\public\pixelwriter.h"
 	}
 
@@ -73,7 +74,7 @@ $Project "valve_avi"
 		$File	"$SRCDIR\public\avi\iquicktime.h"
 	}
 
-	$Folder "Link Libraries" [$WIN32||$X360||$POSIX]
+	$Folder "Link Libraries" [$WIN32||$WIN64||$X360||$POSIX]
 	{
 		$Lib	tier2
 		$Lib	tier3
