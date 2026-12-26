@@ -24,9 +24,11 @@
 #include "tier1/utllinkedlist.h"
 #include "tier1/utlvector.h"
 
-#ifdef _WIN32
-#include <setjmp.h>
-#elif defined(POSIX)
+#ifdef _WIN64
+#define WIN32_LEAN_AND_MEAN
+#include <windows.h>
+#include <intrin.h>
+#else
 #include <setjmp.h>
 #endif
 
@@ -60,6 +62,12 @@ inline void CoroutineDbgMsg( const char *pchMsg )
 
 
 
+static const int k_cubCoroutineStackGapSmall = 64;
+
+#ifdef _WIN64
+// Each fiber has its own stack. Measure depth within the current fiber.
+#define GetStackPtr( pStackPtr ) byte *pStackPtr = (byte *)_AddressOfReturnAddress()
+#else
 // return values from setjmp()
 static const int k_iSetJmpStateSaved = 0x00;
 static const int k_iSetJmpContinue	= 0x01;
@@ -68,22 +76,11 @@ static const int k_iSetJmpDbgBreak	= 0x03;
 
 // distance up the stack that coroutine functions stacks' start
 static const int k_cubCoroutineStackGap = (64 * 1024);	
-static const int k_cubCoroutineStackGapSmall = 64;	
 
 // cap the size of allocated stacks
 static const int k_cubMaxCoroutineStackSize = (32 * 1024);
 
 
-#ifdef _WIN64
-#include <intrin.h>
-// The call pushes one return address below the caller's RSP. Inlining
-// would instead locate the return address of the enclosing function.
-static __declspec(noinline) byte *GetStackPtr64()
-{
-	return (byte *)_AddressOfReturnAddress() + sizeof( void * );
-}
-#define GetStackPtr( pStackPtr)		byte *pStackPtr = GetStackPtr64();
-#else
 #ifdef WIN32
 #define GetStackPtr( pStackPtr )	byte *pStackPtr;	__asm mov pStackPtr, esp	
 #elif GNUC
@@ -102,17 +99,6 @@ static __declspec(noinline) byte *GetStackPtr64()
 #endif
 #endif
 
-#ifdef _M_X64
-#define _REGISTER_ALIGNMENT 16ull
-
-int CalcAlignOffset( const unsigned char *p )
-{
-	return static_cast<int>( AlignValue( p, _REGISTER_ALIGNMENT ) - p );
-}
-
-#endif
-
-
 //-----------------------------------------------------------------------------
 // Purpose: single coroutine descriptor
 //-----------------------------------------------------------------------------
@@ -122,41 +108,35 @@ public:
 
 	CCoroutine()
 	{
-		m_pSavedStack = NULL;
-		m_pStackHigh = m_pStackLow = NULL;
-		m_cubSavedStack = 0;
+		m_pStackHigh = NULL;
 		m_pFunc = NULL;
 #ifdef STEAM
 		m_pVProfNode = NULL;
 		m_pvVProfScope = NULL;
 #endif
 		m_pchName = "(none)";
-		m_iJumpCode = 0;
 		m_pchDebugMsg = NULL;
-#ifdef _M_X64
-		m_nAlignmentBytes = CalcAlignOffset( m_rgubRegisters );
-#endif	
+#ifdef _WIN64
+		m_pFiber = NULL;
+		m_pCaller = NULL;
+		m_bFinished = false;
+#else
+		m_pStackLow = m_pSavedStack = NULL;
+		m_cubSavedStack = 0;
+		m_iJumpCode = 0;
+#endif
 	}
 
+#ifdef _WIN64
+	~CCoroutine()
+	{
+		if ( m_pFiber )
+			DeleteFiber( m_pFiber );
+	}
+#else
 	jmp_buf &GetRegisters()
 	{
-#ifdef _M_X64
-		// Did we get moved in memory in such a way that the registers became unaligned?
-		// If so, fix them up now
-		size_t align = _REGISTER_ALIGNMENT - 1;
-		unsigned char *pRegistersCur = &m_rgubRegisters[m_nAlignmentBytes];
-		if ( (size_t)pRegistersCur & align )
-		{
-			m_nAlignmentBytes = CalcAlignOffset( m_rgubRegisters );
-			unsigned char *pRegistersNew = &m_rgubRegisters[m_nAlignmentBytes];
-			Q_memmove( pRegistersNew, pRegistersCur, sizeof(jmp_buf) );
-			pRegistersCur = pRegistersNew;
-		}
-
-		return *reinterpret_cast<jmp_buf *>( pRegistersCur );
-#else
 		return m_Registers;
-#endif
 	}
 
 	~CCoroutine()
@@ -265,28 +245,32 @@ public:
 #endif
 	}
 
+#endif // !_WIN64
+
 #ifdef DBGFLAG_VALIDATE
 	void Validate( CValidator &validator, const char *pchName )
 	{
 		validator.Push( "CCoroutine", this, pchName );
+#ifndef _WIN64
 		validator.ClaimMemory( m_pSavedStack );
+#endif
 		validator.Pop();
 	}
 #endif
 
-#ifdef _M_X64
-	unsigned char m_rgubRegisters[sizeof(jmp_buf) + _REGISTER_ALIGNMENT];
-	int m_nAlignmentBytes;
+#ifdef _WIN64
+	void *m_pFiber;
+	void *m_pCaller;
+	bool m_bFinished;
 #else
 	jmp_buf m_Registers;
-#endif
-
-	byte *m_pStackHigh;		// position of initial entry to the coroutine (stack ptr before continue is ran)
 	byte *m_pStackLow;		// low point on the stack we plan on saving (stack ptr when we yield)
 	byte *m_pSavedStack;	// pointer to the saved stack (allocated on heap)
 	int m_cubSavedStack;	// amount of data on stack
-	const char *m_pchName;
 	int m_iJumpCode;
+#endif
+	byte *m_pStackHigh;
+	const char *m_pchName;
 	const char *m_pchDebugMsg;
 
 	CoroutineFunc_t m_pFunc;
@@ -331,9 +315,6 @@ public:
 
 		m_ListCoroutines[hCoroutine].m_pFunc = pFunc;
 		m_ListCoroutines[hCoroutine].m_pvParam = pvParam;
-		m_ListCoroutines[hCoroutine].m_pSavedStack = NULL;
-		m_ListCoroutines[hCoroutine].m_cubSavedStack = 0;
-		m_ListCoroutines[hCoroutine].m_pStackHigh = m_ListCoroutines[hCoroutine].m_pStackLow = NULL;
 		m_ListCoroutines[hCoroutine].m_pchName = "(no name set)";
 
 		return hCoroutine;
@@ -361,6 +342,19 @@ public:
 	{
 		return m_ListCoroutines.IsValidIndex( hCoroutine ) && hCoroutine > 0;
 	}
+
+#ifdef _WIN64
+	bool IsOnStack( HCoroutine hCoroutine ) const
+	{
+		return m_VecCoroutineStack.Find( hCoroutine ) != m_VecCoroutineStack.InvalidIndex();
+	}
+
+	void FinishFiber()
+	{
+		GetActiveCoroutine().m_bFinished = true;
+		SwitchToFiber( GetActiveCoroutine().m_pCaller );
+	}
+#endif
 
 	void SetActiveCoroutine( HCoroutine hCoroutine )
 	{
@@ -434,6 +428,10 @@ void Coroutine_ReleaseThreadMemory()
 	CCoroutineMgr *pCoroutineMgr = g_ThreadLocalCoroutineMgr;
 	if ( pCoroutineMgr )
 	{
+#ifdef _WIN64
+		if ( pCoroutineMgr->IsAnyCoroutineActive() )
+			Error( "Cannot release coroutine memory from a running coroutine" );
+#endif
 		int iCoroutineMgr = g_VecPCoroutineMgr.Find( pCoroutineMgr );
 		delete g_VecPCoroutineMgr[iCoroutineMgr];
 		g_VecPCoroutineMgr.Remove( iCoroutineMgr );
@@ -442,10 +440,24 @@ void Coroutine_ReleaseThreadMemory()
 }
 
 
-// predecs
+#ifdef _WIN64
+// longjmp on Windows x64 unwinds the caller's stack. A suspended coroutine
+// is not an ancestor of its caller, so switch stacks with Windows fibers.
+static void WINAPI Coroutine_LaunchFiber( void * )
+{
+	CCoroutineMgr &mgr = GCoroutineMgr();
+	CCoroutine &current = mgr.GetActiveCoroutine();
+	GetStackPtr( top );
+	current.m_pStackHigh = top;
+	current.m_pFunc( current.m_pvParam );
+
+	// Creating nested jobs can relocate the manager's list.
+	mgr.FinishFiber();
+}
+#else
 void NOINLINE Coroutine_Launch( CCoroutine &coroutine );
 void Coroutine_Finish();
-
+#endif
 
 //-----------------------------------------------------------------------------
 // Purpose: Creates a soroutine, specified by the function, returns a handle
@@ -470,10 +482,40 @@ bool Internal_Coroutine_Continue( HCoroutine hCoroutine, const char *pchDebugMsg
 	CCoroutineMgr &coroutineMgr = GCoroutineMgr();
 	Assert( coroutineMgr.IsValidCoroutine(hCoroutine) );
 
+#ifdef _WIN64
+	if ( !coroutineMgr.IsValidCoroutine( hCoroutine ) || coroutineMgr.IsOnStack( hCoroutine ) )
+		Error( "Invalid or already running coroutine %d", hCoroutine );
+	const bool convert = !IsThreadAFiber();
+	void *caller = convert ? ConvertThreadToFiberEx( NULL, FIBER_FLAG_FLOAT_SWITCH ) : GetCurrentFiber();
+	if ( !caller )
+		Error( "Cannot convert coroutine thread to fiber (%lu)", GetLastError() );
+
+	coroutineMgr.SetActiveCoroutine( hCoroutine );
+	CCoroutine &coroutine = coroutineMgr.GetActiveCoroutine();
+	if ( pchName )
+		coroutine.m_pchName = pchName;
+	if ( !coroutine.m_pFiber )
+	{
+		coroutine.m_pFiber = CreateFiberEx( 0, 0, FIBER_FLAG_FLOAT_SWITCH, Coroutine_LaunchFiber, NULL );
+		if ( !coroutine.m_pFiber )
+			Error( "Cannot create coroutine fiber (%lu)", GetLastError() );
+	}
+	else
+	{
+		coroutine.m_pchDebugMsg = pchDebugMsg;
+	}
+	coroutine.m_pCaller = caller;
+	SwitchToFiber( coroutine.m_pFiber );
+	if ( convert && !ConvertFiberToThread() )
+		Error( "Cannot restore coroutine thread (%lu)", GetLastError() );
+
+	bool bStillRunning = !coroutineMgr.GetActiveCoroutine().m_bFinished;
+	if ( !bStillRunning )
+		coroutineMgr.DeleteCoroutine( hCoroutine );
+#else
 	bool bInCoroutineAlready = coroutineMgr.IsAnyCoroutineActive();
 
 #ifdef _WIN32
-#ifndef _WIN64
 	// make sure nobody has a try/catch block and then yielded
 	// because we hate that and we will crash
 	uint32 topofexceptionchain;
@@ -485,7 +527,6 @@ bool Internal_Coroutine_Continue( HCoroutine hCoroutine, const char *pchDebugMsg
 	{
 		Assert( topofexceptionchain == coroutineMgr.m_topofexceptionchain );
 	}
-#endif
 #endif
 
 	// start the new coroutine
@@ -590,6 +631,7 @@ bool Internal_Coroutine_Continue( HCoroutine hCoroutine, const char *pchDebugMsg
 		bStillRunning = false;
 	}
 
+#endif
 	// job has suspended itself, we'll get back to it later
 	coroutineMgr.PopCoroutineStack();
 	return bStillRunning;
@@ -608,6 +650,7 @@ bool Coroutine_Continue( HCoroutine hCoroutine, const char *pchName )
 //-----------------------------------------------------------------------------
 // Purpose: launches a coroutine way ahead on the stack
 //-----------------------------------------------------------------------------
+#ifndef _WIN64
 void NOINLINE Coroutine_Launch( CCoroutine &coroutine )
 {
 	// set our marker
@@ -620,6 +663,7 @@ void NOINLINE Coroutine_Launch( CCoroutine &coroutine )
 	// longjmp back to the main 'thread'
 	Coroutine_Finish();
 }
+#endif
 
 
 //-----------------------------------------------------------------------------
@@ -627,7 +671,18 @@ void NOINLINE Coroutine_Launch( CCoroutine &coroutine )
 //-----------------------------------------------------------------------------
 void Coroutine_Cancel( HCoroutine hCoroutine )
 {
-	GCoroutineMgr().DeleteCoroutine( hCoroutine );
+	CCoroutineMgr &mgr = GCoroutineMgr();
+#ifdef _WIN64
+	// DeleteFiber on the executing fiber terminates the entire thread.
+	if ( mgr.IsOnStack( hCoroutine ) )
+	{
+		if ( !mgr.IsAnyCoroutineActive() || hCoroutine != mgr.GetActiveCoroutineHandle() )
+			Error( "Cannot cancel a coroutine waiting for a nested job" );
+		mgr.FinishFiber();
+		return;
+	}
+#endif
+	mgr.DeleteCoroutine( hCoroutine );
 }
 
 //-----------------------------------------------------------------------------
@@ -675,12 +730,25 @@ void Coroutine_YieldToMain()
 	// if you've hit this assert, it's because you're calling yield when not in a coroutine
 	Assert( Coroutine_IsActive() );
 	CCoroutineMgr &coroutineMgr = GCoroutineMgr();
+#ifdef _WIN64
+	for ( ;; )
+	{
+		SwitchToFiber( coroutineMgr.GetActiveCoroutine().m_pCaller );
+		const char *msg = coroutineMgr.GetActiveCoroutine().m_pchDebugMsg;
+		if ( !msg )
+			return;
+		coroutineMgr.GetActiveCoroutine().m_pchDebugMsg = NULL;
+		if ( msg == k_pchDebugMsg_GenericBreak )
+			DebuggerBreakIfDebugging();
+		else
+			AssertMsg1( false, "%s", msg );
+	}
+#else
 	CCoroutine &coroutinePrev = coroutineMgr.GetPreviouslyActiveCoroutine();
 	CCoroutine &coroutine = coroutineMgr.GetActiveCoroutine();
 	CoroutineDbgMsg( g_fmtstr.sprintf( "Coroutine_YieldToMain() %s#%x -> %s#%x\n", coroutine.m_pchName, &coroutine, coroutinePrev.m_pchName, &coroutinePrev ) );
 
 #ifdef _WIN32
-#ifndef _WIN64
 	// make sure nobody has a try/catch block and then yielded
 	// because we hate that and we will crash
 	uint32 topofexceptionchain;
@@ -692,7 +760,6 @@ void Coroutine_YieldToMain()
 		{
 			Assert( topofexceptionchain == coroutineMgr.m_topofexceptionchain );
 		}
-#endif
 #endif
 
 	int iResult = setjmp( coroutine.GetRegisters() );
@@ -742,11 +809,13 @@ void Coroutine_YieldToMain()
 	{
 		// we've been restored, now continue on our merry way
 	}
+#endif
 }
 
 //-----------------------------------------------------------------------------
 // Purpose: done with the Coroutine, terminate safely
 //-----------------------------------------------------------------------------
+#ifndef _WIN64
 void Coroutine_Finish()
 {
 	Assert( Coroutine_IsActive() );
@@ -759,6 +828,7 @@ void Coroutine_Finish()
 	pvStackGap[cubPush - 1] = 0;
 	GCoroutineMgr().GetPreviouslyActiveCoroutine().RestoreStackAndJump( k_iSetJmpDone );
 }
+#endif
 
 #ifdef STEAM
 //-----------------------------------------------------------------------------

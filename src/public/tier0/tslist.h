@@ -221,6 +221,9 @@ public:
 
 	TSLNodeBase_t *Pop()
 	{
+#ifdef PLATFORM_WINDOWS_PC64
+		AUTO_LOCK( m_RemoveMutex );
+#endif
 #ifdef USE_NATIVE_SLIST
 #ifdef _X360
 		// integrated read-acquire barrier
@@ -260,6 +263,9 @@ public:
 
 	TSLNodeBase_t *Detach()
 	{
+#ifdef PLATFORM_WINDOWS_PC64
+		AUTO_LOCK( m_RemoveMutex );
+#endif
 #ifdef USE_NATIVE_SLIST
 		TSLNodeBase_t *pBase = (TSLNodeBase_t *)InterlockedFlushSList( &m_Head );
 #if defined( _X360 ) || defined( _PS3 )
@@ -313,6 +319,11 @@ public:
 
 private:
 	TSLHead_t m_Head;
+#ifdef PLATFORM_WINDOWS_PC64
+	// CAS protects the head, but Pop also reads the first node's Next.
+	// Serialize removals so no other consumer can free that node mid-read.
+	CThreadFastMutex m_RemoveMutex;
+#endif
 }
 TSLIST_HEAD_ALIGN_POST;
 

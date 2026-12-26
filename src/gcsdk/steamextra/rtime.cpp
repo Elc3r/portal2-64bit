@@ -639,29 +639,13 @@ RTime32 CRTime::RTime32FromFmtString( const char *pchFmt, const char* pchValue )
 		if ( nMinutesOffset )
 			tm.tm_min -= nMinutesOffset;
 
-		// OK, so this is somewhat lame: mktime assumes our tm units are in LOCAL time.
-		// However, we have just created a UTC time by using the supplied timezone offset.
-		// The rational thing to do here would be to call mkgmtime() instead of mktime(),
-		// but that function isn't available in unix-land.
-		// SO, instead we will MANUALLY convert this tm back to local time
-
-		// subtract timezone, which is in SECONDS. timezone is (UTC - local), so local = UTC - timezone
-#if defined(_MSC_VER) && _MSC_VER >= 1900
-		long nTimezone = 0;
-		int nDaylight = 0;
-		_get_timezone( &nTimezone );
-		_get_daylight( &nDaylight );
-		tm.tm_sec -= nTimezone;
-		// timezone does NOT account for DST, so if we are in DST, we need to ADD an hour.
-		// This is because the value of timezone we subtracted was one hour TOO LARGE
-		tm.tm_hour += nDaylight ? 1 : 0;
+#ifndef _GAMECONSOLE
+		// The explicit offset has already converted the input to UTC.
+		return Plat_timegm( &tm );
 #else
 		tm.tm_sec -= timezone;
-		// timezone does NOT account for DST, so if we are in DST, we need to ADD an hour. 
-		// This is because the value of timezone we subtracted was one hour TOO LARGE
 		tm.tm_hour += daylight ? 1 : 0;
 #endif
-
 	}
 
 	// We don't know if DST is in effect, let the CRT 
