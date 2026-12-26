@@ -35,6 +35,7 @@
 # Local porting tests and their runners are kept outside version control.
 /src/tests/
 /src/devtools/test_*.py
+/src/devtools/test_*_win64.*
 
 # Python build helpers
 /src/devtools/__pycache__/
