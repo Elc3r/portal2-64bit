@@ -3837,12 +3837,15 @@ bool NET_GetPublicAdr( netadr_t &adr )
 			adr.SetPort( port );
 	}
 #if !defined( _X360 ) && !defined( NO_STEAM )
-	else if ( NET_IsDedicated() &&
-		Steam3Server().SteamGameServer()->GetPublicIP() != 0u )
+	else if ( NET_IsDedicated() && Steam3Server().SteamGameServer() )
 	{
-		bRet = true;
-		adr.SetType( NA_IP );
-		adr.SetIPAndPort( Steam3Server().SteamGameServer()->GetPublicIP(), port );
+		const SteamIPAddress_t ip = Steam3Server().SteamGameServer()->GetPublicIP();
+		if ( ip.m_eType == k_ESteamIPTypeIPv4 && ip.m_unIPv4 != 0 )
+		{
+			adr.SetType( NA_IP );
+			adr.SetIPAndPort( ip.m_unIPv4, port );
+			bRet = true;
+		}
 	}
 #endif
 	return bRet;

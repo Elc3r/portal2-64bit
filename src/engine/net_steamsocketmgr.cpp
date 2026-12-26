@@ -51,10 +51,9 @@ static const tokenset_t< ESocketIndex_t > s_SocketIndexMap[] =
 static const tokenset_t< EP2PSessionError > s_EP2PSessionErrorIndexMap[] =
 {
 	{ "None", k_EP2PSessionErrorNone },
-	{ "Not running app", k_EP2PSessionErrorNotRunningApp },					// target is not running the same game
 	{ "No rights to app", k_EP2PSessionErrorNoRightsToApp },				// local user doesn't own the app that is running
-	{ "User not logged in", k_EP2PSessionErrorDestinationNotLoggedIn },		// target user isn't connected to Steam
-	{ "Timeout", k_EP2PSessionErrorTimeout }
+	{ "Timeout", k_EP2PSessionErrorTimeout },
+	{ NULL, k_EP2PSessionErrorMax }
 };
 
 

@@ -2372,8 +2372,6 @@ bool SV_ActivateServer()
 	Steam3Server().SendUpdatedServerDetails();
 	if ( IsUsingMasterLegacyMode() )
 		g_pMaster->Heartbeat_Legacy_f();
-	else
-		Steam3Server().SteamGameServer()->ForceHeartbeat();
 
 	COM_TimestampedLog( "SV_ActivateServer(finished)" );
 

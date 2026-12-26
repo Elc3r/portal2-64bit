@@ -292,7 +292,9 @@ public:
 
 	void UpdateConnection( void )
 	{
-#ifndef DEDICATED
+		// Only the legacy SDK exposes CSER discovery. Leave the uploader
+		// disconnected when no endpoint is available.
+#if !defined( DEDICATED ) && !defined( STEAM_PRIVATE_API )
 		if ( m_bConnected )
 			return;
 
@@ -333,7 +335,7 @@ public:
 			m_Adr.SetType( NA_IP );
 			m_bConnected = true;
 		}
-#endif	// DEDICATED
+#endif
 	}
 	virtual bool UploadGameStats( char const *mapname,
 		unsigned int blobversion, unsigned int blobsize, const void *pvBlobData )

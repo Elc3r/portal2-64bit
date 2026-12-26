@@ -387,7 +387,7 @@ void CInput::SteamControllerMove( int nSlot, float flFrametime, CUserCmd *cmd )
 		const float flFovAdjust = GetHud().GetFOVSensitivityAdjust();
 
 		Vector2D vecMouseDelta( 0.0f, 0.0f );
-		if ( action.eMode == k_EControllerSourceMode_JoystickCamera || action.eMode == k_EControllerSourceMode_JoystickMove )
+		if ( action.eMode == k_EInputSourceMode_JoystickCamera || action.eMode == k_EInputSourceMode_JoystickMove )
 		{
 			const float flScale = flFrametime * flFovAdjust;
 			vecMouseDelta.x = action.x * cl_yawspeed.GetFloat() * flYawSens * flScale;

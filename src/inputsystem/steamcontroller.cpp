@@ -28,20 +28,10 @@ CSteamAPIContext *steamapicontext = &s_SteamAPIContext;
 #endif //NO_STEAM
 
 #if defined( PLATFORM_OSX ) && defined( PLATFORM_64BITS )
-// The bundled SteamController003 headers predate GetInputTypeForHandle and TriggerVibration.
-// Use the matching flat API and accessor together when the runtime exports them.
-extern "C" void *SteamAPI_SteamController_v008() __attribute__((weak_import));
-extern "C" int SteamAPI_ISteamController_GetInputTypeForHandle( void *, ControllerHandle_t ) __attribute__((weak_import));
-extern "C" void SteamAPI_ISteamController_TriggerVibration( void *, ControllerHandle_t, unsigned short, unsigned short ) __attribute__((weak_import));
-
 static int GetSteamInputType( ControllerHandle_t handle )
 {
-	if ( SteamAPI_SteamController_v008 && SteamAPI_ISteamController_GetInputTypeForHandle )
-	{
-		if ( void *api = SteamAPI_SteamController_v008() )
-			return SteamAPI_ISteamController_GetInputTypeForHandle( api, handle );
-	}
-	return 0;
+	ISteamController *controller = steamapicontext ? steamapicontext->SteamController() : NULL;
+	return controller ? controller->GetInputTypeForHandle( handle ) : k_ESteamInputType_Unknown;
 }
 
 int CInputSystem::ResolveOSXSteamSlot( int nSlot ) const
@@ -79,14 +69,12 @@ bool CInputSystem::TriggerSteamInputVibrationForIndex( int nSteamIndex, float fL
 	if ( !m_bSteamInputSlotActive[nSteamIndex] && ( fLeftMotor > 0.0f || fRightMotor > 0.0f ) )
 		return false;
 	ControllerHandle_t handle = m_controllerGlyphs.HandleForSlot( (uint32)nSteamIndex );
-	if ( !handle || !SteamAPI_SteamController_v008 || !SteamAPI_ISteamController_TriggerVibration )
-		return false;
-	void *api = SteamAPI_SteamController_v008();
-	if ( !api )
+	ISteamController *controller = steamapicontext ? steamapicontext->SteamController() : NULL;
+	if ( !handle || !controller )
 		return false;
 	unsigned short left = (unsigned short)( clamp( fLeftMotor, 0.0f, 1.0f ) * 65535.0f );
 	unsigned short right = (unsigned short)( clamp( fRightMotor, 0.0f, 1.0f ) * 65535.0f );
-	SteamAPI_ISteamController_TriggerVibration( api, handle, left, right );
+	controller->TriggerVibration( handle, left, right );
 	return true;
 }
 
@@ -617,7 +605,7 @@ void CInputSystem::PollSteamControllers( void )
 				if ( cam.bActive )
 				{
 					m_bSteamInputSlotActive[j] = true;
-					const float thresh = ( cam.eMode == k_EControllerSourceMode_JoystickCamera || cam.eMode == k_EControllerSourceMode_JoystickMove ) ? 0.2f : 0.5f;
+					const float thresh = ( cam.eMode == k_EInputSourceMode_JoystickCamera || cam.eMode == k_EInputSourceMode_JoystickMove ) ? 0.2f : 0.5f;
 					if ( fabsf( cam.x ) > thresh || fabsf( cam.y ) > thresh )
 						steamHasInput[j] = true;
 				}
@@ -809,14 +797,8 @@ bool CInputSystem::InitializeSteamControllers()
 	m_flLastSteamControllerInput = -FLT_MAX;
 	if ( !steamapicontext )
 	{
-		SteamAPI_InitSafe();
-		s_SteamAPIContext.Init();
-		steamapicontext = &s_SteamAPIContext;
-		steamapicontext->Init();
-		if ( steamapicontext && steamapicontext->SteamController() )
-		{
-			steamapicontext->SteamController()->Init();
-		}
+		if ( SteamAPI_InitSafe() && s_SteamAPIContext.Init() && s_SteamAPIContext.SteamController()->Init() )
+			steamapicontext = &s_SteamAPIContext;
 	}
 
 	for( int i=0; i<STEAM_CONTROLLER_MAX_COUNT; i++ )
@@ -830,7 +812,8 @@ bool CInputSystem::InitializeSteamControllers()
 	m_nJoystickBaseline = m_nJoystickCount;
 	if ( steamapicontext && steamapicontext->SteamController() )
 	{
-		uint64 nControllerHandles[STEAM_CONTROLLER_MAX_COUNT];
+		steamapicontext->SteamController()->RunFrame();
+		ControllerHandle_t nControllerHandles[STEAM_CONTROLLER_MAX_COUNT];
 		m_unNumConnected = steamapicontext->SteamController()->GetConnectedControllers( nControllerHandles );
 #if defined( PLATFORM_OSX ) && defined( PLATFORM_64BITS )
 		m_controllerGlyphs.Update( nControllerHandles, m_unNumConnected, GetSteamInputType );
@@ -854,7 +837,6 @@ bool CInputSystem::InitializeSteamControllers()
 			{
 				m_Device[i].active = false;
 			}
-			steamapicontext->SteamController()->RunFrame();
 #if defined( PLATFORM_OSX ) && defined( PLATFORM_64BITS )
 			SyncOSXControllerTypes();
 #endif
@@ -985,10 +967,21 @@ void CInputSystem::HandleSteamControllerAxis( int iIndex, int nAxisValue, sKey_t
 //-----------------------------------------------------------------------------
 void CInputSystem::PulseHapticOnSteamController( uint32 nControllerIndex, ESteamControllerPad ePad, unsigned short durationMicroSec )
 {
-	if ( steamapicontext && steamapicontext->SteamController() )
-	{
-		steamapicontext->SteamController()->TriggerHapticPulse( nControllerIndex, ePad, durationMicroSec );
-	}
+	ISteamController *controller = steamapicontext ? steamapicontext->SteamController() : NULL;
+	if ( !controller || nControllerIndex >= STEAM_CONTROLLER_MAX_COUNT )
+		return;
+
+	// The UI passes a zero-based index. Steamworks takes an opaque 64-bit handle.
+#if defined( PLATFORM_OSX ) && defined( PLATFORM_64BITS )
+	ControllerHandle_t handle = m_controllerGlyphs.HandleForSlot( nControllerIndex );
+#else
+	ControllerHandle_t handles[STEAM_CONTROLLER_MAX_COUNT];
+	if ( (int)nControllerIndex >= controller->GetConnectedControllers( handles ) )
+		return;
+	ControllerHandle_t handle = handles[nControllerIndex];
+#endif
+	if ( handle )
+		controller->TriggerHapticPulse( handle, ePad, durationMicroSec );
 }
 
 //-----------------------------------------------------------------------------

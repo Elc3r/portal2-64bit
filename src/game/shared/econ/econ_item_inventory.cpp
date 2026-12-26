@@ -87,9 +87,9 @@ ISteamGameCoordinator *SteamGameCoordinator( void )
 	if ( !g_pIGameCoordinator )
 	{
 #ifdef GAME_DLL
-		if ( g_pSteamClientGameServer )
+		if ( SteamGameServerClient() )
 		{
-			g_pIGameCoordinator = (ISteamGameCoordinator *)g_pSteamClientGameServer->GetISteamGenericInterface( SteamGameServer_GetHSteamUser(), SteamGameServer_GetHSteamPipe(), STEAMGAMECOORDINATOR_INTERFACE_VERSION );
+			g_pIGameCoordinator = (ISteamGameCoordinator *)SteamGameServerClient()->GetISteamGenericInterface( SteamGameServer_GetHSteamUser(), SteamGameServer_GetHSteamPipe(), STEAMGAMECOORDINATOR_INTERFACE_VERSION );
 		}
 #else
 		if ( SteamClient() )

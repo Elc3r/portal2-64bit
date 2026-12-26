@@ -98,9 +98,9 @@ ITEMINTERFACE *SteamUserItems( void )
 	if ( !g_pUserItems )
 	{
 #ifdef GAME_DLL
-		if ( g_pSteamClientGameServer )
+		if ( SteamGameServerClient() )
 		{
-			g_pUserItems = (ITEMINTERFACE *)g_pSteamClientGameServer->GetISteamGenericInterface( SteamGameServer_GetHSteamUser(), SteamGameServer_GetHSteamPipe(), STEAMGAMESERVERITEMS_INTERFACE_VERSION );
+			g_pUserItems = (ITEMINTERFACE *)SteamGameServerClient()->GetISteamGenericInterface( SteamGameServer_GetHSteamUser(), SteamGameServer_GetHSteamPipe(), STEAMGAMESERVERITEMS_INTERFACE_VERSION );
 		}
 #else
 		if ( SteamClient() )

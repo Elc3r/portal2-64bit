@@ -2388,7 +2388,7 @@ void CBaseServer::UpdateMasterServer()
 	if ( ShouldHideFromMasterServer() )
 		bActive = false;
 	
-	Steam3Server().SteamGameServer()->EnableHeartbeats( bActive );
+	Steam3Server().SteamGameServer()->SetAdvertiseServerActive( bActive );
 
 	if ( !bActive )
 		return;

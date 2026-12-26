@@ -159,11 +159,11 @@ void CGCServerSystem::InitGC()
 		return;
 
 	// Make sure we were able to successfully init Steam
-	if ( !g_pSteamClientGameServer )
+	if ( !SteamGameServerClient() )
 		return;
 
 	// Get the SteamGameCoordinator and initialize the GCClient
-	ISteamGameCoordinator *pGameCoordinator = static_cast<ISteamGameCoordinator*>( g_pSteamClientGameServer->GetISteamGenericInterface( SteamGameServer_GetHSteamUser(), SteamGameServer_GetHSteamPipe(), STEAMGAMECOORDINATOR_INTERFACE_VERSION ) );
+	ISteamGameCoordinator *pGameCoordinator = static_cast<ISteamGameCoordinator*>( SteamGameServerClient()->GetISteamGenericInterface( SteamGameServer_GetHSteamUser(), SteamGameServer_GetHSteamPipe(), STEAMGAMECOORDINATOR_INTERFACE_VERSION ) );
 	if ( pGameCoordinator )
 	{
 		m_GCClient.BInit( pGameCoordinator );

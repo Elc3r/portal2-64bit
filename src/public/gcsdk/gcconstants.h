@@ -15,6 +15,12 @@
 #include "tier0/t0constants.h"
 #include "gamecoordinator/igcsqlquery.h"
 
+// The GC protocol still uses the 64-bit job IDs removed from Steamworks.
+typedef uint64 GID_t;
+typedef uint64 JobID_t;
+const GID_t k_GIDNil = ~GID_t( 0 );
+const JobID_t k_JobIDNil = k_GIDNil;
+
 namespace GCSDK
 {
 

@@ -672,7 +672,7 @@ bool CSteamWorksGameStatsUploader::AccessToSteamAPI( void )
 {
 #if !defined( NO_STEAM )
 #ifdef	GAME_DLL
-	return ( steamgameserverapicontext && steamgameserverapicontext->SteamGameServer() && g_pSteamClientGameServer && steamgameserverapicontext->SteamGameServerUtils() );
+	return ( steamgameserverapicontext && steamgameserverapicontext->SteamGameServer() && SteamGameServerClient() && steamgameserverapicontext->SteamGameServerUtils() );
 #elif	CLIENT_DLL
 	return ( steamapicontext && steamapicontext->SteamUser() && steamapicontext->SteamUser()->BLoggedOn() && steamapicontext->SteamFriends() && steamapicontext->SteamMatchmaking() );
 #endif
@@ -700,9 +700,9 @@ ISteamGameStats* CSteamWorksGameStatsUploader::GetInterface( void )
 	}
 
 	// Now let's get the interface for dedicated servers
-	if ( g_pSteamClientGameServer && engine )
+	if ( SteamGameServerClient() && engine )
 	{
-		return (ISteamGameStats*)g_pSteamClientGameServer->GetISteamGenericInterface( hSteamUser, hSteamPipe, STEAMGAMESTATS_INTERFACE_VERSION );
+		return (ISteamGameStats*)SteamGameServerClient()->GetISteamGenericInterface( hSteamUser, hSteamPipe, STEAMGAMESTATS_INTERFACE_VERSION );
 	}	
 #elif	CLIENT_DLL
 	if ( steamapicontext && steamapicontext->SteamUser() && steamapicontext->SteamUtils() )
@@ -710,7 +710,7 @@ ISteamGameStats* CSteamWorksGameStatsUploader::GetInterface( void )
 		m_UserID = steamapicontext->SteamUser()->GetSteamID().ConvertToUint64();
 		m_iAppID = steamapicontext->SteamUtils()->GetAppID();
 		hSteamUser = steamapicontext->SteamUser()->GetHSteamUser();
-		hSteamPipe = GetHSteamPipe();
+		hSteamPipe = SteamAPI_GetHSteamPipe();
 	}
 #endif
 

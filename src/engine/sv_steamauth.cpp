@@ -234,31 +234,29 @@ void CSteam3Server::Activate()
 
 	#ifdef _PS3
 	extern SteamPS3Params_t g_EngineSteamPS3Params;
-	if ( !SteamGameServer_Init( &g_EngineSteamPS3Params,
+	const bool bStarted = SteamGameServer_Init( &g_EngineSteamPS3Params, m_unIP, m_usPort + 1,
 	#else
-	if ( !SteamGameServer_InitSafe( 
+	const bool bStarted = SteamGameServer_Init( m_unIP,
 	#endif
-				m_unIP, 
-				m_usPort+1,	// Steam lives on -steamport + 1, master server updater lives on -steamport.
-				usGamePort, 
-				usMasterServerUpdaterPort, 
-				m_eServerMode, 
-				GetHostVersionString() ) )
+		usGamePort, usMasterServerUpdaterPort, m_eServerMode, GetHostVersionString() );
+
+	// Loading the runtime and resolving the SDK's server interfaces can fail independently.
+	if ( !bStarted || !Init() )
 	{
-#if !defined( NO_STEAM )
+		if ( bStarted )
+		{
+			Clear();
+			SteamGameServer_Shutdown();
+		}
 		Warning( "************************************************\n" );
 		Warning( "*  Unable to load Steam support library.       *\n" );
 		Warning( "*  This server will operate in LAN mode only.  *\n" );
 		Warning( "************************************************\n" );
-#endif
 		m_eServerMode = eServerModeNoAuthentication;
 		if ( !IsPS3() )
 			sv_lan.SetValue( true );
 		return;
 	}
-
-	// Steam API context init
-	Init();
 
 	if ( SteamGameServer() )
 	{
@@ -271,7 +269,7 @@ void CSteam3Server::Activate()
 		SteamGameServer()->LogOnAnonymous();
 
 		// Start advertising our server to the master server
-		SteamGameServer()->EnableHeartbeats( true );
+		SteamGameServer()->SetAdvertiseServerActive( true );
 	}
 
 	#endif // NO_STEAM
@@ -718,7 +716,7 @@ bool CSteam3Server::NotifyClientConnect( CBaseClient *client, uint32 unUserID, n
 	CSteamID steamID;
 	
 	// Msg("S3: Sending client logon request for %x\n", steamIDClient.ConvertToUint64( ) );
-	if ( !SteamGameServer()->SendUserConnectAndAuthenticate( adr.GetIP(), pvCookie, ucbCookie, &steamID ) )
+	if ( !SteamGameServer()->SendUserConnectAndAuthenticate_DEPRECATED( adr.GetIP(), pvCookie, ucbCookie, &steamID ) )
 		return false;
 
 	// first checks ok, we know now the SteamID
@@ -758,7 +756,7 @@ void CSteam3Server::NotifyClientDisconnect( CBaseClient *client )
 	// Bots still get reported with GSCreateUnauthenticatedUser.
 	if ( client->IsFakeClient() )
 	{
-		SteamGameServer()->SendUserDisconnect( client->m_SteamID );
+		SteamGameServer()->SendUserDisconnect_DEPRECATED( client->m_SteamID );
 	}
 	else
 	{
@@ -767,7 +765,7 @@ void CSteam3Server::NotifyClientDisconnect( CBaseClient *client )
 			return;
 	
 		// Msg("S3: Sending client disconnect for %x\n", steamIDClient.ConvertToUint64( ) );
-		SteamGameServer()->SendUserDisconnect( client->m_SteamID );
+		SteamGameServer()->SendUserDisconnect_DEPRECATED( client->m_SteamID );
 	}
 }
 

@@ -62,7 +62,11 @@ bool OpenSteamControllerOptions()
 {
 	if ( steamapicontext && steamapicontext->SteamController() )
 	{
-		return steamapicontext->SteamController()->ShowBindingPanel( g_pInputSystem->GetSteamControllerIndexForSlot( CBaseModPanel::GetSingleton().GetLastActiveUserId() ) );
+		int index = g_pInputSystem->GetSteamControllerIndexForSlot( CBaseModPanel::GetSingleton().GetLastActiveUserId() );
+		ControllerHandle_t handles[STEAM_CONTROLLER_MAX_COUNT];
+		ISteamController *controller = steamapicontext->SteamController();
+		if ( index >= 0 && index < controller->GetConnectedControllers( handles ) )
+			return controller->ShowBindingPanel( handles[index] );
 	}
 	return false;
 }

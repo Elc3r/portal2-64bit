@@ -300,7 +300,7 @@ void C_PlaytestManager::SetupUpload( const char *pDemoFileName )
 
 void C_PlaytestManager::StartDemoUpload( void )
 {
-	int32 totalBytes, availableBytes;
+	uint64 totalBytes, availableBytes;
 #if !defined ( NO_STEAM )
 	if ( steamapicontext->SteamRemoteStorage()->GetQuota( &totalBytes, &availableBytes ) == false )
 	{
@@ -309,9 +309,8 @@ void C_PlaytestManager::StartDemoUpload( void )
 	}
 	else
 	{
-		Log_Msg( LOG_WORKSHOP, "[C_PlaytestManager] StartDemoUpload:: GetQuota: %d Total Bytes, %d Available Bytes.\n",
+		Log_Msg( LOG_WORKSHOP, "[C_PlaytestManager] StartDemoUpload:: GetQuota: %llu Total Bytes, %llu Available Bytes.\n",
 			totalBytes, availableBytes );
-		//DevMsg( "GetQuota:\n%d Total Bytes\n%d Available Bytes\n", totalBytes, availableBytes );
 	}
 #endif
 

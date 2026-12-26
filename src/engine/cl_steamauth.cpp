@@ -148,7 +148,7 @@ int CSteam3Client::InitiateConnection( void *pData, int cbMaxData, uint32 unIP, 
 	if ( !SteamUser() )
 		return 0;
 
-	return SteamUser()->InitiateGameConnection( pData, cbMaxData, unGSSteamID, ntohl( unIP ), usPort, bSecure ); // port is already in host order
+	return SteamUser()->InitiateGameConnection_DEPRECATED( pData, cbMaxData, unGSSteamID, ntohl( unIP ), usPort, bSecure ); // port is already in host order
 #else
 	return 0;
 #endif
@@ -165,7 +165,7 @@ void CSteam3Client::TerminateConnection( uint32 unIP, uint16 usPort )
 		return;
 
 #if !defined( NO_STEAM )
-	SteamUser()->TerminateGameConnection( ntohl( unIP ), usPort );
+	SteamUser()->TerminateGameConnection_DEPRECATED( ntohl( unIP ), usPort );
 #endif
 }
 

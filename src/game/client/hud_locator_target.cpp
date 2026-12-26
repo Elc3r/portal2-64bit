@@ -88,7 +88,7 @@ ConVar locator_split_len( "locator_split_len", "0.5f", FCVAR_CHEAT );
 
 // This maps a controller origin to a localized string (like "GameUI_Icons_SC_L_Trigger"). That string
 // will then remap to a character (like 'L'), which will correspond to a character inside the SC button font file.
-static const char *g_SteamControllerOriginStrings[k_EControllerActionOrigin_Count] = 
+static const char *g_SteamControllerOriginStrings[] =
 {
 	"SC_None",				// 	k_EControllerActionOrigin_None,
 	"SC_A_Button",			// 	k_EControllerActionOrigin_A,
@@ -121,6 +121,10 @@ static const char *g_SteamControllerOriginStrings[k_EControllerActionOrigin_Coun
 	"SC_R_Trigger_Pull",	// 	k_EControllerActionOrigin_RightTrigger_Click,
 	"SC_L_Stick_Move",		// 	k_EControllerActionOrigin_LeftStick_Move,
 	"SC_L_Stick_Click",		// 	k_EControllerActionOrigin_LeftStick_Click,
+	"SC_Left_Pad_DPad_N",	// k_EControllerActionOrigin_LeftStick_DPadNorth
+	"SC_Left_Pad_DPad_S",	// k_EControllerActionOrigin_LeftStick_DPadSouth
+	"SC_Left_Pad_DPad_W",	// k_EControllerActionOrigin_LeftStick_DPadWest
+	"SC_Left_Pad_DPad_E",	// k_EControllerActionOrigin_LeftStick_DPadEast
 	"SC_Gyro_Move",			// 	k_EControllerActionOrigin_Gyro_Move,
 	"SC_Gyro_Pitch",		// 	k_EControllerActionOrigin_Gyro_Pitch,
 	"SC_Gyro_Yaw",			// 	k_EControllerActionOrigin_Gyro_Yaw,
@@ -623,7 +627,7 @@ void CLocatorTarget::SetBinding( const char *pszBinding )
 	// Get our steam controller handles ready
 	uint64 nSteamControllerHandles[STEAM_CONTROLLER_MAX_COUNT];
 	int nSteamControllerCount = 0;
-	if ( nBindingLookupFlags == BINDINGLOOKUP_STEAMCONTROLLER_ONLY )
+	if ( nBindingLookupFlags == BINDINGLOOKUP_STEAMCONTROLLER_ONLY && steamapicontext && steamapicontext->SteamController() )
 	{
 		nSteamControllerCount = steamapicontext->SteamController()->GetConnectedControllers( nSteamControllerHandles );
 	}
@@ -636,7 +640,8 @@ void CLocatorTarget::SetBinding( const char *pszBinding )
 	{
 		if ( nBindingLookupFlags == BINDINGLOOKUP_STEAMCONTROLLER_ONLY && nSteamControllerCount > 0 )
 		{
-			uint64 nController = nSteamControllerHandles[nSlot >= 0 && nSlot < nSteamControllerCount ? nSlot : 0];
+			int index = g_pInputSystem->GetSteamControllerIndexForSlot( nSlot );
+			ControllerHandle_t nController = nSteamControllerHandles[index >= 0 && index < nSteamControllerCount ? index : 0];
 
 			const char *pszSearchToken = szToken;
 			if ( pszSearchToken && pszSearchToken[0] == '+' )
@@ -733,6 +738,10 @@ char *g_szControllerOrigins[] =
 	"k_EControllerActionOrigin_RightTrigger_Click",
 	"k_EControllerActionOrigin_LeftStick_Move",
 	"k_EControllerActionOrigin_LeftStick_Click",
+	"k_EControllerActionOrigin_LeftStick_DPadNorth",
+	"k_EControllerActionOrigin_LeftStick_DPadSouth",
+	"k_EControllerActionOrigin_LeftStick_DPadWest",
+	"k_EControllerActionOrigin_LeftStick_DPadEast",
 	"k_EControllerActionOrigin_Gyro_Move",
 	"k_EControllerActionOrigin_Gyro_Pitch",
 	"k_EControllerActionOrigin_Gyro_Yaw",
@@ -770,12 +779,17 @@ void CLocatorTarget::SetSteamControllerBindingToOrigin( EControllerActionOrigin 
 		if ( pOrigins[i] == k_EControllerActionOrigin_None )
 			break;
 
-		if ( (unsigned)pOrigins[i] >= ARRAYSIZE( g_SteamControllerOriginStrings ) || !g_SteamControllerOriginStrings[pOrigins[i]] )
+		// The HUD font covers Steam Controller origins only. Map newer pads
+		// back to that layout before looking up their localization tokens.
+		EControllerActionOrigin origin = pOrigins[i];
+		if ( (unsigned)origin >= ARRAYSIZE( g_SteamControllerOriginStrings ) )
+			origin = steamapicontext->SteamController()->TranslateActionOrigin( k_ESteamInputType_SteamController, origin );
+		if ( origin == k_EControllerActionOrigin_None || (unsigned)origin >= ARRAYSIZE( g_SteamControllerOriginStrings ) )
 			continue;
 		if ( m_iBindingChoicesCount >= MAX_LOCATOR_BINDINGS_SHOWN )
 			break;
 
-		m_pchBindingChoices[ m_iBindingChoicesCount ] = g_SteamControllerOriginStrings[ pOrigins[i] ];
+		m_pchBindingChoices[ m_iBindingChoicesCount ] = g_SteamControllerOriginStrings[ origin ];
 		m_iBindChoicesOriginalToken[ m_iBindingChoicesCount ] = nOriginalToken;
 		m_iBindingChoicesCount++;
 	}

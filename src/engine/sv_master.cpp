@@ -39,10 +39,8 @@ void Heartbeat_f()
 			return;
 		}
 
-		if( Steam3Server().SteamGameServer() )
-		{
-			Steam3Server().SteamGameServer()->ForceHeartbeat();
-		}
+		// Steamworks schedules heartbeats automatically when advertising.
+		Steam3Server().SendUpdatedServerDetails();
 	}
 }
 

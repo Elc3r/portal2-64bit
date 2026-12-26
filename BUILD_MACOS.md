@@ -14,9 +14,8 @@ cd src
 ## Apple Silicon
 
 The build and installer default to `arm64` on Apple Silicon, even when Python
-runs under Rosetta. Intel Macs default to `x86_64`. For the experimental
-native Apple Silicon build, choose a Steamworks library with an arm64 slice
-that exports the legacy API.
+runs under Rosetta. Intel Macs default to `x86_64`. The Steamworks SDK 1.53a
+Mac runtime contains both architectures.
 
 ```sh
 python3 devtools/build_portal2_macos.py --steam-api "/path/to/libsteam_api.dylib"
@@ -47,10 +46,12 @@ To override the native target, pass `--arch x86_64` or `--arch arm64` to
 both the build and installer, including the dry run. Place the option before
 `--run` and any game arguments.
 
-Supply a local Steamworks library with the legacy API. The original
-i386 library cannot be used. The setup script checks the selected slice for
-all 22 required exports before copying it. If it lists missing symbols, use
-a compatible Steamworks version. Architecture alone does not ensure compatibility.
+The headers in `public/steam` target Steamworks SDK **1.53a**. Use
+`redistributable_bin/osx/libsteam_api.dylib` from that SDK. Pass the library
+again when upgrading a checkout that previously used SDK 1.52. Setup and
+packaging check the selected slice for the engine's imports and the
+`SteamInput006` and `SteamUGC016` flat API exports. The original game's
+i386 library cannot be used.
 
 ```sh
 python3 devtools/build_portal2_macos.py --steam-api "/path/to/libsteam_api.dylib"
@@ -62,6 +63,11 @@ first use and builds the All scheme of the selected project.
 The video module links FFmpeg statically. See the
 [FFmpeg notice](src/thirdparty/ffmpeg/README.md) for the source archive,
 build options and license.
+
+Steamworks 1.53a keeps the existing game connection handshake and controller
+action sets. Its public API no longer provides the legacy CSER server address
+for benchmark and game statistics uploads. Benchmarks still save locally.
+This limitation is separate from Steam achievements and player stats.
 
 VPC publishes the executable to `../game`, engine libraries to `../game/bin`
 and game libraries to `../game/portal2/bin`. **Keep this development directory

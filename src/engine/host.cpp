@@ -1256,7 +1256,7 @@ void Host_WriteConfiguration( const int iController, const char *filename )
 
 		if ( pRemoteStorage )
 		{
-			int32 availableBytes, totalBytes = 0;
+			uint64 availableBytes, totalBytes = 0;
 			if ( pRemoteStorage->GetQuota( &totalBytes, &availableBytes ) )
 			{
 				if ( totalBytes > 0 )
@@ -3397,11 +3397,6 @@ CON_COMMAND( host_runofftime, "Run off some time without rendering/updating soun
 	SCR_UpdateScreen ();
 }
 
-#if !defined( _GAMECONSOLE )
-S_API int SteamGameServer_GetIPCCallCount();
-#else
-S_API int SteamGameServer_GetIPCCallCount() { return 0; }
-#endif
 void Host_ShowIPCCallCount()
 {
 	// If set to 0 then get out.
@@ -3429,11 +3424,6 @@ void Host_ShowIPCCallCount()
 		if ( pSteamClient )
 		{
 			callCount = pSteamClient->GetIPCCallCount();
-		}
-		else
-		{
-			// Ok, we're a dedicated server and we need to use this to get it.
-			callCount = (uint32)SteamGameServer_GetIPCCallCount();
 		}
 #endif
 

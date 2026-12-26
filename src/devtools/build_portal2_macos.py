@@ -9,6 +9,7 @@ import sys
 import tempfile
 
 from macos_arch import add_arch, derived, ffmpeg_dir, package_dir
+from setup_macos_runtime import validate_runtime
 
 ROOT = Path(__file__).resolve().parents[1]
 TOOLS = ROOT / "devtools"
@@ -45,6 +46,7 @@ def package(output, products, arch):
     # Only ship the binaries we build. Steam owns the data, gameinfo and saves.
     if (output / "portal2/gameinfo.txt").exists() or (output / "portal2/SAVE").exists():
         raise SystemExit(f"Refusing to replace game data in {output}")
+    validate_runtime(products / "libsteam_api.dylib", arch)
     output.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=output.parent) as tmp:
         stage = Path(tmp) / "stage"
@@ -79,7 +81,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     add_arch(parser)
     parser.add_argument("--configuration", choices=("Release", "Debug"), default="Release")
-    parser.add_argument("--steam-api", type=Path, help="Local libsteam_api.dylib (default: ../game/bin)")
+    parser.add_argument("--steam-api", type=Path, help="Steamworks SDK 1.53a libsteam_api.dylib (default: ../game/bin)")
     parser.add_argument("-j", "--jobs", type=int, default=min(8, os.cpu_count() or 1))
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--generate-only", action="store_true", help="Prepare dependencies and the Xcode project")

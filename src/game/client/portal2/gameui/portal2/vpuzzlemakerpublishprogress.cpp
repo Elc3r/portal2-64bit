@@ -305,7 +305,7 @@ bool CPuzzleMakerPublishProgress::PrepFile( const char *lpszFilename )
 	Msg( "[PORATL2 PUZZLEMAKER]\tWriting file to cloud: %s\n", lpszFilename );
 
 	// Now, publish
-	int32 totalBytes, availableBytes;
+	uint64 totalBytes, availableBytes;
 	ISteamRemoteStorage *pRemoteStorage = GetISteamRemoteStorage();
 	if ( !pRemoteStorage || !pRemoteStorage->GetQuota( &totalBytes, &availableBytes ) )
 	{
@@ -321,20 +321,20 @@ bool CPuzzleMakerPublishProgress::PrepFile( const char *lpszFilename )
 	}
 
 #if VERBOSE_OUTPUT
-	Msg("UGC: %dk of %dk remaining in Steam Cloud\n", (availableBytes/1024), (totalBytes/1024) );
+	Msg("UGC: %lluk of %lluk remaining in Steam Cloud\n", (availableBytes/1024), (totalBytes/1024) );
 #endif // VERBOSE_OUTPUT
 
 	// Find the result on disk, if it made it
 	if ( g_pFullFileSystem->FileExists( lpszFilename ) )
 	{
 		// Verify we're not going to exceed the size quota in the cloud
-		if ( g_pFullFileSystem->Size( lpszFilename ) >= (uint32) availableBytes )
+		if ( g_pFullFileSystem->Size( lpszFilename ) >= availableBytes )
 		{
 			wchar_t wszFileName[512];
 			g_pVGuiLocalize->ConvertANSIToUnicode( lpszFilename, wszFileName, ARRAYSIZE( wszFileName ) );
 
 			wchar_t wszCloudBytes[128];
-			V_snwprintf( wszCloudBytes, ARRAYSIZE( wszCloudBytes ), L"%d", availableBytes );
+			V_snwprintf( wszCloudBytes, ARRAYSIZE( wszCloudBytes ), L"%llu", availableBytes );
 
 			wchar_t wszErrorString[512];
 			g_pVGuiLocalize->ConstructString( wszErrorString, ARRAYSIZE( wszErrorString ), g_pVGuiLocalize->Find( "#PORTAL2_PuzzleMaker_PublishError_ExhaustCloudSpace" ), 2, wszFileName, wszCloudBytes );

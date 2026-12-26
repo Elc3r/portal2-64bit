@@ -124,7 +124,9 @@ void CBenchmarkResults::SetResultsFilename( const char *pFilename )
 //-----------------------------------------------------------------------------
 void CBenchmarkResults::Upload()
 {
-#if !defined( DEDICATED )
+#if defined( STEAM_PRIVATE_API )
+	Msg( "Steamworks no longer provides a benchmark upload server. Results are saved locally.\n" );
+#elif !defined( DEDICATED )
 	if ( !m_szFilename[0] || !Steam3Client().SteamUtils() )
 		return;
 	uint32 cserIP = 0;

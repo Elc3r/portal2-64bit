@@ -39,8 +39,8 @@ Tracking checklist derived from [portal2_patchnotes.md](portal2_patchnotes.md) c
 
 ### 1.3 Workshop, UGC & Steamworks SDK
 
-- [ ] **Update Steamworks SDK headers & interfaces** *(2017-09-08, 2022-01-31)*
-  - Upgrade from SDK 1.35 (`SteamController003` in `src/public/steam/isteamcontroller.h`, legacy `ISteamRemoteStorage` UGC) while keeping compatibility with 64-bit macOS `libsteam_api.dylib`.
+- [x] **Update Steamworks SDK headers & interfaces** *(2017-09-08, 2022-01-31)*
+  - Updated from 1.35 to [1.53a](https://github.com/rlabrecque/SteamworksSDK/tree/37e939ea0d938b43a0466d0aa6ed4619c300a7c7) with `SteamController008`, `SteamInput006`, `SteamUGC016` and 64-bit Steam Cloud quotas. Existing Workshop transfers still use `ISteamRemoteStorage`.
 - [ ] **Remove 100 MB Workshop level file size limit** *(2021-05-17)*
   - Currently constrained by `k_unMaxCloudFileChunkSize = 100 * 1024 * 1024` (`src/public/steam/isteamremotestorage.h`) and `UGCRead` (`src/game/shared/ugc_utils.cpp`); migrate to `ISteamUGC` or remove chunk limit.
 - [ ] **Fix >32-bit Workshop IDs in voting & quick queue + fix missing thumbnails in map voting dialog** *(2020-07-09)*
@@ -76,8 +76,11 @@ Tracking checklist derived from [portal2_patchnotes.md](portal2_patchnotes.md) c
 - [ ] **Make intro video skippable by any button on a Steam Controller** *(2021-03-01)* (`src/game/client/portal2/gameui/portal2/vattractscreen.cpp`)
 - [ ] **Fix missing Challenge Mode footer buttons under Steam Input** *(2019-11-20)* (`src/game/client/portal2/gameui/portal2/vchallengemodedialog.cpp`)
 - [ ] **Fix XInput options hidden when using a Steam Input controller in Gamepad config** *(2019-11-20)* (`src/game/client/portal2/gameui/portal2/vcontrolleroptions.cpp`)
-- [ ] **Full `ISteamInput` migration for native HUD hints, device glyphs, and main menu glyphs** *(2018-05-21, 2019-09-30, 2021-03-01, 2021-06-02)*
-  - Upgrade beyond `SteamController003` + macOS font-based glyph fallback (`src/inputsystem/controllerglyphs_osx.h`).
+- [ ] **Migrate from `ISteamController` (`SteamController008`) to `ISteamInput` (`SteamInput006`)** *(2018-05-21, 2019-09-30, 2021-03-01, 2021-06-02)*
+  - [ ] Move initialization, shutdown, action sets and input polling to `ISteamInput` in `src/inputsystem/steamcontroller.cpp` and `src/game/client/in_steamcontroller.cpp`.
+  - [ ] Show the active controller’s button glyphs in HUD hints and the main menu. Keep the macOS font fallback when Steam has no glyph.
+  - [ ] Use each player’s Steam Input handle for vibration, haptics and the controller binding panel.
+  - [ ] Test reconnects, radial menus and two-player split-screen on macOS with Steam Input enabled and disabled. Check for duplicate input from `GameController.framework`.
 
 ### 1.6 UI, Menus & Localization Code
 

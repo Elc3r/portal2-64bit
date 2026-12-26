@@ -38,11 +38,10 @@ smooth frame pacing and working mouse controls.
 I don't publish precompiled builds. To build the port, you'll need macOS 12
 or later, Xcode, Git, Python 3.12 or later and Portal 2 installed through Steam.
 
-The original Mac game ships with a 32-bit `libsteam_api.dylib`. You'll need
-a copy that supports your target architecture and the legacy Steamworks API.
-You may find one in an older Steamworks SDK or another 64-bit Mac game you
-have installed.
-The build script lists any missing symbols.
+Use `redistributable_bin/osx/libsteam_api.dylib` from Steamworks SDK **1.53a**
+for both Mac architectures. The original game's 32-bit library and the
+previous SDK 1.52 runtime lack the required interfaces. If you're upgrading,
+pass the new library to the first build with `--steam-api`.
 
 A plain `git clone` is enough on macOS. You can skip Git LFS and the
 [`src/lib` submodule](BUILD_MACOS.md#optional-prebuilt-libraries).

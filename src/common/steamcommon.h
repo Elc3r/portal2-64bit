@@ -694,6 +694,9 @@ typedef struct
 
 } TSteamGlobalUserID;
 
+// Enable CSteamID's conversions to and from the legacy Steam2 user ID.
+#define INCLUDED_STEAM2_USERID_STRUCTS
+
 
 #ifdef __cplusplus
 }

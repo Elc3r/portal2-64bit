@@ -917,7 +917,9 @@ void CBugUIPanel::Init()
 		m_pSubmitter->SetVisible( true );
 		m_pSubmitterLabel->SetVisible( false );
 
+#if !defined( STEAM_PRIVATE_API )
 		m_bQueryingSteamForCSER = true;
+#endif
 	}
 	else
 	{
@@ -3126,6 +3128,7 @@ bool CBugUIPanel::AutoFillToken( char const *token, bool partial )
 
 void CBugUIPanel::CheckContinueQueryingSteamForCSERList()
 {
+#if !defined( STEAM_PRIVATE_API )
 	if ( !m_bQueryingSteamForCSER || !Steam3Client().SteamUtils() )
 	{
 		return;
@@ -3139,6 +3142,7 @@ void CBugUIPanel::CheckContinueQueryingSteamForCSERList()
 		m_cserIP.SetIPAndPort( unIP, usPort );
 		m_bQueryingSteamForCSER = false;
 	}
+#endif
 }
 
 // Get the bug submission count. Called every map transition

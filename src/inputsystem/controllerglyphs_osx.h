@@ -7,22 +7,22 @@
 class COSXControllerGlyphs
 {
 public:
-	// ESteamInputType values from Steamworks, absent in SteamController003.
+	// Keep the short device names tied to the Steamworks enum.
 	enum SteamInputType
 	{
-		Unknown = 0,
-		SteamController = 1,
-		Xbox360 = 2,
-		XboxOne = 3,
-		GenericGamepad = 4,
-		PS4 = 5,
-		AppleMFi = 6,
-		SwitchJoyConPair = 8,
-		SwitchJoyConSingle = 9,
-		SwitchPro = 10,
-		PS3 = 12,
-		PS5 = 13,
-		SteamDeck = 14
+		Unknown = k_ESteamInputType_Unknown,
+		SteamController = k_ESteamInputType_SteamController,
+		Xbox360 = k_ESteamInputType_XBox360Controller,
+		XboxOne = k_ESteamInputType_XBoxOneController,
+		GenericGamepad = k_ESteamInputType_GenericGamepad,
+		PS4 = k_ESteamInputType_PS4Controller,
+		AppleMFi = k_ESteamInputType_AppleMFiController,
+		SwitchJoyConPair = k_ESteamInputType_SwitchJoyConPair,
+		SwitchJoyConSingle = k_ESteamInputType_SwitchJoyConSingle,
+		SwitchPro = k_ESteamInputType_SwitchProController,
+		PS3 = k_ESteamInputType_PS3Controller,
+		PS5 = k_ESteamInputType_PS5Controller,
+		SteamDeck = k_ESteamInputType_SteamDeckController
 	};
 
 	void Update( const ControllerHandle_t *handles, uint32 count, int (*getType)( ControllerHandle_t ) )
