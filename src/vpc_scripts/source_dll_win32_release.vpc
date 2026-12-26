@@ -85,6 +85,7 @@ $Configuration "Release"
 		$EnableFunctionLevelLinking			"Yes (/Gy)"
 		$EnableEnhancedInstructionSet
 		$FloatingPointModel					"Fast (/fp:fast)"
+		$FloatingPointModel					"Precise (/fp:precise)" [$WIN64]
 		$EnableFloatingPointExceptions
 
 		// Language

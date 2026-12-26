@@ -54,8 +54,8 @@ public:
 	int GetFrameCount( BIKMaterial_t hMaterial ) override { return 0; }
 	int GetFrame( BIKMaterial_t hMaterial ) override { return 0; }
 	void SetFrame( BIKMaterial_t hMaterial, float flFrame ) override {}
-	bool SetDirectSoundDevice( void *pDevice ) override { return false; }
-	bool SetMilesSoundDevice( void *pDevice ) override { return false; }
+	bool SetDirectSoundDevice( void *pDevice ) override { return true; }
+	bool SetMilesSoundDevice( void *pDevice ) override { return true; }
 	void Pause( BIKMaterial_t hMaterial ) override {}
 	void Unpause( BIKMaterial_t hMaterial ) override {}
 	int GetGlobalMaterialAllocationNumber( void ) override { return ++m_nAllocations; }

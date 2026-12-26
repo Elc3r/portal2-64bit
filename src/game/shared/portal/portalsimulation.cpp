@@ -384,7 +384,7 @@ void CPortalSimulator::SetSize( float fHalfWidth, float fHalfHeight )
 
 void CPortalSimulator::MoveTo( const Vector &ptCenter, const QAngle &angles )
 {
-	if( (m_InternalData.Placement.ptCenter == ptCenter) && (m_InternalData.Placement.qAngles == angles) ) //not actually moving at all
+	if( m_bLocalDataIsReady && (m_InternalData.Placement.ptCenter == ptCenter) && (m_InternalData.Placement.qAngles == angles) ) //not actually moving at all
 		return;
 
 	CREATEDEBUGTIMER( functionTimer );

@@ -447,6 +447,23 @@ CSysModule *Sys_LoadModule( const char *pModuleName )
 		}
 
 		size_t cCwd = strlen( szCwd );
+#if defined( _WIN64 )
+		bool bHasBinX64Prefix = ( V_strnicmp( pModuleName, "bin/x64/", 8 ) == 0 || V_strnicmp( pModuleName, "bin\\x64\\", 8 ) == 0 );
+		bool bCwdEndsWithBinX64 = ( cCwd >= 7 && ( V_stricmp( szCwd + cCwd - 7, "bin/x64" ) == 0 || V_stricmp( szCwd + cCwd - 7, "bin\\x64" ) == 0 ) );
+		bool bCwdEndsWithBin = ( cCwd >= 3 && V_stricmp( szCwd + cCwd - 3, "bin" ) == 0 );
+		if ( bHasBinX64Prefix || bCwdEndsWithBinX64 )
+		{
+			Q_snprintf( szAbsoluteModuleName, sizeof(szAbsoluteModuleName), "%s/%s", szCwd, pModuleName );
+		}
+		else if ( bCwdEndsWithBin )
+		{
+			Q_snprintf( szAbsoluteModuleName, sizeof(szAbsoluteModuleName), "%s/x64/%s", szCwd, pModuleName );
+		}
+		else
+		{
+			Q_snprintf( szAbsoluteModuleName, sizeof(szAbsoluteModuleName), "%s/bin/x64/%s", szCwd, pModuleName );
+		}
+#else
 		if ( strstr( pModuleName, "bin/") == pModuleName || ( szCwd[ cCwd - 1 ] == 'n'  && szCwd[ cCwd - 2 ] == 'i' && szCwd[ cCwd - 3 ] == 'b' )  )
 		{
 			// don't make bin/bin path
@@ -456,6 +473,7 @@ CSysModule *Sys_LoadModule( const char *pModuleName )
 		{
 			Q_snprintf( szAbsoluteModuleName, sizeof(szAbsoluteModuleName), "%s/bin/%s", szCwd, pModuleName );
 		}
+#endif
 		hDLL = Sys_LoadLibrary( szAbsoluteModuleName );
 #endif // _PS3
 	}

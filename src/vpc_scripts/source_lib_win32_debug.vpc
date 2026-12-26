@@ -87,6 +87,7 @@ $Configuration "Debug"
 		$EnableFunctionLevelLinking
 		$EnableEnhancedInstructionSet
 		$FloatingPointModel					"Fast (/fp:fast)"
+		$FloatingPointModel					"Precise (/fp:precise)" [$WIN64]
 		$EnableFloatingPointExceptions
 
 		// Language

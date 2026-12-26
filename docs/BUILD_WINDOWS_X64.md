@@ -1,6 +1,8 @@
 # Windows x64 build experiment
 
-This branch does not yet produce a playable Windows build. The current
+This branch builds all 58 Release x64 Portal 2 runtime targets and boots
+`portal2_win64.exe` into the main menu and real maps (e.g., `sp_a1_intro1`)
+against an isolated copy of Steam Portal 2 assets. The current
 checkpoint builds `tier0`, `interfaces`, `tier1`, `mathlib`, `vstdlib`, `tier2`,
 `vpklib`, `filesystem_stdio`, `tier3`, `appframework`, `inputsystem`, `launcher`,
 and the bootstrap `launcher_main` executable as AMD64 Release.
@@ -560,5 +562,70 @@ all `270` registered `ClientClass` RecvTables (confirming `CPortal_Player`,
 `CProp_Portal`, and `CWeaponPortalgun`), and unloads cleanly.
 
 End-to-end game launch via `portal2_win64.exe` against mounted Portal 2 assets
-and VPKs, shader bytecode / map rendering, gameplay, PuzzleMaker, TrackIR,
-Bink/FFmpeg video, PNG/DXT encoding, and Debug builds remain unverified.
+and VPKs is documented in the runtime launch checkpoint below. PuzzleMaker,
+TrackIR, Bink/FFmpeg video, PNG/DXT encoding, and Debug builds remain unverified.
+
+## Isolated runtime launch checkpoint
+
+`portal2_win64.exe` now launches cleanly against an isolated copy of a local
+Steam Portal 2 installation staged under `src/build/win64/portal2_runtime`
+(gitignored; the Steam installation is read-only and unmodified), loads all
+native x64 DLLs strictly from `bin\x64\` and `portal2\bin\x64\`, initializes
+DirectSound audio, renders the `PORTAL 2` window, and loads real campaign maps
+(`sp_a1_intro1` and `sp_a1_intro4`) with VScript (`mapspawn.nut`), lightmaps,
+and zero `S_StartSound` failures.
+
+Key runtime fixes for Windows x64:
+
+- `src/public/filesystem_init.cpp`, `src/tier1/interface.cpp`, and
+  `src/engine/sv_main.cpp`: updated `AddGameBinDir`,
+  `FileSystem_GetExecutableDir`, `FileSystem_GetBaseDir`, `Sys_LoadModule`, and
+  client DLL CRC lookup on `_WIN64` to resolve `bin\x64` and `portal2\bin\x64`
+  instead of 32-bit `bin` / `portal2\bin`.
+- `src/engine/modelloader.cpp`: fixed an LLP64 pointer truncation bug in
+  `Hunk_AllocNameAlignedClear_`, which cast `pMem` to 32-bit `unsigned long`
+  while aligning surface allocations (`Mod_LoadFaces` crash on map load); it
+  now uses `uintp`.
+- `src/public/tier1/utlsymbol.h`: zero-padded `FileNameHandleInternal_t` to 8
+  bytes on `PLATFORM_64BITS` (`unsigned int pad = 0`) so
+  `CUtlFilenameSymbolTable::FindOrAddFileName` / `FindFileName` no longer read
+  4 uninitialized stack bytes into the upper half of `FileNameHandle_t` (which
+  broke `_master.cache` and `modelsounds.cache` lookups).
+- `src/avi/bink_stub.cpp`: `SetDirectSoundDevice` and `SetMilesSoundDevice` now
+  return `true` so `CAudioDirectSound::Init()` succeeds instead of falling back
+  to WaveOut when Bink playback is unavailable.
+- `src/inputsystem/inputsystem.cpp`: replaced the hardcoded 32-bit `BYTE lpb[40]`
+  `WM_INPUT` buffer with a properly sized `RAWINPUT` struct (`48` bytes on Win64)
+  and checked `GetRawInputData` for failure; on x64 the 40-byte buffer caused
+  `GetRawInputData` to fail with `ERROR_INSUFFICIENT_BUFFER` and read
+  `raw->data.mouse.lLastY` out of bounds at offset 40, locking the camera upward
+  under `m_rawinput 1`.
+- `src/vpc_scripts/source_{dll,lib,exe_win}_win32_{debug,release}.vpc` and
+  `src/game/shared/portal/portalsimulation.cpp`: switched Windows x64 from
+  `/fp:fast` to `/fp:precise` and added an explicit `m_bLocalDataIsReady` guard
+  in `CPortalSimulator::MoveTo`. Under MSVC v142 x64 `/fp:fast`, `ucomiss` omits
+  parity (`jp`) checks for unordered NaN operands, causing `NaN == x` to
+  evaluate `true` and `NaN != x` to evaluate `false`. Any portal whose
+  `PS_PlacementData_t` started with `ptCenter.Invalidate()` (`NaN`) and
+  `qAngles == (0, 0, 0)` (such as `portal_orange_mtg` on `sp_a1_intro3` or any
+  `+X`-facing portal) early-returned from `MoveTo()` without carving the portal
+  wall or setting `m_bLocalDataIsReady`, blocking traversal through both portals
+  in the linked pair (and similarly affecting `Invalidate()` sentinel checks in
+  `prop_mirror`/`c_prop_mirror` and other systems). Verified live bidirectional
+  portal traversal on `sp_a1_intro3` (including `portal_orange_mtg` at
+  `angles = (0, 0, 0)` and a freshly fired blue portal).
+- `src/devtools/stage_portal2_win64.ps1`: stages an isolated Portal 2 test copy
+  from a local Steam install into `src/build/win64/portal2_runtime` (excluding
+  32-bit DLLs and personal `SAVE` data) and overlays the freshly built Win64
+  binaries (`-BinariesOnly` updates binaries in place after incremental builds).
+
+Stage and launch from PowerShell:
+
+```powershell
+& ./src/devtools/stage_portal2_win64.ps1
+& ./src/build/win64/portal2_runtime/portal2_win64.exe -game portal2 -windowed -w 1280 -h 720 -novid -condebug -console
+```
+
+Full playthroughs, co-op/multiplayer networking, portal rendering edge cases,
+save/load cycles, PuzzleMaker, TrackIR, Bink/FFmpeg video playback, PNG/DXT
+encoding, and Debug builds of the full game remain unverified.
