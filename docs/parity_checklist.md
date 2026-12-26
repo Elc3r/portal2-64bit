@@ -112,6 +112,10 @@ Tracking checklist derived from [portal2_patchnotes.md](portal2_patchnotes.md) c
 
 Changes shipped for Windows/Linux after macOS support ended that are still relevant to our 64-bit macOS port:
 
+- [ ] **Fix online co-op between 64-bit macOS and the official Windows build**
+  - Steam P2P connected, but the game disconnected with `Server uses different class tables` regardless of which player hosted (macOS build `10272`, Windows build `10256`).
+  - [ ] Compare the network class tables and resolve the SendTable CRC mismatch while keeping validation enabled (`src/engine/dt_send_eng.cpp`, `src/engine/sv_client.cpp`).
+  - [ ] Test Steam invites with each build hosting. Verify both players can complete a chamber and load the next map in sync.
 - [ ] **Co-op & remote-player security / RCE / OOM / crash fixes** *(2023-03-14, 2023-03-25, 2023-04-26, 2024-01-05, 2024-02-02, 2024-06-03, 2024-06-24, 2025-01-20, 2026-06-26, 2026-09-29, 2026-12-07)*
 - [ ] **Disable "Find a Partner Online" public matchmaking** *(2026-12-07)* — evaluate whether to match Valve's removal in `src/game/client/portal2/gameui/portal2/vstartcoopgame.cpp` / `vcoopmode.cpp`.
 - [ ] **Fix crash in sound mixer** *(2022-02-24)* (`src/engine/audio/private/snd_mix.cpp`)
